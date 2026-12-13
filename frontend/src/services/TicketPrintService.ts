@@ -36,7 +36,12 @@ export interface PrintableRevisionTicketData {
   mesa: string;
   mesero: string;
   pago: string;
+  subtotal?: number;
+  descuento?: number;
+  propina?: number;
+  redondeo?: number;
   total: number;
+  montoCorte?: number;
   lineas: { cantidad: number; nombre: string; precioUnitario: number }[];
 }
 
@@ -76,13 +81,36 @@ export class TicketPrintService {
       }
     };
 
-    setTimeout(() => {
+    let printed = false;
+    const triggerPrint = () => {
+      if (printed) return;
+      printed = true;
       win.onafterprint = cleanup;
       win.focus();
       win.print();
       onAfterTrigger?.();
       setTimeout(cleanup, cleanupTimeoutMs);
-    }, delayMs);
+    };
+
+    const imgs = Array.from(doc.images || []);
+    if (imgs.length > 0) {
+      let remaining = imgs.length;
+      const done = () => {
+        remaining -= 1;
+        if (remaining <= 0) setTimeout(triggerPrint, 60);
+      };
+      imgs.forEach((img) => {
+        if (img.complete) {
+          done();
+        } else {
+          img.onload = done;
+          img.onerror = done;
+        }
+      });
+      setTimeout(triggerPrint, Math.max(delayMs, 450));
+    } else {
+      setTimeout(triggerPrint, delayMs);
+    }
   }
 
   printThermalTicket(data: PrintableThermalTicketData, onComplete?: () => void): void {
@@ -193,23 +221,112 @@ export class TicketPrintService {
   }
 
   printRevisionTicket(t: PrintableRevisionTicketData): void {
+    const logoAbsoluteUrl = new URL(logoImg, window.location.origin).href;
+    const folioLimpio = String(t.folio).replace(/^#/, '');
+    const mesaLabel = t.mesa.startsWith('M') ? t.mesa : `M${t.mesa}`;
+
+    const subtotal =
+      typeof t.subtotal === 'number'
+        ? t.subtotal
+        : t.lineas.reduce((s, l) => s + l.cantidad * l.precioUnitario, 0);
+    const descuento = Number(t.descuento || 0);
+    const propina = Number(t.propina || 0);
+    const montoCorte =
+      typeof t.montoCorte === 'number'
+        ? t.montoCorte
+        : Number(Math.max(0, t.total - propina).toFixed(2));
+    const redondeo =
+      typeof t.redondeo === 'number'
+        ? t.redondeo
+        : Number(Math.max(0, montoCorte - Math.max(0, subtotal - descuento)).toFixed(2));
+
     const filas = t.lineas
       .map(
         (l) =>
-          `<tr><td>${l.cantidad} × ${escapeHtml(l.nombre)}</td><td class="r">${formatMXN(l.cantidad * l.precioUnitario)}</td></tr>`,
+          `<tr><td class="desc">${l.cantidad}x ${escapeHtml(l.nombre)}</td><td class="amt">${escapeHtml(formatMXN(l.cantidad * l.precioUnitario))}</td></tr>`,
       )
       .join('');
 
-    const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Ticket ${escapeHtml(t.folio)}</title>
-      <style>@page{size:80mm auto;margin:4mm}body{font-family:ui-monospace,Consolas,monospace;font-size:12px;margin:0;color:#111}
-      .t{width:72mm;margin:0 auto}.c{text-align:center}table{width:100%;border-collapse:collapse}td{padding:2px 0}.r{text-align:right;white-space:nowrap}
-      hr{border:0;border-top:1px dashed #777;margin:8px 0}.b{font-weight:700;font-size:14px}</style></head><body><div class="t">
-      <p class="c b">¡HOLA, CAFÉ!</p><p class="c">Ticket ${escapeHtml(t.folio)} · ${escapeHtml(t.estado)}</p><hr/>
-      <table><tr><td>Fecha</td><td class="r">${escapeHtml(t.fechaCorta)} · ${escapeHtml(t.hora)}</td></tr><tr><td>Mesa / Mesero</td><td class="r">${escapeHtml(t.mesa)} · ${escapeHtml(t.mesero)}</td></tr>
-      <tr><td>Forma de pago</td><td class="r">${escapeHtml(t.pago)}</td></tr></table><hr/><table>${filas}</table><hr/>
-      <table><tr class="b"><td>Total</td><td class="r">${formatMXN(t.total)}</td></tr></table><hr/><p class="c">Copia de revisión de corte</p></div></body></html>`;
+    const descuentoRow =
+      descuento > 0
+        ? `<tr class="muted"><td>Descuento</td><td class="amt">-${escapeHtml(formatMXN(descuento))}</td></tr>`
+        : '';
+    const redondeoRow =
+      redondeo > 0
+        ? `<tr class="muted"><td>Redondeo</td><td class="amt">+${escapeHtml(formatMXN(redondeo))}</td></tr>`
+        : '';
+    const propinaRow =
+      propina > 0
+        ? `<tr class="muted"><td>Propina (no corte)</td><td class="amt">${escapeHtml(formatMXN(propina))}</td></tr>`
+        : '';
 
-    this.printHtmlInHiddenIframe(html, undefined, undefined, 120, 60000);
+    const html = `<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>Ticket #${escapeHtml(folioLimpio)} - ¡Hola, Café!</title>
+  <style>
+    @page { size: 80mm auto; margin: 4mm; }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; background: #fff; color: #111;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Courier New", monospace;
+      font-size: 12px; line-height: 1.45;
+    }
+    .ticket { width: 72mm; margin: 0 auto; padding: 6px 2px; }
+    .center { text-align: center; }
+    .brand { font-size: 15px; font-weight: 700; letter-spacing: 0.12em; margin: 0; }
+    .sub { font-size: 11px; color: #555; margin: 2px 0 0; }
+    hr { border: 0; border-top: 1px dashed #777; margin: 10px 0; }
+    table { width: 100%; border-collapse: collapse; }
+    td { padding: 2px 0; vertical-align: top; }
+    .desc { padding-right: 8px; }
+    .amt { text-align: right; white-space: nowrap; }
+    .muted { color: #444; }
+    .total td { font-weight: 700; font-size: 13px; padding-top: 6px; }
+    .meta { font-size: 11px; color: #444; }
+    .code { margin-top: 14px; font-size: 10px; letter-spacing: 0.28em; color: #666; }
+  </style>
+</head>
+<body>
+  <div class="ticket">
+    <div class="center">
+      <img src="${logoAbsoluteUrl}" alt="¡Hola, Café!" style="width:110px;height:110px;object-fit:contain;margin:0 auto 10px;display:block;border-radius:14px;" />
+      <p class="brand">¡HOLA, CAFÉ!</p>
+      <p class="sub">Café Central · Copia de revisión (${escapeHtml(t.estado)})</p>
+    </div>
+    <hr />
+    <table><tbody>${filas}</tbody></table>
+    <hr />
+    <table>
+      <tbody>
+        <tr class="muted"><td>Subtotal</td><td class="amt">${escapeHtml(formatMXN(subtotal))}</td></tr>
+        ${descuentoRow}
+        ${redondeoRow}
+        <tr class="total"><td>Total corte</td><td class="amt">${escapeHtml(formatMXN(montoCorte))}</td></tr>
+        ${propinaRow}
+        ${propina > 0 ? `<tr class="muted"><td>Total pagado</td><td class="amt">${escapeHtml(formatMXN(t.total))}</td></tr>` : ''}
+      </tbody>
+    </table>
+    <hr />
+    <table class="meta">
+      <tbody>
+        <tr><td>Folio</td><td class="amt">#${escapeHtml(folioLimpio)}</td></tr>
+        <tr><td>Mesa</td><td class="amt">${escapeHtml(mesaLabel)}</td></tr>
+        <tr><td>Atendió</td><td class="amt">${escapeHtml(t.mesero)}</td></tr>
+        <tr><td>Pagado con</td><td class="amt">${escapeHtml(t.pago)}</td></tr>
+        <tr><td>Fecha</td><td class="amt">${escapeHtml(t.fechaCorta)} · ${escapeHtml(t.hora)}</td></tr>
+      </tbody>
+    </table>
+    <div class="center">
+      <p class="code">HC ${escapeHtml(folioLimpio)}</p>
+      <p class="sub">Copia de revisión de corte · No es comprobante fiscal.</p>
+    </div>
+  </div>
+</body>
+</html>`;
+
+    this.printHtmlInHiddenIframe(html, undefined, undefined, 150, 60000);
   }
 
   printCashClosingReport(corte: CorteCajaItem, onError?: () => void): void {
@@ -280,7 +397,7 @@ export class TicketPrintService {
   </body>
 </html>`;
 
-    this.printHtmlInHiddenIframe(html, undefined, onError, 150, 1500);
+    this.printHtmlInHiddenIframe(html, undefined, onError, 150, 60000);
   }
 }
 

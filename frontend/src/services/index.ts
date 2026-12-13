@@ -8,3 +8,4 @@ export * from './CorteCajaService';
 export * from './SyncService';
 export * from './NotificacionService';
 export * from './TicketPrintService';
+export * from './EstadisticaService';

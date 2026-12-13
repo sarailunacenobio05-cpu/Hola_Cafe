@@ -12,6 +12,7 @@ export const ROUTES = {
   ADMIN_DESCUENTOS: '/admin/descuentos',
   ADMIN_USUARIOS: '/admin/usuarios',
   ADMIN_BOTONES: '/admin/botones',
+  ADMIN_ESTADISTICAS: '/admin/estadisticas',
 } as const;
 
 export const VIEW_TO_PATH: Record<ActiveView, string> = {
@@ -26,6 +27,7 @@ export const VIEW_TO_PATH: Record<ActiveView, string> = {
   'config-descuentos': ROUTES.ADMIN_DESCUENTOS,
   'config-usuarios': ROUTES.ADMIN_USUARIOS,
   'botones-aviso': ROUTES.ADMIN_BOTONES,
+  'estadisticas': ROUTES.ADMIN_ESTADISTICAS,
 };
 
 export const PATH_TO_VIEW: Record<string, ActiveView> = Object.fromEntries(

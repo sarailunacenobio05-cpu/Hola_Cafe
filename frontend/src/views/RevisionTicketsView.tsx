@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { FONDO_CAJA_BASE, MAX_EFECTIVO_CONTADO, STORAGE_KEYS } from '../constants';
+import { getMontoParaCorte } from '../models';
 import { storageService, ticketPrintService } from '../services';
 import { AdminLayout } from '../components/layout/AdminLayout';
 import {
@@ -63,18 +64,34 @@ export const RevisionTicketsView: React.FC = () => {
           Boolean(t.corteId) &&
           (corteSeleccionadoId === 'todos' || t.corteId === corteSeleccionadoId),
       )
-      .map((t) => ({
-        id: t.id,
-        folio: t.folio,
-        hora: t.hora,
-        pago: t.pago,
-        estado: t.estado,
-        mesa: t.mesa,
-        mesero: t.mesero,
-        personas: t.personas,
-        lineas: t.lineas,
-        total: t.total,
-      }));
+      .map((t) => {
+        const subtotal = Number(t.subtotal || 0);
+        const descuento = Number(t.descuento || 0);
+        const propina = Number(t.propina || 0);
+        const montoCorte = getMontoParaCorte(t);
+        const redondeoCalculado = Number(
+          Math.max(0, montoCorte - Math.max(0, subtotal - descuento)).toFixed(2),
+        );
+        const redondeo =
+          typeof t.redondeo === 'number' ? Number(t.redondeo.toFixed(2)) : redondeoCalculado;
+        return {
+          id: t.id,
+          folio: t.folio,
+          hora: t.hora,
+          pago: t.pago,
+          estado: t.estado,
+          mesa: t.mesa,
+          mesero: t.mesero,
+          personas: t.personas,
+          lineas: t.lineas,
+          subtotal,
+          descuento,
+          propina,
+          redondeo,
+          total: t.total,
+          montoCorte,
+        };
+      });
   }, [ticketsRegistrados, fecha, corteSeleccionadoId]);
 
   const revisionDia: RevisionDia = revisiones[fecha] ?? {
@@ -115,9 +132,14 @@ export const RevisionTicketsView: React.FC = () => {
   };
 
   const pagados = tickets.filter((t) => t.estado === 'Pagado');
-  const ventaNeta = pagados.reduce((s, t) => s + t.total, 0);
+  const ventaNeta = Number(pagados.reduce((s, t) => s + t.montoCorte, 0).toFixed(2));
   const porMetodo = (m: MetodoPagoTicket) =>
-    pagados.filter((t) => t.pago === m).reduce((s, t) => s + t.total, 0);
+    Number(
+      pagados
+        .filter((t) => t.pago === m)
+        .reduce((s, t) => s + t.montoCorte, 0)
+        .toFixed(2),
+    );
   const totalEfectivo = porMetodo('Efectivo');
   const totalTarjeta = porMetodo('Tarjeta');
   const totalTransferencia = porMetodo('Transferencia');
@@ -192,7 +214,7 @@ export const RevisionTicketsView: React.FC = () => {
 
   const exportarCorte = () => {
     const filas = [
-      ['Folio', 'Hora', 'Mesa', 'Mesero', 'Pago', 'Estado', 'Total', 'Revisado'],
+      ['Folio', 'Hora', 'Mesa', 'Mesero', 'Pago', 'Estado', 'Subtotal', 'Descuento', 'Redondeo', 'Propina (no corte)', 'Total Corte', 'Revisado'],
       ...tickets.map((t) => [
         t.folio,
         t.hora,
@@ -200,14 +222,18 @@ export const RevisionTicketsView: React.FC = () => {
         t.mesero,
         t.pago,
         t.estado,
-        t.total.toFixed(2),
+        t.subtotal.toFixed(2),
+        t.descuento.toFixed(2),
+        t.redondeo.toFixed(2),
+        t.propina.toFixed(2),
+        t.montoCorte.toFixed(2),
         revisados.has(t.id) ? 'Sí' : 'No',
       ]),
       [],
-      ['Efectivo', '', '', '', '', '', totalEfectivo.toFixed(2)],
-      ['Tarjeta', '', '', '', '', '', totalTarjeta.toFixed(2)],
-      ['Transferencia', '', '', '', '', '', totalTransferencia.toFixed(2)],
-      ['Venta neta', '', '', '', '', '', ventaNeta.toFixed(2)],
+      ['Efectivo (sin propina)', '', '', '', '', '', '', '', '', '', totalEfectivo.toFixed(2)],
+      ['Tarjeta (sin propina)', '', '', '', '', '', '', '', '', '', totalTarjeta.toFixed(2)],
+      ['Transferencia (sin propina)', '', '', '', '', '', '', '', '', '', totalTransferencia.toFixed(2)],
+      ['Venta neta corte', '', '', '', '', '', '', '', '', '', ventaNeta.toFixed(2)],
     ];
     const csv =
       '\uFEFF' +
@@ -507,7 +533,7 @@ export const RevisionTicketsView: React.FC = () => {
                           t.estado === 'Cancelado' ? 'line-through text-[#A8988D]' : ''
                         }`}
                       >
-                        {formatMXN(t.total)}
+                        {formatMXN(t.montoCorte)}
                       </td>
                       <td className="py-3 px-3">
                         <span

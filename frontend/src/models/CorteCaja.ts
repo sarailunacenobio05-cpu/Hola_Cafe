@@ -41,8 +41,19 @@ export interface TicketRegistrado {
   subtotal: number;
   descuento: number;
   propina: number;
+  redondeo?: number;
   total: number;
   corteId?: string;
+}
+
+/**
+ * Monto que entra al corte de caja: incluye consumo neto (subtotal - descuento) y redondeo,
+ * pero excluye las propinas (que corresponden a los meseros).
+ */
+export function getMontoParaCorte(ticket: Pick<TicketRegistrado, 'total' | 'propina'>): number {
+  const total = Number(ticket.total || 0);
+  const propina = Number(ticket.propina || 0);
+  return Number(Math.max(0, total - propina).toFixed(2));
 }
 
 export interface CorteCajaApiDTO {

@@ -8,6 +8,7 @@ import {
   CorteCajaItem,
   DetalleOrden,
   FolioSequencer,
+  getMontoParaCorte,
   Orden,
   TicketRegistrado,
 } from '../models';
@@ -70,7 +71,7 @@ export function useBillingAndCash({
     (t) => !t.corteId && t.estado === 'Pagado',
   );
   const ventasPendientesCorte = Number(
-    ticketsPendientesList.reduce((acc, t) => acc + t.total, 0).toFixed(2),
+    ticketsPendientesList.reduce((acc, t) => acc + getMontoParaCorte(t), 0).toFixed(2),
   );
   const ticketsPendientesCorte = ticketsPendientesList.length;
 
@@ -221,6 +222,7 @@ export function useBillingAndCash({
       subtotal: breakdown.subtotal,
       descuento: breakdown.descuento,
       propina: breakdown.propina,
+      redondeo: redondeoSeguro,
       total: totalCobrado,
     };
 
@@ -266,7 +268,9 @@ export function useBillingAndCash({
 
     const num = cortesCaja.length + 1;
     const nuevoId = `#${num < 10 ? `0${num}` : num}`;
-    const totalNuevo = Number(pendientes.reduce((acc, t) => acc + t.total, 0).toFixed(2));
+    const totalNuevo = Number(
+      pendientes.reduce((acc, t) => acc + getMontoParaCorte(t), 0).toFixed(2),
+    );
     const ticketsNuevos = pendientes.length;
     const responsable = currentUser?.name || 'Administrador';
     const ahora = new Date();

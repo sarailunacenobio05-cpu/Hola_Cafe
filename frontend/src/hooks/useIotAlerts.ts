@@ -162,7 +162,9 @@ export function useIotAlerts({
   }, [currentUser, setIotDevices, setTables]);
 
   useEffect(() => {
-    if (!currentUser || currentUser.role !== 'Mesero') return;
+    if (!currentUser || (currentUser.role !== 'Mesero' && currentUser.role !== 'Administrador')) {
+      return;
+    }
 
     const alertasCocinaParaMi = barAlerts.filter(
       (a) =>

@@ -152,17 +152,7 @@ export class AlertaBarra implements BarAlert {
   }
 }
 
-export const esAlertaParaMesero = (alerta: BarAlert, user: User | null): boolean => {
-  if (alerta.tipo !== 'cocina' && alerta.tipo !== 'cocina-cancelacion') return true;
-  if (!alerta.waiterId && !alerta.waiterName) return true;
+export const esAlertaParaMesero = (_alerta: BarAlert, user: User | null): boolean => {
   if (!user) return false;
-  if (alerta.waiterId && user.id && alerta.waiterId === user.id) return true;
-  if (
-    alerta.waiterName &&
-    user.name &&
-    alerta.waiterName.trim().toLowerCase() === user.name.trim().toLowerCase()
-  ) {
-    return true;
-  }
-  return false;
+  return user.role === 'Mesero' || user.role === 'Administrador';
 };

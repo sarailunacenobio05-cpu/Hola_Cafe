@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import Swal from 'sweetalert2';
 import { ArrowLeft } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { FolioSequencer } from '../models';
+import { BarAlert, FolioSequencer } from '../models';
 import { MenuItem, OrderItem } from '../types';
 import { WaiterHeader } from '../components/layout/WaiterHeader';
 import { CatalogoProductos } from '../components/comandero/CatalogoProductos';
@@ -99,9 +99,23 @@ export const ComanderoView: React.FC = () => {
   const subtotal = orderItems.reduce((s, i) => s + i.price * i.quantity, 0);
   const totalArticulos = orderItems.reduce((s, i) => s + i.quantity, 0);
 
-  const mesaConAlerta =
-    Boolean(activeTable?.hasAlert) ||
-    barAlerts.some((a) => a.tableId === currentTableId && (!a.tipo || a.tipo === 'boton'));
+  const alertaActivaMesa: BarAlert | undefined = useMemo(() => {
+    const alerta = barAlerts.find((a) => a.tableId === currentTableId);
+    if (alerta) return alerta;
+    if (!activeTable?.hasAlert) return undefined;
+    const esCocina = activeTable.alertType === 'Pedido listo en cocina';
+    return {
+      id: `fallback-${currentTableId}`,
+      tableId: currentTableId,
+      message: esCocina
+        ? `Pedido listo en cocina para llevar a Mesa ${numeroMesaFormateado}`
+        : 'Llamado activo en mesa',
+      time: '',
+      tipo: esCocina ? 'cocina' : 'boton',
+    };
+  }, [barAlerts, currentTableId, activeTable, numeroMesaFormateado]);
+
+  const mesaConAlerta = Boolean(alertaActivaMesa);
 
   const handleAddToCart = (product: MenuItem) => {
     const chosenOption =
@@ -213,6 +227,7 @@ export const ComanderoView: React.FC = () => {
           folioActual={folioActual}
           meseroActual={meseroActual}
           mesaConAlerta={mesaConAlerta}
+          alertaActivaMesa={alertaActivaMesa}
           orderItems={orderItems}
           itemsPendientes={itemsPendientes}
           itemsEnviados={itemsEnviados}

@@ -12,6 +12,7 @@ import { ConfiguracionMenuView } from './views/ConfiguracionMenuView';
 import { ConfiguracionDescuentosView } from './views/ConfiguracionDescuentosView';
 import { ConfiguracionUsuariosView } from './views/ConfiguracionUsuariosView';
 import { BotonesAvisoView } from './views/BotonesAvisoView';
+import { EstadisticasView } from './views/EstadisticasView';
 import { ProtegerRuta } from './routes/ProtegerRuta';
 
 import { CobroRapidoModal } from './components/modals/CobroRapidoModal';
@@ -98,6 +99,14 @@ export const App: React.FC = () => {
           element={
             <ProtegerRuta rolesPermitidos={[USER_ROLES.ADMIN]}>
               <BotonesAvisoView />
+            </ProtegerRuta>
+          }
+        />
+        <Route
+          path={ROUTES.ADMIN_ESTADISTICAS}
+          element={
+            <ProtegerRuta rolesPermitidos={[USER_ROLES.ADMIN]}>
+              <EstadisticasView />
             </ProtegerRuta>
           }
         />

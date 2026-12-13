@@ -1,5 +1,5 @@
 import React from 'react';
-import { Bell, RefreshCw, Utensils } from 'lucide-react';
+import { Bell, ChefHat, RefreshCw, Utensils } from 'lucide-react';
 import { BarAlert } from '../../models';
 import { TableInfo } from '../../types';
 
@@ -30,25 +30,44 @@ export const BarraMesasRapida: React.FC<BarraMesasRapidaProps> = ({
 
         <div className="flex items-center gap-1 flex-wrap">
           {tables.map((t) => {
-            const tieneAlerta =
-              t.hasAlert ||
-              barAlerts.some((a) => a.tableId === t.id && (!a.tipo || a.tipo === 'boton'));
+            const alertaMesa = barAlerts.find((a) => a.tableId === t.id);
+            const tieneAlerta = Boolean(t.hasAlert || alertaMesa);
+            const esCocina =
+              alertaMesa?.tipo === 'cocina' ||
+              (!alertaMesa && t.alertType === 'Pedido listo en cocina');
+            const esCancelacion = alertaMesa?.tipo === 'cocina-cancelacion';
+
+            const activeClass = !tieneAlerta
+              ? 'bg-[#7B3F00] text-white shadow-2xs'
+              : esCancelacion
+                ? 'bg-[#D97706] text-white shadow-sm ring-2 ring-[#FDE68A]'
+                : esCocina
+                  ? 'bg-[#059669] text-white shadow-sm ring-2 ring-[#A7F3D0]'
+                  : 'bg-[#D32F2F] text-white shadow-sm ring-2 ring-[#FECACA]';
+
+            const inactiveClass = !tieneAlerta
+              ? 'bg-white border border-[#E5DCD3] text-[#6E5A4E] hover:text-[#1E110A]'
+              : esCancelacion
+                ? 'bg-[#FFFBEB] border-2 border-[#D97706] text-[#B45309] animate-pulse shadow-xs'
+                : esCocina
+                  ? 'bg-[#ECFDF5] border-2 border-[#059669] text-[#047857] animate-pulse shadow-xs'
+                  : 'bg-[#FFF5F5] border-2 border-[#D32F2F] text-[#D32F2F] animate-pulse shadow-xs';
+
             return (
               <button
                 key={t.id}
                 type="button"
                 onClick={() => onSelectTable(t.id)}
                 className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all inline-flex items-center gap-1 ${
-                  t.id === currentTableId
-                    ? tieneAlerta
-                      ? 'bg-[#D32F2F] text-white shadow-sm ring-2 ring-[#FECACA]'
-                      : 'bg-[#7B3F00] text-white shadow-2xs'
-                    : tieneAlerta
-                      ? 'bg-[#FFF5F5] border-2 border-[#D32F2F] text-[#D32F2F] animate-pulse shadow-xs'
-                      : 'bg-white border border-[#E5DCD3] text-[#6E5A4E] hover:text-[#1E110A]'
+                  t.id === currentTableId ? activeClass : inactiveClass
                 }`}
               >
-                {tieneAlerta && <Bell className="w-3 h-3 shrink-0" />}
+                {tieneAlerta &&
+                  (esCocina || esCancelacion ? (
+                    <ChefHat className="w-3 h-3 shrink-0" />
+                  ) : (
+                    <Bell className="w-3 h-3 shrink-0" />
+                  ))}
                 <span>{t.id}</span>
               </button>
             );

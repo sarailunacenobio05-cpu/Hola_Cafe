@@ -45,17 +45,34 @@ export const MapaMesasView: React.FC = () => {
   };
 
   const isTableLibre = (status: string) => Mesa.isStatusLibre(status);
-  const hasActiveAlert = (tableId: string) => visibleAlerts.some((a) => a.tableId === tableId);
+
+  const getAlertaMesa = (table: (typeof tables)[number]) => {
+    const alerta = visibleAlerts.find((a) => a.tableId === table.id);
+    if (alerta) return alerta;
+    if (!table.hasAlert) return undefined;
+    const esCocina = table.alertType === 'Pedido listo en cocina';
+    return {
+      id: `fallback-${table.id}`,
+      tableId: table.id,
+      message: esCocina
+        ? `Pedido listo en cocina para llevar a ${formatMesaLabel(table.id)}`
+        : 'El cliente solicita atención en esta mesa',
+      time: '',
+      tipo: (esCocina ? 'cocina' : 'boton') as 'cocina' | 'boton',
+    };
+  };
+
+  const hasActiveAlert = (table: (typeof tables)[number]) => Boolean(getAlertaMesa(table));
 
   const totalMesas = tables.length;
   const libresCount = tables.filter((t) => isTableLibre(t.status)).length;
   const ocupadasCount = tables.filter((t) => !isTableLibre(t.status)).length;
-  const alertasCount = visibleAlerts.length;
+  const alertasCount = tables.filter((t) => hasActiveAlert(t)).length;
 
   const filteredTables = tables.filter((table) => {
     if (activeFilter === 'Libres') return isTableLibre(table.status);
     if (activeFilter === 'Ocupadas') return !isTableLibre(table.status);
-    if (activeFilter === 'Atención') return hasActiveAlert(table.id);
+    if (activeFilter === 'Atención') return hasActiveAlert(table);
     return true;
   });
 
@@ -102,7 +119,7 @@ export const MapaMesasView: React.FC = () => {
               <MesaCard
                 key={table.id}
                 table={table}
-                alertaMesa={visibleAlerts.find((a) => a.tableId === table.id)}
+                alertaMesa={getAlertaMesa(table)}
                 fueAtendida={Boolean(mesasAtendidas[table.id])}
                 onOpenComanda={handleOpenComanda}
                 onCobrar={handleCobrar}

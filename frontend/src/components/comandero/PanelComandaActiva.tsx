@@ -2,6 +2,7 @@ import React from 'react';
 import {
   Bell,
   CheckCircle2,
+  ChefHat,
   CreditCard,
   MessageSquarePlus,
   Minus,
@@ -9,6 +10,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { BarAlert } from '../../models';
 import { OrderItem } from '../../types';
 
 interface PanelComandaActivaProps {
@@ -16,6 +18,7 @@ interface PanelComandaActivaProps {
   folioActual: number;
   meseroActual: string;
   mesaConAlerta: boolean;
+  alertaActivaMesa?: BarAlert;
   orderItems: OrderItem[];
   itemsPendientes: OrderItem[];
   itemsEnviados: OrderItem[];
@@ -36,6 +39,7 @@ export const PanelComandaActiva: React.FC<PanelComandaActivaProps> = ({
   folioActual,
   meseroActual,
   mesaConAlerta,
+  alertaActivaMesa,
   orderItems,
   itemsPendientes,
   itemsEnviados,
@@ -50,24 +54,43 @@ export const PanelComandaActiva: React.FC<PanelComandaActivaProps> = ({
   onCobrar,
   onCancelarMesa,
 }) => {
+  const esPedidoListo = alertaActivaMesa?.tipo === 'cocina';
+  const esCancelacionCocina = alertaActivaMesa?.tipo === 'cocina-cancelacion';
+
   return (
     <aside
       className={`w-full lg:w-[380px] bg-white rounded-2xl shadow-sm flex flex-col justify-between overflow-hidden shrink-0 transition-all ${
         mesaConAlerta
-          ? 'border-2 border-[#D32F2F] ring-2 ring-[#FECACA]'
+          ? esCancelacionCocina
+            ? 'border-2 border-[#D97706] ring-2 ring-[#FDE68A]'
+            : esPedidoListo
+              ? 'border-2 border-[#059669] ring-2 ring-[#A7F3D0]'
+              : 'border-2 border-[#D32F2F] ring-2 ring-[#FECACA]'
           : 'border border-[#E5DCD3]'
       }`}
     >
       <div>
         <div
           className={`text-white p-4 transition-colors ${
-            mesaConAlerta ? 'bg-[#B71C1C]' : 'bg-[#7B3F00]'
+            mesaConAlerta
+              ? esCancelacionCocina
+                ? 'bg-[#D97706]'
+                : esPedidoListo
+                  ? 'bg-[#059669]'
+                  : 'bg-[#B71C1C]'
+              : 'bg-[#7B3F00]'
           }`}
         >
           <div className="flex items-center justify-between pb-1">
             <span
               className={`text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded ${
-                mesaConAlerta ? 'bg-white text-[#B71C1C]' : 'text-amber-300 bg-[#5E2F00]'
+                mesaConAlerta
+                  ? esCancelacionCocina
+                    ? 'bg-white text-[#B45309]'
+                    : esPedidoListo
+                      ? 'bg-white text-[#047857]'
+                      : 'bg-white text-[#B71C1C]'
+                  : 'text-amber-300 bg-[#5E2F00]'
               }`}
             >
               MESA {numeroMesaFormateado}
@@ -79,17 +102,40 @@ export const PanelComandaActiva: React.FC<PanelComandaActivaProps> = ({
           <p className="text-xs text-stone-300 mt-0.5">Mesero: {meseroActual}</p>
 
           {mesaConAlerta && (
-            <div className="mt-2.5 px-2.5 py-1.5 rounded-xl bg-white/15 border border-white/25 flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-white">
-                <Bell className="w-3.5 h-3.5 animate-bounce" />
-                Llamado activo en mesa
-              </span>
+            <div className="mt-2.5 px-2.5 py-2 rounded-xl bg-white/15 border border-white/25 flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-white">
+                  {esPedidoListo || esCancelacionCocina ? (
+                    <ChefHat className="w-3.5 h-3.5 shrink-0" />
+                  ) : (
+                    <Bell className="w-3.5 h-3.5 animate-bounce shrink-0" />
+                  )}
+                  <span>
+                    {esCancelacionCocina
+                      ? 'Producto cancelado en cocina'
+                      : esPedidoListo
+                        ? 'Pedido listo en cocina'
+                        : 'Llamado activo en mesa'}
+                  </span>
+                </span>
+                {(esPedidoListo || esCancelacionCocina) && alertaActivaMesa?.message && (
+                  <p className="text-[10px] text-white/90 mt-0.5 leading-snug">
+                    {alertaActivaMesa.message}
+                  </p>
+                )}
+              </div>
               <button
                 type="button"
                 onClick={onMarcarAtendida}
-                className="px-2.5 py-1 rounded-lg bg-white text-[#B71C1C] hover:bg-rose-50 text-[10px] font-black transition-colors"
+                className={`px-2.5 py-1 rounded-lg bg-white text-[10px] font-black transition-colors shrink-0 ${
+                  esCancelacionCocina
+                    ? 'text-[#B45309] hover:bg-amber-50'
+                    : esPedidoListo
+                      ? 'text-[#047857] hover:bg-emerald-50'
+                      : 'text-[#B71C1C] hover:bg-rose-50'
+                }`}
               >
-                Atender
+                {esCancelacionCocina ? 'Enterado' : esPedidoListo ? 'Entregar' : 'Atender'}
               </button>
             </div>
           )}

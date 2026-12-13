@@ -16,7 +16,12 @@ export interface TicketDiaItem {
   mesero: string;
   personas: number;
   lineas: TicketLinea[];
+  subtotal: number;
+  descuento: number;
+  propina: number;
+  redondeo: number;
   total: number;
+  montoCorte: number;
 }
 
 interface TicketDetallePanelProps {
@@ -108,16 +113,44 @@ export const TicketDetallePanel: React.FC<TicketDetallePanelProps> = ({
       </div>
 
       <div className="border-t border-dashed border-[#D5C7BA] pt-3 space-y-1.5 text-xs">
-        <div className="flex justify-between items-end pt-1">
-          <span className="text-base font-black">Total</span>
+        <div className="flex justify-between text-[#786B63]">
+          <span>Subtotal</span>
+          <span className="font-semibold text-[#1E110A]">{formatMXN(ticket.subtotal)}</span>
+        </div>
+        {ticket.descuento > 0 && (
+          <div className="flex justify-between text-[#059669]">
+            <span>Descuento</span>
+            <span className="font-semibold">-{formatMXN(ticket.descuento)}</span>
+          </div>
+        )}
+        {ticket.redondeo > 0 && (
+          <div className="flex justify-between text-[#786B63]">
+            <span>Redondeo (incluido en corte)</span>
+            <span className="font-semibold text-[#1E110A]">+{formatMXN(ticket.redondeo)}</span>
+          </div>
+        )}
+        {ticket.propina > 0 && (
+          <div className="flex justify-between text-[#8C7D73]">
+            <span>Propina (no incluida en corte)</span>
+            <span className="font-semibold">{formatMXN(ticket.propina)}</span>
+          </div>
+        )}
+        <div className="flex justify-between items-end pt-1.5 border-t border-[#F0E8E0]">
+          <span className="text-base font-black">Total corte</span>
           <span
             className={`text-2xl font-black ${
               ticket.estado === 'Cancelado' ? 'line-through text-[#A8988D]' : ''
             }`}
           >
-            {formatMXN(ticket.total)}
+            {formatMXN(ticket.montoCorte)}
           </span>
         </div>
+        {ticket.propina > 0 && (
+          <div className="flex justify-between text-[11px] text-[#786B63]">
+            <span>Total pagado por cliente (con propina)</span>
+            <span className="font-bold">{formatMXN(ticket.total)}</span>
+          </div>
+        )}
         {ticket.estado === 'Cancelado' && (
           <p className="text-[10px] text-[#C62828] font-semibold">
             Ticket cancelado: no se suma a la venta del día.

@@ -9,7 +9,8 @@ import {
   Settings, 
   LogOut,
   ReceiptText,
-  BadgePercent
+  BadgePercent,
+  BarChart3
 } from 'lucide-react';
 
 interface AdminSidebarProps {
@@ -49,6 +50,11 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ currentSubTitle }) =
       view: 'config-descuentos',
       label: 'Descuentos productos',
       icon: <BadgePercent className="w-4 h-4" />
+    },
+    {
+      view: 'estadisticas',
+      label: 'Estadísticas',
+      icon: <BarChart3 className="w-4 h-4" />
     }
   ];
 
@@ -61,6 +67,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ currentSubTitle }) =
       case 'config-usuarios': return 'USUARIOS';
       case 'config-menu': return 'MENÚ';
       case 'config-descuentos': return 'DESCUENTOS';
+      case 'estadisticas': return 'ESTADÍSTICAS';
       default: return 'CAJA';
     }
   };
