@@ -1,5 +1,6 @@
 package com.holacafe.controller;
 
+import com.holacafe.dto.PagedResponse;
 import com.holacafe.dto.UsuarioResponse;
 import com.holacafe.service.UsuarioService;
 import lombok.RequiredArgsConstructor;
@@ -27,7 +28,7 @@ public class UsuarioController {
 
     @GetMapping("/paginado")
     @PreAuthorize("hasAuthority('ROLE_ADMINISTRADOR')")
-    public ResponseEntity<java.util.Map<String, Object>> listarPaginado(
+    public ResponseEntity<PagedResponse<UsuarioResponse>> listarPaginado(
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "5") int size,
             @RequestParam(required = false) String search,
@@ -53,9 +54,9 @@ public class UsuarioController {
         return ResponseEntity.ok(usuarioService.actualizarRol(id, rolId, correoAdmin));
     }
 
-    @PatchMapping ("/{id}/estado")
-    @PreAuthorize ("hasAuthority ('ROLE_ADMINISTRADOR')")
-    public ResponseEntity<UsuarioResponse> alternarEstado(@PathVariable String id){
+    @PatchMapping("/{id}/estado")
+    @PreAuthorize("hasAuthority('ROLE_ADMINISTRADOR')")
+    public ResponseEntity<UsuarioResponse> alternarEstado(@PathVariable String id) {
         return ResponseEntity.ok(usuarioService.alternarEstado(id));
     }
 }

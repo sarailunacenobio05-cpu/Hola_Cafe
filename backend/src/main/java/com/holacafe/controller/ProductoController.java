@@ -2,6 +2,7 @@ package com.holacafe.controller;
 
 import com.holacafe.dto.CategoriaResponse;
 import com.holacafe.dto.GuardarProductoRequest;
+import com.holacafe.dto.PagedResponse;
 import com.holacafe.dto.ProductoResponse;
 import com.holacafe.service.ProductoService;
 import jakarta.validation.Valid;
@@ -10,12 +11,14 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+
 import java.util.List;
 
 @RestController
 @RequestMapping("/productos")
 @RequiredArgsConstructor
 public class ProductoController {
+
     private final ProductoService productoService;
 
     @GetMapping
@@ -25,8 +28,9 @@ public class ProductoController {
             @RequestParam(required = false) String estado) {
         return ResponseEntity.ok(productoService.listarFiltrados(search, categoria, estado));
     }
+
     @GetMapping("/paginado")
-    public ResponseEntity< java.util.Map<String, Object> > listarPaginado(
+    public ResponseEntity<PagedResponse<ProductoResponse>> listarPaginado(
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(required = false) String search,

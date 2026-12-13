@@ -1,6 +1,8 @@
 package com.holacafe.controller;
 
+import com.holacafe.dto.SyncUpdateRequest;
 import com.holacafe.service.SyncService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -22,18 +24,7 @@ public class SyncController {
 
     @PutMapping
     public ResponseEntity<Map<String, Object>> actualizarEstado(
-            @RequestBody Map<String, Object> body) {
-        Object cambiosObj = body != null ? body.get("cambios") : null;
-        if (!(cambiosObj instanceof Map<?, ?> rawMap)) {
-            return ResponseEntity.badRequest().body(Map.of("error", "Falta el objeto 'cambios'"));
-        }
-
-        Map<String, String> cambios = new java.util.HashMap<>();
-        for (Map.Entry<?, ?> entry : rawMap.entrySet()) {
-            if (entry.getKey() != null && entry.getValue() != null) {
-                cambios.put(String.valueOf(entry.getKey()), String.valueOf(entry.getValue()));
-            }
-        }
-        return ResponseEntity.ok(syncService.guardarCambios(cambios));
+            @Valid @RequestBody SyncUpdateRequest request) {
+        return ResponseEntity.ok(syncService.guardarCambios(request.getCambios()));
     }
 }

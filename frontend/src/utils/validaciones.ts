@@ -27,3 +27,23 @@ export function validarPrecio(precio: string): string {
   if (num <= 0) return 'El precio debe ser mayor a $0.00.';
   return '';
 }
+
+export function validarIdBoton(val: string): string {
+  if (!val.trim()) return 'El identificador del dispositivo es obligatorio.';
+  if (!/^BOT-[A-Z0-9]+$/i.test(val.trim())) {
+    return 'El formato debe iniciar con BOT- (ej. BOT-M17).';
+  }
+  return '';
+}
+
+export function validarNombreCompleto(val: string): string {
+  const limpio = val.trim();
+  if (!limpio) return 'El nombre completo es obligatorio.';
+  if (limpio.length < 3) return 'El nombre debe tener al menos 3 caracteres.';
+  if (limpio.length > 120) return 'El nombre no puede superar los 120 caracteres.';
+  return '';
+}
+
+export function generarPasswordSugerida(): string {
+  return `Cafe${Math.floor(1000 + Math.random() * 9000)}!`;
+}

@@ -7,7 +7,6 @@ import com.holacafe.dto.RecuperarPasswordRequest;
 import com.holacafe.dto.RegistroUsuarioRequest;
 import com.holacafe.dto.RestablecerPasswordRequest;
 import com.holacafe.dto.UsuarioResponse;
-import com.holacafe.security.JwtService;
 import com.holacafe.service.AuthService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -16,35 +15,27 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-
 
 @RestController
 @RequestMapping("/auth")
 @RequiredArgsConstructor
 public class AuthController {
+
     private final AuthService authService;
-    private final JwtService jwtService;
 
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
-        UsuarioResponse usuario = authService.autenticar(request);
-        String token = jwtService.generarToken(usuario.getCorreo(), usuario.getRol());
-        return ResponseEntity.ok(new AuthResponse(token, usuario));
+        return ResponseEntity.ok(authService.login(request));
     }
 
     @PostMapping("/google")
     public ResponseEntity<AuthResponse> loginConGoogle(@Valid @RequestBody GoogleLoginRequest request) {
-        UsuarioResponse usuario = authService.autenticarConGoogle(request.getCredential());
-        String token = jwtService.generarToken(usuario.getCorreo(), usuario.getRol());
-        return ResponseEntity.ok(new AuthResponse(token, usuario));
+        return ResponseEntity.ok(authService.loginConGoogle(request.getCredential()));
     }
 
     @PostMapping("/registro")
     public ResponseEntity<UsuarioResponse> registrar(@Valid @RequestBody RegistroUsuarioRequest request) {
-        UsuarioResponse nuevoUsuario = authService.registrarUsuario(request);
-        return ResponseEntity.status(HttpStatus.CREATED).body(nuevoUsuario);
+        return ResponseEntity.status(HttpStatus.CREATED).body(authService.registrarUsuario(request));
     }
 
     @PostMapping("/recuperar-password")
@@ -61,11 +52,8 @@ public class AuthController {
 
     @PostMapping("/logout")
     public ResponseEntity<Map<String, String>> logout(
-        @RequestHeader (value = "Authorization", required = false) String authHeader){
-            authService.revocarToken(authHeader);
-            return ResponseEntity.ok(Map.of("mensaje", "Sesión cerrada y token invalidado correctamente"));
-
-        }
-    
-    
+            @RequestHeader(value = "Authorization", required = false) String authHeader) {
+        authService.revocarToken(authHeader);
+        return ResponseEntity.ok(Map.of("mensaje", "Sesión cerrada y token invalidado correctamente"));
+    }
 }

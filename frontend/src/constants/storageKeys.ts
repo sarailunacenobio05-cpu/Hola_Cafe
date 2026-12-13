@@ -1,0 +1,30 @@
+export const STORAGE_KEYS = {
+  TOKEN: 'holacafe_token',
+  USER: 'holacafe_user',
+  REMEMBERED_EMAIL: 'holacafe_remembered_email',
+  ACTIVE_TABLE_ID: 'holacafe_active_table_id',
+  TABLES_STATE: 'holacafe_tables_state_v1',
+  BAR_ALERTS: 'holacafe_bar_alerts_v1',
+  MESAS_ATENDIDAS: 'holacafe_mesas_atendidas_v1',
+  COCINA_TICKETS: 'holacafe_cocina_tickets_v1',
+  LAST_TICKET_FOLIO: 'holacafe_last_ticket_folio_v1',
+  CORTES_CAJA: 'holacafe_cortes_caja_v1',
+  TICKETS_REGISTRADOS: 'holacafe_tickets_registrados_v1',
+  PRODUCT_DISCOUNTS: 'holacafe_product_discounts_v1',
+  MENU_UPDATED: 'holacafe_menu_updated_v1',
+  ADMIN_NOTIFS_LEIDAS: 'holacafe_admin_notifs_leidas',
+  ADMIN_NOTIFS_CUSTOM: 'holacafe_admin_notifs_custom',
+  REVISION_TICKETS_CHECKED: 'hc-revision-tickets',
+} as const;
+
+export const SYNC_KEYS = {
+  TABLES: 'tables',
+  COCINA_TICKETS: 'cocinaTickets',
+  BAR_ALERTS: 'barAlerts',
+  MESAS_ATENDIDAS: 'mesasAtendidas',
+  CORTES_CAJA: 'cortesCaja',
+  TICKETS_REGISTRADOS: 'ticketsRegistrados',
+  DESCUENTOS: 'descuentos',
+  ULTIMO_FOLIO: 'ultimoFolio',
+  MENU_VERSION: 'menuVersion',
+} as const;

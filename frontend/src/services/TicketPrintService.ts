@@ -1,0 +1,287 @@
+import logoImg from '../img/logo.png';
+import { CorteCajaItem } from '../models';
+import { escapeHtml, formatDecimal, formatMXN } from '../utils/formatters';
+
+export interface PrintableThermalTicketItem {
+  cantidad: number;
+  nombre: string;
+  precioCents: number;
+  precioOriginalCents: number;
+  descuentoProductoPct: number;
+}
+
+export interface PrintableThermalTicketData {
+  folio: number | string;
+  mesa: string;
+  mesero: string;
+  metodoTitulo: string;
+  fecha: string;
+  items: PrintableThermalTicketItem[];
+  subtotalOriginalCents: number;
+  ahorroProductosCents: number;
+  subtotalCents: number;
+  descuentoPct: number;
+  descuentoCents: number;
+  etiquetaPropina: string;
+  propinaCents: number;
+  redondeoCents: number;
+  totalCents: number;
+}
+
+export interface PrintableRevisionTicketData {
+  folio: string;
+  estado: string;
+  fechaCorta: string;
+  hora: string;
+  mesa: string;
+  mesero: string;
+  pago: string;
+  total: number;
+  lineas: { cantidad: number; nombre: string; precioUnitario: number }[];
+}
+
+export class TicketPrintService {
+  private printHtmlInHiddenIframe(
+    html: string,
+    onAfterTrigger?: () => void,
+    onError?: () => void,
+    delayMs = 120,
+    cleanupTimeoutMs = 60000,
+  ): void {
+    const iframe = document.createElement('iframe');
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    iframe.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(iframe);
+
+    const doc = iframe.contentDocument || iframe.contentWindow?.document;
+    const win = iframe.contentWindow;
+    if (!doc || !win) {
+      if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+      onError?.();
+      return;
+    }
+
+    doc.open();
+    doc.write(html);
+    doc.close();
+
+    const cleanup = () => {
+      if (iframe.parentNode) {
+        iframe.parentNode.removeChild(iframe);
+      }
+    };
+
+    setTimeout(() => {
+      win.onafterprint = cleanup;
+      win.focus();
+      win.print();
+      onAfterTrigger?.();
+      setTimeout(cleanup, cleanupTimeoutMs);
+    }, delayMs);
+  }
+
+  printThermalTicket(data: PrintableThermalTicketData, onComplete?: () => void): void {
+    const fmtCents = (cents: number) => formatMXN(cents / 100);
+    const logoAbsoluteUrl = new URL(logoImg, window.location.origin).href;
+
+    const itemsRows = data.items
+      .map(
+        (it) => `
+          <tr>
+            <td class="desc">
+              ${it.cantidad}x ${escapeHtml(it.nombre)}${it.descuentoProductoPct > 0 ? ` <strong>(-${it.descuentoProductoPct}%)</strong>` : ''}
+              ${it.descuentoProductoPct > 0 ? `<div class="sub">Antes ${escapeHtml(fmtCents(it.cantidad * it.precioOriginalCents))}</div>` : ''}
+            </td>
+            <td class="amt">${escapeHtml(fmtCents(it.cantidad * it.precioCents))}</td>
+          </tr>`,
+      )
+      .join('');
+
+    const ahorroProductosRow =
+      data.ahorroProductosCents > 0
+        ? `<tr class="muted"><td>Desc. en productos</td><td class="amt">-${escapeHtml(fmtCents(data.ahorroProductosCents))}</td></tr>`
+        : '';
+
+    const descuentoRow =
+      data.descuentoPct > 0
+        ? `<tr class="muted"><td>Descuento (${data.descuentoPct}%)</td><td class="amt">-${escapeHtml(fmtCents(data.descuentoCents))}</td></tr>`
+        : '';
+
+    const propinaRow =
+      data.propinaCents > 0
+        ? `<tr class="muted"><td>${escapeHtml(data.etiquetaPropina)}</td><td class="amt">${escapeHtml(fmtCents(data.propinaCents))}</td></tr>`
+        : '';
+
+    const redondeoRow =
+      data.redondeoCents > 0
+        ? `<tr class="muted"><td>Redondeo</td><td class="amt">+${escapeHtml(fmtCents(data.redondeoCents))}</td></tr>`
+        : '';
+
+    const html = `<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>Ticket #${escapeHtml(String(data.folio))} - ¡Hola, Café!</title>
+  <style>
+    @page { size: 80mm auto; margin: 4mm; }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; background: #fff; color: #111;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Courier New", monospace;
+      font-size: 12px; line-height: 1.45;
+    }
+    .ticket { width: 72mm; margin: 0 auto; padding: 6px 2px; }
+    .center { text-align: center; }
+    .brand { font-size: 15px; font-weight: 700; letter-spacing: 0.12em; margin: 0; }
+    .sub { font-size: 11px; color: #555; margin: 2px 0 0; }
+    hr { border: 0; border-top: 1px dashed #777; margin: 10px 0; }
+    table { width: 100%; border-collapse: collapse; }
+    td { padding: 2px 0; vertical-align: top; }
+    .desc { padding-right: 8px; }
+    .amt { text-align: right; white-space: nowrap; }
+    .muted { color: #444; }
+    .total td { font-weight: 700; font-size: 13px; padding-top: 6px; }
+    .meta { font-size: 11px; color: #444; }
+    .code { margin-top: 14px; font-size: 10px; letter-spacing: 0.28em; color: #666; }
+  </style>
+</head>
+<body>
+  <div class="ticket">
+    <div class="center">
+      <img src="${logoAbsoluteUrl}" alt="¡Hola, Café!" style="width:110px;height:110px;object-fit:contain;margin:0 auto 10px;display:block;border-radius:14px;" />
+      <p class="brand">¡HOLA, CAFÉ!</p>
+      <p class="sub">Café Central · Gracias por tu visita</p>
+    </div>
+    <hr />
+    <table><tbody>${itemsRows}</tbody></table>
+    <hr />
+    <table>
+      <tbody>
+        ${data.ahorroProductosCents > 0 ? `<tr class="muted"><td>Subtotal carta</td><td class="amt">${escapeHtml(fmtCents(data.subtotalOriginalCents))}</td></tr>` : ''}
+        ${ahorroProductosRow}
+        <tr class="muted"><td>Subtotal</td><td class="amt">${escapeHtml(fmtCents(data.subtotalCents))}</td></tr>
+        ${descuentoRow}
+        ${propinaRow}
+        ${redondeoRow}
+        <tr class="total"><td>Total pagado</td><td class="amt">${escapeHtml(fmtCents(data.totalCents))}</td></tr>
+      </tbody>
+    </table>
+    <hr />
+    <table class="meta">
+      <tbody>
+        <tr><td>Folio</td><td class="amt">#${escapeHtml(String(data.folio))}</td></tr>
+        <tr><td>Mesa</td><td class="amt">M${escapeHtml(data.mesa)}</td></tr>
+        <tr><td>Atendió</td><td class="amt">${escapeHtml(data.mesero)}</td></tr>
+        <tr><td>Pagado con</td><td class="amt">${escapeHtml(data.metodoTitulo)}</td></tr>
+        <tr><td>Fecha</td><td class="amt">${escapeHtml(data.fecha)}</td></tr>
+      </tbody>
+    </table>
+    <div class="center">
+      <p class="code">HC ${escapeHtml(String(data.folio))}</p>
+      <p class="sub">Este ticket no es un comprobante fiscal.</p>
+    </div>
+  </div>
+</body>
+</html>`;
+
+    this.printHtmlInHiddenIframe(html, onComplete, onComplete, 120, 60000);
+  }
+
+  printRevisionTicket(t: PrintableRevisionTicketData): void {
+    const filas = t.lineas
+      .map(
+        (l) =>
+          `<tr><td>${l.cantidad} × ${escapeHtml(l.nombre)}</td><td class="r">${formatMXN(l.cantidad * l.precioUnitario)}</td></tr>`,
+      )
+      .join('');
+
+    const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Ticket ${escapeHtml(t.folio)}</title>
+      <style>@page{size:80mm auto;margin:4mm}body{font-family:ui-monospace,Consolas,monospace;font-size:12px;margin:0;color:#111}
+      .t{width:72mm;margin:0 auto}.c{text-align:center}table{width:100%;border-collapse:collapse}td{padding:2px 0}.r{text-align:right;white-space:nowrap}
+      hr{border:0;border-top:1px dashed #777;margin:8px 0}.b{font-weight:700;font-size:14px}</style></head><body><div class="t">
+      <p class="c b">¡HOLA, CAFÉ!</p><p class="c">Ticket ${escapeHtml(t.folio)} · ${escapeHtml(t.estado)}</p><hr/>
+      <table><tr><td>Fecha</td><td class="r">${escapeHtml(t.fechaCorta)} · ${escapeHtml(t.hora)}</td></tr><tr><td>Mesa / Mesero</td><td class="r">${escapeHtml(t.mesa)} · ${escapeHtml(t.mesero)}</td></tr>
+      <tr><td>Forma de pago</td><td class="r">${escapeHtml(t.pago)}</td></tr></table><hr/><table>${filas}</table><hr/>
+      <table><tr class="b"><td>Total</td><td class="r">${formatMXN(t.total)}</td></tr></table><hr/><p class="c">Copia de revisión de corte</p></div></body></html>`;
+
+    this.printHtmlInHiddenIframe(html, undefined, undefined, 120, 60000);
+  }
+
+  printCashClosingReport(corte: CorteCajaItem, onError?: () => void): void {
+    const logoAbsoluteUrl = new URL(logoImg, window.location.origin).href;
+    const fechaImpresion = new Date().toLocaleString('es-MX', {
+      dateStyle: 'short',
+      timeStyle: 'short',
+    });
+
+    const html = `<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Corte de Caja ${escapeHtml(corte.id)} - ¡Hola, Café!</title>
+    <style>
+      @page { size: auto; margin: 12mm; }
+      * { box-sizing: border-box; }
+      body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #1E110A; margin: 0; padding: 16px; background: #ffffff; }
+      .ticket { max-width: 360px; margin: 0 auto; border: 1px solid #D5C7BA; border-radius: 12px; padding: 20px; }
+      .header { text-align: center; padding-bottom: 12px; border-bottom: 1px dashed #B8A99A; }
+      .header h1 { margin: 0; font-size: 20px; font-weight: 900; }
+      .header p { margin: 2px 0; font-size: 11px; color: #6E5A4E; }
+      .badge { display: inline-block; margin-top: 8px; padding: 3px 10px; border-radius: 999px; background: #FAF8F5; border: 1px solid #D5C7BA; font-size: 11px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
+      .section { padding: 12px 0; border-bottom: 1px dashed #B8A99A; font-size: 12px; }
+      .row { display: flex; justify-content: space-between; gap: 12px; margin: 5px 0; }
+      .label { color: #6E5A4E; }
+      .value { font-weight: 700; text-align: right; }
+      .total-row { display: flex; justify-content: space-between; align-items: baseline; margin-top: 10px; padding-top: 8px; border-top: 1px solid #E5DCD3; font-size: 16px; font-weight: 900; }
+      .total-amount { color: #7B3F00; font-size: 18px; }
+      .signatures { margin-top: 28px; display: flex; justify-content: space-between; gap: 16px; font-size: 10px; color: #6E5A4E; }
+      .sig-box { flex: 1; text-align: center; }
+      .sig-line { border-top: 1px solid #8C7D73; margin-bottom: 4px; }
+      .footer { margin-top: 16px; text-align: center; font-size: 10px; color: #8C7D73; }
+    </style>
+  </head>
+  <body>
+    <div class="ticket">
+      <div class="header">
+        <img src="${logoAbsoluteUrl}" alt="¡Hola, Café!" style="width:112px;height:112px;object-fit:contain;margin:0 auto 10px;display:block;border-radius:14px;" />
+        <h1>¡Hola, Café!</h1>
+        <p><strong>Café Central</strong></p>
+        <p>Av. Principal 123, Col. Centro Cuilapam</p>
+        <p>RFC: XAXX010101000</p>
+        <div class="badge">Comprobante de Corte de Caja</div>
+      </div>
+      <div class="section">
+        <div class="row"><span class="label">Folio de corte:</span><span class="value">${escapeHtml(corte.id)}</span></div>
+        <div class="row"><span class="label">Fecha y hora:</span><span class="value">${escapeHtml(corte.fecha)}</span></div>
+        <div class="row"><span class="label">Encargado del corte:</span><span class="value">${escapeHtml(corte.mesero)}</span></div>
+        ${corte.tickets !== undefined ? `<div class="row"><span class="label">Tickets incluidos:</span><span class="value">${corte.tickets}</span></div>` : ''}
+        <div class="row"><span class="label">Impreso el:</span><span class="value">${escapeHtml(fechaImpresion)}</span></div>
+      </div>
+      <div class="section">
+        <div class="total-row" style="margin-top:0;padding-top:0;border-top:none;">
+          <span>TOTAL CORTE</span>
+          <span class="total-amount">$${formatDecimal(corte.total)}</span>
+        </div>
+      </div>
+      <div class="signatures" style="justify-content:center;">
+        <div class="sig-box" style="max-width:210px;">
+          <div class="sig-line"></div>
+          <span style="font-weight:700;color:#1E110A;">${escapeHtml(corte.mesero)}</span>
+          <div style="font-size:9.5px;color:#8C7D73;margin-top:2px;">Encargado del corte</div>
+        </div>
+      </div>
+      <div class="footer">Documento interno de control de caja · ¡Hola, Café!</div>
+    </div>
+  </body>
+</html>`;
+
+    this.printHtmlInHiddenIframe(html, undefined, onError, 150, 1500);
+  }
+}
+
+export const ticketPrintService = new TicketPrintService();

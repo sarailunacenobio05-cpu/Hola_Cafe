@@ -1,7 +1,9 @@
 package com.holacafe.service;
 
+import com.holacafe.dto.PagedResponse;
 import com.holacafe.dto.UsuarioResponse;
 import com.holacafe.exception.ResourceNotFoundException;
+import com.holacafe.mapper.UsuarioMapper;
 import com.holacafe.model.CorteCaja;
 import com.holacafe.model.Mesa;
 import com.holacafe.model.OrdenComanda;
@@ -12,11 +14,11 @@ import com.holacafe.repositories.MesaRepository;
 import com.holacafe.repositories.OrdenComandaRepository;
 import com.holacafe.repositories.RolRepository;
 import com.holacafe.repositories.UsuarioRepository;
+import com.holacafe.util.PaginationHelper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 @Service
@@ -28,142 +30,111 @@ public class UsuarioService {
     private final MesaRepository mesaRepository;
     private final OrdenComandaRepository ordenComandaRepository;
     private final CorteCajaRepository corteCajaRepository;
-
-    @Transactional(readOnly = true)
-    public List<UsuarioResponse> listarTodos() {
-        return usuarioRepository.findAll().stream()
-                .map(this::mapearUsuario)
-                .toList();
-    }
+    private final UsuarioMapper usuarioMapper;
 
     @Transactional(readOnly = true)
     public List<UsuarioResponse> listarFiltrados(String search, String estado) {
         return usuarioRepository.findAll().stream()
-                .filter(u -> {
-                    if (search == null || search.isBlank()) return true;
-                    String q = search.trim().toLowerCase();
-                    return u.getNombre().toLowerCase().contains(q)
-                            || u.getCorreo().toLowerCase().contains(q)
-                            || (u.getRol() != null && u.getRol().getNombre().toLowerCase().contains(q));
-                })
-                .filter(u -> {
-                    if (estado == null || estado.isBlank() || "Todos".equalsIgnoreCase(estado)) return true;
-                    return u.getEstado() != null && u.getEstado().equalsIgnoreCase(estado.trim());
-                })
-                .map(this::mapearUsuario)
+                .filter(u -> coincideBusqueda(u, search))
+                .filter(u -> coincideEstado(u, estado))
+                .map(usuarioMapper::toResponse)
                 .toList();
     }
 
     @Transactional(readOnly = true)
-    public java.util.Map<String, Object> listarPaginado(int page, int size, String search, String estado) {
-        List<UsuarioResponse> filtrados = listarFiltrados(search, estado);
-        int totalElements = filtrados.size();
-        int totalPages = Math.max(1, (int) Math.ceil((double) totalElements / size));
-        int paginaSegura = Math.max(1, Math.min(page, totalPages));
-        int inicio = (paginaSegura - 1) * size;
-        int fin = Math.min(inicio + size, totalElements);
-        List<UsuarioResponse> content = (inicio < totalElements)
-                ? filtrados.subList(inicio, fin)
-                : java.util.Collections.emptyList();
-        java.util.Map<String, Object> res = new java.util.HashMap<>();
-        res.put("content", content);
-        res.put("totalElements", totalElements);
-        res.put("totalPages", totalPages);
-        res.put("number", paginaSegura);
-        return res;
+    public PagedResponse<UsuarioResponse> listarPaginado(int page, int size, String search, String estado) {
+        return PaginationHelper.paginar(listarFiltrados(search, estado), page, size);
     }
 
     @Transactional
     public void eliminarUsuario(String id, String correoAdminActual) {
-        Usuario usuario = usuarioRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado con ID: " + id));
+        Usuario usuario = buscarUsuarioPorId(id);
 
         if (correoAdminActual != null && usuario.getCorreo().equalsIgnoreCase(correoAdminActual)) {
-            throw new IllegalArgumentException("No puedes eliminar tu propia cuenta mientras tienes la sesión activa.");
+            throw new IllegalArgumentException(
+                    "No puedes eliminar tu propia cuenta mientras tienes la sesión activa.");
         }
 
-        // Desasignar mesas que tenía asignadas
-        List<Mesa> mesasAsignadas = mesaRepository.findByMeseroId(id);
-        for (Mesa mesa : mesasAsignadas) {
-            mesa.setMesero(null);
-        }
-        if (!mesasAsignadas.isEmpty()) {
-            mesaRepository.saveAll(mesasAsignadas);
-        }
-
-        // Reasignar órdenes y cortes de caja al administrador actual para evitar error de llave foránea
-        List<OrdenComanda> ordenes = ordenComandaRepository.findByMeseroId(id);
-        List<CorteCaja> cortes = corteCajaRepository.findByResponsableId(id);
-
-        if (!ordenes.isEmpty() || !cortes.isEmpty()) {
-            Usuario reemplazo = (correoAdminActual != null)
-                    ? usuarioRepository.findByCorreo(correoAdminActual)
-                            .orElseThrow(() -> new ResourceNotFoundException("No se encontró el administrador actual para reasignar historial"))
-                    : usuarioRepository.findAll().stream()
-                            .filter(u -> !u.getId().equals(id))
-                            .findFirst()
-                            .orElseThrow(() -> new IllegalArgumentException("No es posible eliminar el único usuario con registros históricos."));
-
-            for (OrdenComanda orden : ordenes) {
-                orden.setMesero(reemplazo);
-            }
-            if (!ordenes.isEmpty()) {
-                ordenComandaRepository.saveAll(ordenes);
-            }
-
-            for (CorteCaja corte : cortes) {
-                corte.setResponsable(reemplazo);
-            }
-            if (!cortes.isEmpty()) {
-                corteCajaRepository.saveAll(cortes);
-            }
-        }
-
+        desasignarMesas(id);
+        reasignarHistorialSiExiste(id, correoAdminActual);
         usuarioRepository.delete(usuario);
     }
 
     @Transactional
     public UsuarioResponse actualizarRol(String id, Integer rolId, String correoAdminActual) {
-        Usuario usuario = usuarioRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado con ID: " + id));
+        Usuario usuario = buscarUsuarioPorId(id);
 
         if (correoAdminActual != null
                 && usuario.getCorreo().equalsIgnoreCase(correoAdminActual)
                 && !Integer.valueOf(1).equals(rolId)) {
-            throw new IllegalArgumentException("No puedes cambiar tu propio rol de administrador mientras tienes la sesión activa.");
+            throw new IllegalArgumentException(
+                    "No puedes cambiar tu propio rol de administrador mientras tienes la sesión activa.");
         }
 
         Rol nuevoRol = rolRepository.findById(rolId)
                 .orElseThrow(() -> new ResourceNotFoundException("Rol no encontrado con ID: " + rolId));
 
         usuario.setRol(nuevoRol);
-        return mapearUsuario(usuarioRepository.save(usuario));
+        return usuarioMapper.toResponse(usuarioRepository.save(usuario));
     }
 
-    @Transactional 
-    public UsuarioResponse alternarEstado(String id){
-        Usuario usuario = usuarioRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado con ID: " + id));
+    @Transactional
+    public UsuarioResponse alternarEstado(String id) {
+        Usuario usuario = buscarUsuarioPorId(id);
         String nuevoEstado = "ACTIVO".equalsIgnoreCase(usuario.getEstado()) ? "BAJA" : "ACTIVO";
         usuario.setEstado(nuevoEstado);
-        return mapearUsuario(usuarioRepository.save(usuario));
+        return usuarioMapper.toResponse(usuarioRepository.save(usuario));
     }
 
-    private UsuarioResponse mapearUsuario(Usuario usuario) {
-        String metodo = (usuario.getMetodoAcceso() != null && !usuario.getMetodoAcceso().isBlank())
-                ? usuario.getMetodoAcceso()
-                : "CORREO";
-        String fechaReg = (usuario.getFechaRegistro() != null)
-                ? usuario.getFechaRegistro().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
-                : "—";
-        return new UsuarioResponse(
-                usuario.getId(),
-                usuario.getNombre(),
-                usuario.getCorreo(),
-                usuario.getRol().getNombre(),
-                usuario.getEstado(),
-                usuario.getAvatarUrl(),
-                metodo,
-                fechaReg
-        );
+    private Usuario buscarUsuarioPorId(String id) {
+        return usuarioRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado con ID: " + id));
+    }
+
+    private void desasignarMesas(String usuarioId) {
+        List<Mesa> mesasAsignadas = mesaRepository.findByMeseroId(usuarioId);
+        if (mesasAsignadas.isEmpty()) return;
+        for (Mesa mesa : mesasAsignadas) {
+            mesa.setMesero(null);
+        }
+        mesaRepository.saveAll(mesasAsignadas);
+    }
+
+    private void reasignarHistorialSiExiste(String usuarioId, String correoAdminActual) {
+        List<OrdenComanda> ordenes = ordenComandaRepository.findByMeseroId(usuarioId);
+        List<CorteCaja> cortes = corteCajaRepository.findByResponsableId(usuarioId);
+        if (ordenes.isEmpty() && cortes.isEmpty()) return;
+
+        Usuario reemplazo = (correoAdminActual != null)
+                ? usuarioRepository.findByCorreo(correoAdminActual)
+                        .orElseThrow(() -> new ResourceNotFoundException(
+                                "No se encontró el administrador actual para reasignar historial"))
+                : usuarioRepository.findAll().stream()
+                        .filter(u -> !u.getId().equals(usuarioId))
+                        .findFirst()
+                        .orElseThrow(() -> new IllegalArgumentException(
+                                "No es posible eliminar el único usuario con registros históricos."));
+
+        if (!ordenes.isEmpty()) {
+            ordenes.forEach(orden -> orden.setMesero(reemplazo));
+            ordenComandaRepository.saveAll(ordenes);
+        }
+        if (!cortes.isEmpty()) {
+            cortes.forEach(corte -> corte.setResponsable(reemplazo));
+            corteCajaRepository.saveAll(cortes);
+        }
+    }
+
+    private boolean coincideBusqueda(Usuario u, String search) {
+        if (search == null || search.isBlank()) return true;
+        String q = search.trim().toLowerCase();
+        return u.getNombre().toLowerCase().contains(q)
+                || u.getCorreo().toLowerCase().contains(q)
+                || (u.getRol() != null && u.getRol().getNombre().toLowerCase().contains(q));
+    }
+
+    private boolean coincideEstado(Usuario u, String estado) {
+        if (estado == null || estado.isBlank() || "Todos".equalsIgnoreCase(estado)) return true;
+        return u.getEstado() != null && u.getEstado().equalsIgnoreCase(estado.trim());
     }
 }

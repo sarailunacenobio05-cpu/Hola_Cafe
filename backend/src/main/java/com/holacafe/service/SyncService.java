@@ -39,19 +39,16 @@ public class SyncService {
     }
 
     @Transactional
-    public synchronized Map<String, Object> guardarCambios(Map<String, String> cambios) {
+    public synchronized Map<String, Object> guardarCambios(Map<String, ?> cambiosRaw) {
         Long maxVersion = estadoOperativoRepository.obtenerVersionMaxima();
         long nuevaVersion = ((maxVersion != null) ? maxVersion : 0L) + 1L;
 
-        if (cambios != null && !cambios.isEmpty()) {
+        if (cambiosRaw != null && !cambiosRaw.isEmpty()) {
             LocalDateTime ahora = LocalDateTime.now();
-            for (Map.Entry<String, String> entry : cambios.entrySet()) {
-                String clave = entry.getKey();
-                String valor = entry.getValue();
-                if (clave == null || clave.isBlank() || valor == null) continue;
-
-                String claveLimpia = clave.trim();
-                if (claveLimpia.length() > 64) continue;
+            for (Map.Entry<String, ?> entry : cambiosRaw.entrySet()) {
+                if (entry.getKey() == null || entry.getValue() == null) continue;
+                String claveLimpia = entry.getKey().trim();
+                if (claveLimpia.isBlank() || claveLimpia.length() > 64) continue;
 
                 EstadoOperativo entidad = estadoOperativoRepository.findById(claveLimpia)
                         .orElseGet(() -> {
@@ -59,7 +56,7 @@ public class SyncService {
                             e.setClave(claveLimpia);
                             return e;
                         });
-                entidad.setValor(valor);
+                entidad.setValor(String.valueOf(entry.getValue()));
                 entidad.setVersion(nuevaVersion);
                 entidad.setActualizadoEn(ahora);
                 estadoOperativoRepository.save(entidad);

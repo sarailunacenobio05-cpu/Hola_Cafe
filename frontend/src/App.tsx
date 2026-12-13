@@ -1,5 +1,6 @@
 import React from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { ROUTES, USER_ROLES } from './constants';
 import { LoginView } from './views/LoginView';
 import { RecuperarPasswordView } from './views/RecuperarPasswordView';
 import { MapaMesasView } from './views/MapaMesasView';
@@ -24,84 +25,84 @@ export const App: React.FC = () => {
   return (
     <div className="min-h-screen bg-[#FAF8F5] text-[#2C1810]">
       <Routes>
-        <Route path="/login" element={<LoginView />} />
-        <Route path="/recuperar-password" element={<RecuperarPasswordView />} />
+        <Route path={ROUTES.LOGIN} element={<LoginView />} />
+        <Route path={ROUTES.RECUPERAR_PASSWORD} element={<RecuperarPasswordView />} />
 
         <Route
-          path="/mesas"
+          path={ROUTES.MESAS}
           element={
-            <ProtegerRuta rolesPermitidos={['Mesero', 'Administrador']}>
+            <ProtegerRuta rolesPermitidos={[USER_ROLES.MESERO, USER_ROLES.ADMIN]}>
               <MapaMesasView />
             </ProtegerRuta>
           }
         />
         <Route
-          path="/comandero"
+          path={ROUTES.COMANDERO}
           element={
-            <ProtegerRuta rolesPermitidos={['Mesero', 'Administrador']}>
+            <ProtegerRuta rolesPermitidos={[USER_ROLES.MESERO, USER_ROLES.ADMIN]}>
               <ComanderoView />
             </ProtegerRuta>
           }
         />
         <Route
-          path="/cocina"
+          path={ROUTES.COCINA}
           element={
-            <ProtegerRuta rolesPermitidos={['Cocinero', 'Administrador']}>
+            <ProtegerRuta rolesPermitidos={[USER_ROLES.COCINERO, USER_ROLES.ADMIN]}>
               <CocinaKDSView />
             </ProtegerRuta>
           }
         />
 
         <Route
-          path="/admin/caja"
+          path={ROUTES.ADMIN_CAJA}
           element={
-            <ProtegerRuta rolesPermitidos={['Administrador']}>
+            <ProtegerRuta rolesPermitidos={[USER_ROLES.ADMIN]}>
               <CajaView />
             </ProtegerRuta>
           }
         />
         <Route
-          path="/admin/tickets"
+          path={ROUTES.ADMIN_TICKETS}
           element={
-            <ProtegerRuta rolesPermitidos={['Administrador']}>
+            <ProtegerRuta rolesPermitidos={[USER_ROLES.ADMIN]}>
               <RevisionTicketsView />
             </ProtegerRuta>
           }
         />
         <Route
-          path="/admin/menu"
+          path={ROUTES.ADMIN_MENU}
           element={
-            <ProtegerRuta rolesPermitidos={['Administrador']}>
+            <ProtegerRuta rolesPermitidos={[USER_ROLES.ADMIN]}>
               <ConfiguracionMenuView />
             </ProtegerRuta>
           }
         />
         <Route
-          path="/admin/descuentos"
+          path={ROUTES.ADMIN_DESCUENTOS}
           element={
-            <ProtegerRuta rolesPermitidos={['Administrador']}>
+            <ProtegerRuta rolesPermitidos={[USER_ROLES.ADMIN]}>
               <ConfiguracionDescuentosView />
             </ProtegerRuta>
           }
         />
         <Route
-          path="/admin/usuarios"
+          path={ROUTES.ADMIN_USUARIOS}
           element={
-            <ProtegerRuta rolesPermitidos={['Administrador']}>
+            <ProtegerRuta rolesPermitidos={[USER_ROLES.ADMIN]}>
               <ConfiguracionUsuariosView />
             </ProtegerRuta>
           }
         />
         <Route
-          path="/admin/botones"
+          path={ROUTES.ADMIN_BOTONES}
           element={
-            <ProtegerRuta rolesPermitidos={['Administrador']}>
+            <ProtegerRuta rolesPermitidos={[USER_ROLES.ADMIN]}>
               <BotonesAvisoView />
             </ProtegerRuta>
           }
         />
 
-        <Route path="*" element={<Navigate to="/login" replace />} />
+        <Route path="*" element={<Navigate to={ROUTES.LOGIN} replace />} />
       </Routes>
 
       <CobroRapidoModal />

@@ -1,26 +1,36 @@
 package com.holacafe.exception;
 
 import jakarta.servlet.http.HttpServletRequest;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.validation.FieldError;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
-import org.springframework.web.bind.annotation.ControllerAdvice;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
+
 import java.util.HashMap;
 import java.util.Map;
 
-@ControllerAdvice
+@RestControllerAdvice
+@Slf4j
 public class GlobalExceptionHandler {
-    // 400 Bad Request: Validaciones de Bean Validation (@NotBlank, @Email, etc.)
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<ErrorResponse> manejarValidaciones(MethodArgumentNotValidException ex,
+    public ResponseEntity<ErrorResponse> manejarValidaciones(
+            MethodArgumentNotValidException ex,
             HttpServletRequest request) {
         Map<String, String> errores = new HashMap<>();
         for (FieldError error : ex.getBindingResult().getFieldErrors()) {
-            errores.put(error.getField(), error.getDefaultMessage());
+            errores.putIfAbsent(error.getField(), error.getDefaultMessage());
         }
         ErrorResponse respuesta = new ErrorResponse(
                 HttpStatus.BAD_REQUEST.value(),
@@ -31,60 +41,118 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(respuesta);
     }
 
-    // 400 Bad Request: Argumentos inválidos o reglas de negocio (ej. correo duplicado)
     @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<ErrorResponse> manejarArgumentoInvalido(IllegalArgumentException ex,
+    public ResponseEntity<ErrorResponse> manejarArgumentoInvalido(
+            IllegalArgumentException ex,
             HttpServletRequest request) {
-        ErrorResponse respuesta = new ErrorResponse(
-                HttpStatus.BAD_REQUEST.value(),
+        return construirRespuesta(HttpStatus.BAD_REQUEST, "Solicitud Inválida", ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ErrorResponse> manejarJsonMalformado(
+            HttpMessageNotReadableException ex,
+            HttpServletRequest request) {
+        return construirRespuesta(
+                HttpStatus.BAD_REQUEST,
                 "Solicitud Inválida",
-                ex.getMessage(),
-                request.getRequestURI());
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(respuesta);
+                "El cuerpo de la solicitud tiene un formato JSON inválido",
+                request);
     }
 
-    // 404 Not Found: Recurso no encontrado
-    @ExceptionHandler(ResourceNotFoundException.class)
-    public ResponseEntity<ErrorResponse> manejarNoEncontrado(ResourceNotFoundException ex, HttpServletRequest request) {
-        ErrorResponse respuesta = new ErrorResponse(
-                HttpStatus.NOT_FOUND.value(),
-                "No Encontrado",
-                ex.getMessage(),
-                request.getRequestURI());
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(respuesta);
-    }
-
-    // 401 Unauthorized: Credenciales incorrectas
-    @ExceptionHandler(BadCredentialsException.class)
-    public ResponseEntity<ErrorResponse> manejarCredencialesInvalidas(BadCredentialsException ex,
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ErrorResponse> manejarTipoParametroInvalido(
+            MethodArgumentTypeMismatchException ex,
             HttpServletRequest request) {
-        ErrorResponse respuesta = new ErrorResponse(
-                HttpStatus.UNAUTHORIZED.value(),
-                "No Autorizado",
-                "Correo electrónico o contraseña incorrectos",
-                request.getRequestURI());
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(respuesta);
+        return construirRespuesta(
+                HttpStatus.BAD_REQUEST,
+                "Solicitud Inválida",
+                "El parámetro '" + ex.getName() + "' tiene un valor inválido",
+                request);
     }
 
-    // 403 Forbidden: Acceso denegado por rol
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ResponseEntity<ErrorResponse> manejarParametroFaltante(
+            MissingServletRequestParameterException ex,
+            HttpServletRequest request) {
+        return construirRespuesta(
+                HttpStatus.BAD_REQUEST,
+                "Solicitud Inválida",
+                "Falta el parámetro obligatorio '" + ex.getParameterName() + "'",
+                request);
+    }
+
+    @ExceptionHandler({ResourceNotFoundException.class, NoResourceFoundException.class})
+    public ResponseEntity<ErrorResponse> manejarNoEncontrado(
+            Exception ex,
+            HttpServletRequest request) {
+        String mensaje = (ex instanceof NoResourceFoundException)
+                ? "Recurso no encontrado: " + request.getRequestURI()
+                : ex.getMessage();
+        return construirRespuesta(HttpStatus.NOT_FOUND, "No Encontrado", mensaje, request);
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ErrorResponse> manejarMetodoNoSoportado(
+            HttpRequestMethodNotSupportedException ex,
+            HttpServletRequest request) {
+        return construirRespuesta(
+                HttpStatus.METHOD_NOT_ALLOWED,
+                "Método No Permitido",
+                "El método " + ex.getMethod() + " no está soportado para esta ruta",
+                request);
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ErrorResponse> manejarConflictoDatos(
+            DataIntegrityViolationException ex,
+            HttpServletRequest request) {
+        log.warn("Violación de integridad de datos en {}: {}", request.getRequestURI(), ex.getMessage());
+        return construirRespuesta(
+                HttpStatus.CONFLICT,
+                "Conflicto de Datos",
+                "La operación no pudo completarse por una restricción de datos",
+                request);
+    }
+
+    @ExceptionHandler(BadCredentialsException.class)
+    public ResponseEntity<ErrorResponse> manejarCredencialesInvalidas(
+            BadCredentialsException ex,
+            HttpServletRequest request) {
+        String mensaje = (ex.getMessage() != null && !ex.getMessage().isBlank())
+                ? ex.getMessage()
+                : "Correo electrónico o contraseña incorrectos";
+        return construirRespuesta(HttpStatus.UNAUTHORIZED, "No Autorizado", mensaje, request);
+    }
+
     @ExceptionHandler(AccessDeniedException.class)
-    public ResponseEntity<ErrorResponse> manejarAccesoDenegado(AccessDeniedException ex, HttpServletRequest request) {
-        ErrorResponse respuesta = new ErrorResponse(
-                HttpStatus.FORBIDDEN.value(),
+    public ResponseEntity<ErrorResponse> manejarAccesoDenegado(
+            AccessDeniedException ex,
+            HttpServletRequest request) {
+        return construirRespuesta(
+                HttpStatus.FORBIDDEN,
                 "Acceso Denegado",
                 "No tienes permisos suficientes para realizar esta acción",
-                request.getRequestURI());
-        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(respuesta);
+                request);
     }
 
-    // 500 Errores del servidor
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<ErrorResponse> manejarErrorGeneral(Exception ex, HttpServletRequest request) {
-        ErrorResponse respuesta = new ErrorResponse(
-                HttpStatus.INTERNAL_SERVER_ERROR.value(),
+    public ResponseEntity<ErrorResponse> manejarErrorGeneral(
+            Exception ex,
+            HttpServletRequest request) {
+        log.error("Error inesperado en {}: {}", request.getRequestURI(), ex.getMessage(), ex);
+        return construirRespuesta(
+                HttpStatus.INTERNAL_SERVER_ERROR,
                 "Error Interno del Servidor",
                 ex.getMessage(),
-                request.getRequestURI());
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
+                request);
+    }
+
+    private ResponseEntity<ErrorResponse> construirRespuesta(
+            HttpStatus status,
+            String error,
+            String message,
+            HttpServletRequest request) {
+        ErrorResponse respuesta = new ErrorResponse(status.value(), error, message, request.getRequestURI());
+        return ResponseEntity.status(status).body(respuesta);
     }
 }
