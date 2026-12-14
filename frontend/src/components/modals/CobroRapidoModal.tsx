@@ -3,7 +3,7 @@ import Swal from 'sweetalert2';
 import { ArrowLeft, CheckCircle2, CreditCard, Printer, Receipt, User } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { Orden } from '../../models';
-import { notificacionService, ticketPrintService } from '../../services';
+import { notificacionService, impresionService, ticketPrintService } from '../../services';
 import { type ReceiptPrinterStage } from '../ui/ReceiptPrinter';
 import { WhatsAppIcon } from '../ui/BrandIcons';
 import { WaiterHeader } from '../layout/WaiterHeader';
@@ -272,27 +272,28 @@ export const CobroRapidoModal: React.FC = () => {
     setPrintRun((n) => n + 1);
   };
 
-  const handleImprimirFisico = () => {
+  const handleImprimirFisico = async () => {
     const fecha = fechaPago || formatFechaTicket();
-    ticketPrintService.printThermalTicket(
-      {
-        folio: comanda.ticket,
-        mesa: comanda.mesa,
-        mesero: comanda.mesero,
-        metodoTitulo: metodoActual.titulo,
-        fecha,
-        items: comanda.items,
-        subtotalOriginalCents: totales.subtotalOriginal,
-        ahorroProductosCents: totales.ahorroProductos,
-        subtotalCents: totales.subtotal,
-        descuentoPct,
-        descuentoCents: totales.descuento,
-        etiquetaPropina,
-        propinaCents: totales.propina,
-        redondeoCents: totales.redondeo,
-        totalCents: totales.total,
-      },
-      () => {
+    const ticketData = {
+      folio: comanda.ticket,
+      mesa: comanda.mesa,
+      mesero: comanda.mesero,
+      metodoTitulo: metodoActual.titulo,
+      fecha,
+      items: comanda.items,
+      subtotalOriginalCents: totales.subtotalOriginal,
+      ahorroProductosCents: totales.ahorroProductos,
+      subtotalCents: totales.subtotal,
+      descuentoPct,
+      descuentoCents: totales.descuento,
+      etiquetaPropina,
+      propinaCents: totales.propina,
+      redondeoCents: totales.redondeo,
+      totalCents: totales.total,
+    };
+
+    const imprimirLocal = () => {
+      ticketPrintService.printThermalTicket(ticketData, () => {
         liberarMesaYCerrar();
         showToast({
           icon: 'success',
@@ -300,8 +301,29 @@ export const CobroRapidoModal: React.FC = () => {
           timer: 2600,
           background: '#ECFDF5',
         });
-      },
-    );
+      });
+    };
+
+    // Si este dispositivo ES la estación de impresión (HIGOLE F6), imprime directo aquí
+    if (impresionService.isPrintStationEnabled()) {
+      imprimirLocal();
+      return;
+    }
+
+    // Desde celulares (iOS/Android) u otros dispositivos, envía a la cola remota de la estación de caja
+    try {
+      await impresionService.encolarThermal(ticketData, comanda.mesero);
+      liberarMesaYCerrar();
+      showToast({
+        icon: 'success',
+        title: `Ticket #${comanda.ticket} enviado a impresora de caja`,
+        text: `Mesa ${comanda.mesa} liberada`,
+        timer: 2800,
+        background: '#ECFDF5',
+      });
+    } catch {
+      imprimirLocal();
+    }
   };
 
   const handleEnviarWhatsApp = async (e?: React.FormEvent) => {

@@ -26,6 +26,19 @@
   }
 }
 
+/* Safe-area protection for iOS / Android standalone PWA */
+@supports (padding-top: env(safe-area-inset-top)) {
+  @media all and (display-mode: standalone) {
+    body {
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    .kds-topbar {
+      top: env(safe-area-inset-top);
+    }
+  }
+}
+
 /* Custom subtle scrollbars for touch/desktop */
 ::-webkit-scrollbar {
   width: 6px;

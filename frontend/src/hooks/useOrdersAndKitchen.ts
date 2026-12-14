@@ -3,7 +3,7 @@ import { CocinaTicket, MenuItem, OrderItem, TableInfo, User } from '../types';
 import { INITIAL_KITCHEN_TICKETS, INITIAL_TABLES } from '../data/mockData';
 import { ORDER_STATUS, STORAGE_KEYS, SYNC_KEYS, TABLE_STATUS } from '../constants';
 import { BarAlert, FolioSequencer } from '../models';
-import { mesaService, storageService } from '../services';
+import { mesaService, pushService, storageService } from '../services';
 import { calculateDiscountedPrice, formatMesaLabel, formatTimeShort } from '../utils/formatters';
 
 interface UseOrdersAndKitchenOptions {
@@ -302,6 +302,12 @@ export function useOrdersAndKitchen({
 
       setBarAlerts((prev) => [nuevaAlertaCocina, ...prev]);
       setMesasAtendidas((prev) => ({ ...prev, [ticket.tableId]: false }));
+      pushService.notificarMeseros(
+        `Pedido listo · ${mesaLabel}`,
+        nuevaAlertaCocina.message,
+        '/mesas',
+        `cocina-${ticket.tableId}`,
+      );
       setTables((prev) =>
         prev.map((t) =>
           t.id === ticket.tableId
@@ -426,6 +432,12 @@ export function useOrdersAndKitchen({
     };
     setBarAlerts((prev) => [alertaCancelacion, ...prev]);
     setMesasAtendidas((prev) => ({ ...prev, [ticket.tableId]: false }));
+    pushService.notificarMeseros(
+      `Sin ingredientes · ${mesaLabel}`,
+      alertaCancelacion.message,
+      '/mesas',
+      `cancel-${ticket.tableId}`,
+    );
   };
 
   const liberarMesaDirectamente = (tableId: string) => {

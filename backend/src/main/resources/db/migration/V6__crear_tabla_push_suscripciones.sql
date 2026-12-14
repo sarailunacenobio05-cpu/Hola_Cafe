@@ -1,0 +1,13 @@
+-- HOLA CAFÉ - MIGRACIÓN V6: Suscripciones Web Push (PWA iOS y Android)
+
+CREATE TABLE IF NOT EXISTS push_suscripciones (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    usuario_id VARCHAR(64) NULL,
+    rol VARCHAR(50) NOT NULL DEFAULT 'Mesero',
+    endpoint VARCHAR(700) NOT NULL,
+    p256dh VARCHAR(255) NOT NULL,
+    auth VARCHAR(255) NOT NULL,
+    creado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    actualizado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY uk_push_endpoint (endpoint(500))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

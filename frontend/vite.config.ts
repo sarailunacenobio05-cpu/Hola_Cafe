@@ -7,6 +7,9 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
+      strategies: 'injectManifest',
+      srcDir: 'src',
+      filename: 'sw.ts',
       registerType: 'autoUpdate',
       includeAssets: ['favicon.png', 'apple-touch-icon.png', 'img/logo.png'],
       manifest: {
@@ -14,7 +17,7 @@ export default defineConfig({
         short_name: '¡Hola, Café!',
         description: 'Sistema de control de comandas, monitoreo de mesas IoT y pantalla de cocina (KDS)',
         lang: 'es',
-        theme_color: '#3E2723',
+        theme_color: '#F5EFEB',
         background_color: '#FAF8F5',
         display: 'standalone',
         orientation: 'any',
@@ -39,17 +42,9 @@ export default defineConfig({
           }
         ]
       },
-      workbox: {
-        cleanupOutdatedCaches: true,
-        clientsClaim: true,
-        skipWaiting: true,
-        navigateFallbackDenylist: [/^\/api/],
-        runtimeCaching: [
-          {
-            urlPattern: /\/api\/.*/i,
-            handler: 'NetworkOnly'
-          }
-        ]
+      injectManifest: {
+        globPatterns: ['**/*.{js,css,html,png,svg,ico,webmanifest}'],
+        globIgnores: ['**/icon_pwa.png']
       }
     })
   ],

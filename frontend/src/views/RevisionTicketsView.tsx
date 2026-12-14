@@ -11,7 +11,7 @@ import {
 import { useApp } from '../context/AppContext';
 import { FONDO_CAJA_BASE, MAX_EFECTIVO_CONTADO, STORAGE_KEYS } from '../constants';
 import { getMontoParaCorte } from '../models';
-import { storageService, ticketPrintService } from '../services';
+import { impresionService, storageService, ticketPrintService } from '../services';
 import { AdminLayout } from '../components/layout/AdminLayout';
 import {
   TicketDetallePanel,
@@ -583,12 +583,27 @@ export const RevisionTicketsView: React.FC = () => {
               revisado={revisados.has(seleccionado.id)}
               bloqueado={revisionDia.finalizado}
               onAlternar={() => alternarRevisado(seleccionado.id)}
-              onImprimir={() =>
-                ticketPrintService.printRevisionTicket({
+              onImprimir={async () => {
+                const payload = {
                   ...seleccionado,
                   fechaCorta,
-                })
-              }
+                };
+                if (impresionService.isPrintStationEnabled()) {
+                  ticketPrintService.printRevisionTicket(payload);
+                  return;
+                }
+                try {
+                  await impresionService.encolarRevision(payload, seleccionado.mesero);
+                  showToast({
+                    icon: 'success',
+                    title: `Ticket ${seleccionado.folio} enviado a impresora de caja`,
+                    timer: 2500,
+                    background: '#ECFDF5',
+                  });
+                } catch {
+                  ticketPrintService.printRevisionTicket(payload);
+                }
+              }}
               badgeClase={badgeEstado(seleccionado)}
             />
           ) : (

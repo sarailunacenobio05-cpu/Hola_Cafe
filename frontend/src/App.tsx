@@ -21,8 +21,13 @@ import { UsuarioModal } from './components/modals/UsuarioModal';
 import { BotonModal } from './components/modals/BotonModal';
 import { ConfirmarBajaModal } from './components/modals/ConfirmarBajaModal';
 import { ConfirmarEliminarModal } from './components/modals/ConfirmarEliminarModal';
+import { useApp } from './context/AppContext';
+import { usePrintStation } from './hooks';
 
 export const App: React.FC = () => {
+  const { currentUser } = useApp();
+  usePrintStation(currentUser);
+
   return (
     <div className="min-h-screen bg-[#FAF8F5] text-[#2C1810]">
       <Routes>

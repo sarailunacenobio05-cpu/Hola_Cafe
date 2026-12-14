@@ -26,6 +26,7 @@ public class AlertaMesaService {
     private final MesaRepository mesaRepository;
     private final BotonRepository botonRepository;
     private final AlertaMapper alertaMapper;
+    private final WebPushService webPushService;
 
     @Transactional(readOnly = true)
     public List<AlertaResponse> listarAlertasActivas() {
@@ -128,17 +129,27 @@ public class AlertaMesaService {
     private AlertaResponse crearOActualizarAlertaActiva(Mesa mesa, Boton boton) {
         List<Alerta> activas = alertaRepository.findByMesaIdAndEstadoTrue(mesa.getId());
         LocalDateTime ahoraMx = DateRangeHelper.ahoraMexico();
+        Alerta guardada;
         if (!activas.isEmpty()) {
             Alerta existente = activas.get(0);
             existente.setFecha(ahoraMx);
-            return alertaMapper.toResponse(alertaRepository.save(existente));
+            guardada = alertaRepository.save(existente);
+        } else {
+            Alerta alerta = new Alerta();
+            alerta.setBoton(boton);
+            alerta.setMesa(mesa);
+            alerta.setEstado(true);
+            alerta.setFecha(ahoraMx);
+            guardada = alertaRepository.save(alerta);
         }
 
-        Alerta alerta = new Alerta();
-        alerta.setBoton(boton);
-        alerta.setMesa(mesa);
-        alerta.setEstado(true);
-        alerta.setFecha(ahoraMx);
-        return alertaMapper.toResponse(alertaRepository.save(alerta));
+        String mesaLabel = String.format("Mesa %02d", mesa.getNumero());
+        webPushService.notificarMeseros(
+                "Llamado en " + mesaLabel,
+                "Un cliente presionó el botón físico de asistencia en " + mesaLabel + ".",
+                "/mesas",
+                "iot-" + mesa.getId());
+
+        return alertaMapper.toResponse(guardada);
     }
 }
