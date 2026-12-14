@@ -157,31 +157,37 @@ export class TicketPrintService {
   <title>Ticket #${escapeHtml(String(data.folio))} - ¡Hola, Café!</title>
   <style>
     @page { size: 80mm auto; margin: 4mm; }
-    * { box-sizing: border-box; }
+    * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     html, body {
-      margin: 0; padding: 0; background: #fff; color: #111;
+      margin: 0; padding: 0; background: #fff; color: #000;
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Courier New", monospace;
-      font-size: 12px; line-height: 1.45;
+      font-size: 12px; font-weight: 600; line-height: 1.45;
+      -webkit-font-smoothing: none;
     }
-    .ticket { width: 72mm; margin: 0 auto; padding: 6px 2px; }
+    .ticket { width: 72mm; margin: 0 auto; padding: 6px 2px; color: #000; }
     .center { text-align: center; }
-    .brand { font-size: 15px; font-weight: 700; letter-spacing: 0.12em; margin: 0; }
-    .sub { font-size: 11px; color: #555; margin: 2px 0 0; }
-    hr { border: 0; border-top: 1px dashed #777; margin: 10px 0; }
-    table { width: 100%; border-collapse: collapse; }
-    td { padding: 2px 0; vertical-align: top; }
+    .logo-thermal {
+      width: 110px; height: 110px; object-fit: contain;
+      margin: 0 auto 10px; display: block;
+      filter: grayscale(100%) contrast(380%) brightness(82%);
+    }
+    .brand { font-size: 16px; font-weight: 800; letter-spacing: 0.1em; margin: 0; color: #000; }
+    .sub { font-size: 11.5px; font-weight: 600; color: #000; margin: 3px 0 0; }
+    hr { border: 0; border-top: 1.5px dashed #000; margin: 10px 0; }
+    table { width: 100%; border-collapse: collapse; color: #000; }
+    td { padding: 2.5px 0; vertical-align: top; color: #000; }
     .desc { padding-right: 8px; }
-    .amt { text-align: right; white-space: nowrap; }
-    .muted { color: #444; }
-    .total td { font-weight: 700; font-size: 13px; padding-top: 6px; }
-    .meta { font-size: 11px; color: #444; }
-    .code { margin-top: 14px; font-size: 10px; letter-spacing: 0.28em; color: #666; }
+    .amt { text-align: right; white-space: nowrap; font-weight: 700; }
+    .muted { color: #000; font-weight: 600; }
+    .total td { font-weight: 800; font-size: 14px; padding-top: 6px; color: #000; }
+    .meta { font-size: 11.5px; font-weight: 600; color: #000; }
+    .code { margin-top: 14px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.22em; color: #000; }
   </style>
 </head>
 <body>
   <div class="ticket">
     <div class="center">
-      <img src="${logoAbsoluteUrl}" alt="¡Hola, Café!" style="width:110px;height:110px;object-fit:contain;margin:0 auto 10px;display:block;border-radius:14px;" />
+      <img src="${logoAbsoluteUrl}" alt="¡Hola, Café!" class="logo-thermal" />
       <p class="brand">¡HOLA, CAFÉ!</p>
       <p class="sub">Café Central · Gracias por tu visita</p>
     </div>
@@ -267,31 +273,37 @@ export class TicketPrintService {
   <title>Ticket #${escapeHtml(folioLimpio)} - ¡Hola, Café!</title>
   <style>
     @page { size: 80mm auto; margin: 4mm; }
-    * { box-sizing: border-box; }
+    * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     html, body {
-      margin: 0; padding: 0; background: #fff; color: #111;
+      margin: 0; padding: 0; background: #fff; color: #000;
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Courier New", monospace;
-      font-size: 12px; line-height: 1.45;
+      font-size: 12px; font-weight: 600; line-height: 1.45;
+      -webkit-font-smoothing: none;
     }
-    .ticket { width: 72mm; margin: 0 auto; padding: 6px 2px; }
+    .ticket { width: 72mm; margin: 0 auto; padding: 6px 2px; color: #000; }
     .center { text-align: center; }
-    .brand { font-size: 15px; font-weight: 700; letter-spacing: 0.12em; margin: 0; }
-    .sub { font-size: 11px; color: #555; margin: 2px 0 0; }
-    hr { border: 0; border-top: 1px dashed #777; margin: 10px 0; }
-    table { width: 100%; border-collapse: collapse; }
-    td { padding: 2px 0; vertical-align: top; }
+    .logo-thermal {
+      width: 110px; height: 110px; object-fit: contain;
+      margin: 0 auto 10px; display: block;
+      filter: grayscale(100%) contrast(380%) brightness(82%);
+    }
+    .brand { font-size: 16px; font-weight: 800; letter-spacing: 0.1em; margin: 0; color: #000; }
+    .sub { font-size: 11.5px; font-weight: 600; color: #000; margin: 3px 0 0; }
+    hr { border: 0; border-top: 1.5px dashed #000; margin: 10px 0; }
+    table { width: 100%; border-collapse: collapse; color: #000; }
+    td { padding: 2.5px 0; vertical-align: top; color: #000; }
     .desc { padding-right: 8px; }
-    .amt { text-align: right; white-space: nowrap; }
-    .muted { color: #444; }
-    .total td { font-weight: 700; font-size: 13px; padding-top: 6px; }
-    .meta { font-size: 11px; color: #444; }
-    .code { margin-top: 14px; font-size: 10px; letter-spacing: 0.28em; color: #666; }
+    .amt { text-align: right; white-space: nowrap; font-weight: 700; }
+    .muted { color: #000; font-weight: 600; }
+    .total td { font-weight: 800; font-size: 14px; padding-top: 6px; color: #000; }
+    .meta { font-size: 11.5px; font-weight: 600; color: #000; }
+    .code { margin-top: 14px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.22em; color: #000; }
   </style>
 </head>
 <body>
   <div class="ticket">
     <div class="center">
-      <img src="${logoAbsoluteUrl}" alt="¡Hola, Café!" style="width:110px;height:110px;object-fit:contain;margin:0 auto 10px;display:block;border-radius:14px;" />
+      <img src="${logoAbsoluteUrl}" alt="¡Hola, Café!" class="logo-thermal" />
       <p class="brand">¡HOLA, CAFÉ!</p>
       <p class="sub">Café Central · Copia de revisión (${escapeHtml(t.estado)})</p>
     </div>
@@ -343,29 +355,30 @@ export class TicketPrintService {
     <title>Corte de Caja ${escapeHtml(corte.id)} - ¡Hola, Café!</title>
     <style>
       @page { size: auto; margin: 12mm; }
-      * { box-sizing: border-box; }
-      body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #1E110A; margin: 0; padding: 16px; background: #ffffff; }
-      .ticket { max-width: 360px; margin: 0 auto; border: 1px solid #D5C7BA; border-radius: 12px; padding: 20px; }
-      .header { text-align: center; padding-bottom: 12px; border-bottom: 1px dashed #B8A99A; }
-      .header h1 { margin: 0; font-size: 20px; font-weight: 900; }
-      .header p { margin: 2px 0; font-size: 11px; color: #6E5A4E; }
-      .badge { display: inline-block; margin-top: 8px; padding: 3px 10px; border-radius: 999px; background: #FAF8F5; border: 1px solid #D5C7BA; font-size: 11px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
-      .section { padding: 12px 0; border-bottom: 1px dashed #B8A99A; font-size: 12px; }
+      * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #000; font-weight: 600; margin: 0; padding: 16px; background: #ffffff; -webkit-font-smoothing: none; }
+      .ticket { max-width: 360px; margin: 0 auto; border: 1.5px solid #000; border-radius: 12px; padding: 20px; color: #000; }
+      .logo-thermal { width: 112px; height: 112px; object-fit: contain; margin: 0 auto 10px; display: block; filter: grayscale(100%) contrast(380%) brightness(82%); }
+      .header { text-align: center; padding-bottom: 12px; border-bottom: 1.5px dashed #000; }
+      .header h1 { margin: 0; font-size: 20px; font-weight: 900; color: #000; }
+      .header p { margin: 2px 0; font-size: 11.5px; font-weight: 600; color: #000; }
+      .badge { display: inline-block; margin-top: 8px; padding: 3px 10px; border-radius: 999px; background: #fff; border: 1.5px solid #000; color: #000; font-size: 11px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
+      .section { padding: 12px 0; border-bottom: 1.5px dashed #000; font-size: 12px; color: #000; }
       .row { display: flex; justify-content: space-between; gap: 12px; margin: 5px 0; }
-      .label { color: #6E5A4E; }
-      .value { font-weight: 700; text-align: right; }
-      .total-row { display: flex; justify-content: space-between; align-items: baseline; margin-top: 10px; padding-top: 8px; border-top: 1px solid #E5DCD3; font-size: 16px; font-weight: 900; }
-      .total-amount { color: #7B3F00; font-size: 18px; }
-      .signatures { margin-top: 28px; display: flex; justify-content: space-between; gap: 16px; font-size: 10px; color: #6E5A4E; }
+      .label { color: #000; font-weight: 600; }
+      .value { font-weight: 700; text-align: right; color: #000; }
+      .total-row { display: flex; justify-content: space-between; align-items: baseline; margin-top: 10px; padding-top: 8px; border-top: 1.5px solid #000; font-size: 16px; font-weight: 900; color: #000; }
+      .total-amount { color: #000; font-size: 18px; font-weight: 900; }
+      .signatures { margin-top: 28px; display: flex; justify-content: space-between; gap: 16px; font-size: 11px; font-weight: 600; color: #000; }
       .sig-box { flex: 1; text-align: center; }
-      .sig-line { border-top: 1px solid #8C7D73; margin-bottom: 4px; }
-      .footer { margin-top: 16px; text-align: center; font-size: 10px; color: #8C7D73; }
+      .sig-line { border-top: 1.5px solid #000; margin-bottom: 4px; }
+      .footer { margin-top: 16px; text-align: center; font-size: 11px; font-weight: 600; color: #000; }
     </style>
   </head>
   <body>
     <div class="ticket">
       <div class="header">
-        <img src="${logoAbsoluteUrl}" alt="¡Hola, Café!" style="width:112px;height:112px;object-fit:contain;margin:0 auto 10px;display:block;border-radius:14px;" />
+        <img src="${logoAbsoluteUrl}" alt="¡Hola, Café!" class="logo-thermal" />
         <h1>¡Hola, Café!</h1>
         <p><strong>Café Central</strong></p>
         <p>Av. Principal 123, Col. Centro Cuilapam</p>
@@ -388,8 +401,8 @@ export class TicketPrintService {
       <div class="signatures" style="justify-content:center;">
         <div class="sig-box" style="max-width:210px;">
           <div class="sig-line"></div>
-          <span style="font-weight:700;color:#1E110A;">${escapeHtml(corte.mesero)}</span>
-          <div style="font-size:9.5px;color:#8C7D73;margin-top:2px;">Encargado del corte</div>
+          <span style="font-weight:700;color:#000;">${escapeHtml(corte.mesero)}</span>
+          <div style="font-size:10.5px;font-weight:600;color:#000;margin-top:2px;">Encargado del corte</div>
         </div>
       </div>
       <div class="footer">Documento interno de control de caja · ¡Hola, Café!</div>
