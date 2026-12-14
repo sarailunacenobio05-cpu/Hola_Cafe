@@ -32,13 +32,13 @@ public class ImpresionController {
     }
 
     @GetMapping("/pendientes")
-    @PreAuthorize("hasAnyAuthority('ROLE_ADMINISTRADOR', 'ROLE_MESERO')")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMINISTRADOR', 'ROLE_MESERO', 'ROLE_COCINERO')")
     public ResponseEntity<List<TrabajoImpresionDTO>> listarPendientes() {
         return ResponseEntity.ok(impresionColaService.listarPendientes());
     }
 
     @PatchMapping("/{id}/completar")
-    @PreAuthorize("hasAnyAuthority('ROLE_ADMINISTRADOR', 'ROLE_MESERO')")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMINISTRADOR', 'ROLE_MESERO', 'ROLE_COCINERO')")
     public ResponseEntity<Map<String, Object>> completar(@PathVariable String id) {
         boolean ok = impresionColaService.marcarCompletado(id);
         return ResponseEntity.ok(Map.of("id", id, "completado", ok));

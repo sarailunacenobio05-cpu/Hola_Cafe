@@ -30,7 +30,13 @@ export function usePrintStation(currentUser: User | null) {
 
   useEffect(() => {
     if (!enabled || !currentUser || !authService.getToken()) return;
-    if (currentUser.role !== 'Administrador' && currentUser.role !== 'Mesero') return;
+    if (
+      currentUser.role !== 'Administrador' &&
+      currentUser.role !== 'Mesero' &&
+      currentUser.role !== 'Cocinero'
+    ) {
+      return;
+    }
 
     let activo = true;
 

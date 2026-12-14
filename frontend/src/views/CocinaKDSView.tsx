@@ -1,8 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Swal from 'sweetalert2';
-import { Bell, LogOut } from 'lucide-react';
+import { Bell, LogOut, Printer } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { KdsDish, KdsFilter, KdsOrder, TicketCocina } from '../models';
+import { impresionService, PRINT_STATION_EVENT } from '../services';
+import { showToast } from '../utils/alerts';
 import { UsuarioPerfilNavbar } from '../components/UsuarioPerfilNavbar';
 import { KdsOrderCard } from '../components/cocina/KdsOrderCard';
 import logoImg from '../img/logo.png';
@@ -14,6 +16,32 @@ export const CocinaKDSView = () => {
   const { logout, CocinaTickets, actualizarCocinaTicketStatus, cancelarProductoDesdeCocina } =
     useApp();
   const [filter, setFilter] = useState<KdsFilter>('all');
+  const [estacionImpresionActiva, setEstacionImpresionActiva] = useState<boolean>(() =>
+    impresionService.isPrintStationEnabled(),
+  );
+
+  useEffect(() => {
+    const onToggle = (e: Event) => {
+      const custom = e as CustomEvent<boolean>;
+      setEstacionImpresionActiva(Boolean(custom.detail));
+    };
+    window.addEventListener(PRINT_STATION_EVENT, onToggle);
+    return () => window.removeEventListener(PRINT_STATION_EVENT, onToggle);
+  }, []);
+
+  const handleToggleEstacionImpresion = () => {
+    const next = !estacionImpresionActiva;
+    setEstacionImpresionActiva(next);
+    impresionService.setPrintStationEnabled(next);
+    showToast({
+      icon: next ? 'success' : 'info',
+      title: next ? 'Estación de impresión activada' : 'Estación de impresión desactivada',
+      text: next
+        ? 'Este equipo imprimirá automáticamente los tickets enviados desde otros dispositivos.'
+        : 'Este equipo dejó de recibir impresiones remotas.',
+      timer: 2600,
+    });
+  };
 
   const orders = useMemo(
     () =>
@@ -147,6 +175,23 @@ export const CocinaKDSView = () => {
         </nav>
 
         <div className="kds-user-tools">
+          <button
+            type="button"
+            onClick={handleToggleEstacionImpresion}
+            title={
+              estacionImpresionActiva
+                ? 'Estación de impresión activa (clic para desactivar)'
+                : 'Activar este equipo como estación de impresión'
+            }
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition-colors border ${
+              estacionImpresionActiva
+                ? 'bg-emerald-600/90 hover:bg-emerald-600 text-white border-emerald-400/60'
+                : 'bg-white/10 hover:bg-white/20 text-white/90 border-white/20'
+            }`}
+          >
+            <Printer className="w-3.5 h-3.5" />
+            <span>{estacionImpresionActiva ? 'Impresora activa' : 'Activar impresora'}</span>
+          </button>
           <button
             className="kds-notifications"
             type="button"
