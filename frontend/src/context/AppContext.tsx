@@ -256,7 +256,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (cambios.tables) {
         const parsed = JSON.parse(cambios.tables);
         if (Array.isArray(parsed)) {
-          orders.setTables((prev) => (JSON.stringify(prev) === cambios.tables ? prev : parsed));
+          const mesasDbActivas = alerts.activeDbAlertTablesRef.current;
+          const normalizadas = parsed.map((t: TableInfo) => {
+            if (mesasDbActivas.has(t.id)) {
+              return { ...t, hasAlert: true, alertType: 'Llamada de cliente' as const };
+            }
+            if (t.hasAlert && t.alertType === 'Llamada de cliente') {
+              return { ...t, hasAlert: false, alertType: undefined };
+            }
+            return t;
+          });
+          orders.setTables((prev) =>
+            JSON.stringify(prev) === JSON.stringify(normalizadas) ? prev : normalizadas,
+          );
         }
       }
       if (cambios.cocinaTickets) {
@@ -270,9 +282,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (cambios.barAlerts) {
         const parsed = JSON.parse(cambios.barAlerts);
         if (Array.isArray(parsed)) {
-          alerts.setBarAlerts((prev) =>
-            JSON.stringify(prev) === cambios.barAlerts ? prev : parsed,
-          );
+          const remotasNoDb = parsed.filter((a: BarAlert) => !a.id.startsWith('db-al-'));
+          alerts.setBarAlerts((prev) => {
+            const dbActuales = prev.filter((a) => a.id.startsWith('db-al-'));
+            const next = [...dbActuales, ...remotasNoDb];
+            return JSON.stringify(prev) === JSON.stringify(next) ? prev : next;
+          });
         }
       }
       if (cambios.mesasAtendidas) {
@@ -336,7 +351,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (e.key === STORAGE_KEYS.BAR_ALERTS && e.newValue) {
         try {
           const parsed: BarAlert[] = JSON.parse(e.newValue);
-          if (Array.isArray(parsed)) alerts.setBarAlerts(parsed);
+          if (Array.isArray(parsed)) {
+            const remotasNoDb = parsed.filter((a) => !a.id.startsWith('db-al-'));
+            alerts.setBarAlerts((prev) => {
+              const dbActuales = prev.filter((a) => a.id.startsWith('db-al-'));
+              return [...dbActuales, ...remotasNoDb];
+            });
+          }
         } catch { }
       }
       if (e.key === STORAGE_KEYS.CORTES_CAJA && e.newValue) {

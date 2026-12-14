@@ -38,18 +38,22 @@ export function useOrdersAndKitchen({
       let ultimo = FolioSequencer.leerUltimoFolioGuardado(parsed);
       let huboCambio = false;
       const normalizadas = parsed.map((t) => {
-        if (t.currentOrder && (t.currentOrder.folio >= 2000 || t.currentOrder.folio < 1000)) {
+        const limpiaAlerta =
+          t.hasAlert && t.alertType === 'Llamada de cliente'
+            ? { ...t, hasAlert: false, alertType: undefined }
+            : t;
+        if (limpiaAlerta.currentOrder && (limpiaAlerta.currentOrder.folio >= 2000 || limpiaAlerta.currentOrder.folio < 1000)) {
           ultimo += 1;
           huboCambio = true;
           return {
-            ...t,
+            ...limpiaAlerta,
             currentOrder: {
-              ...t.currentOrder,
+              ...limpiaAlerta.currentOrder,
               folio: ultimo,
             },
           };
         }
-        return t;
+        return limpiaAlerta;
       });
       if (huboCambio) {
         FolioSequencer.guardarUltimoFolio(ultimo);

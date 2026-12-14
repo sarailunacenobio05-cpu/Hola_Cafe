@@ -30,7 +30,7 @@ export function useIotAlerts({
 }: UseIotAlertsOptions) {
   const [barAlerts, setBarAlerts] = useState<BarAlert[]>(() => {
     const parsed = storageService.getJson<BarAlert[]>(STORAGE_KEYS.BAR_ALERTS, []);
-    return Array.isArray(parsed) ? parsed : [];
+    return Array.isArray(parsed) ? parsed.filter((a) => !a.id.startsWith('db-al-')) : [];
   });
 
   const [mesasAtendidas, setMesasAtendidas] = useState<Record<string, boolean>>(() => {
@@ -43,10 +43,13 @@ export function useIotAlerts({
 
   const notifiedAlertIdsRef = useRef<Set<string>>(new Set());
   const lastToastFechaByAlertIdRef = useRef<Map<string, string>>(new Map());
+  const pendingDismissDbIdsRef = useRef<Map<number, number>>(new Map());
+  const activeDbAlertTablesRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
-    storageService.setJson(STORAGE_KEYS.BAR_ALERTS, barAlerts);
-    encolarCambioSync(SYNC_KEYS.BAR_ALERTS, barAlerts);
+    const alertasSincronizables = barAlerts.filter((a) => !a.id.startsWith('db-al-'));
+    storageService.setJson(STORAGE_KEYS.BAR_ALERTS, alertasSincronizables);
+    encolarCambioSync(SYNC_KEYS.BAR_ALERTS, alertasSincronizables);
   }, [barAlerts, encolarCambioSync]);
 
   useEffect(() => {
@@ -73,81 +76,89 @@ export function useIotAlerts({
           JSON.stringify(prev) === JSON.stringify(botones) ? prev : (botones as IoTDevice[]),
         );
 
-        const nuevasAlertas: BarAlert[] = [];
+        const ahora = Date.now();
+        pendingDismissDbIdsRef.current.forEach((ts, dbId) => {
+          if (ahora - ts > 4000) pendingDismissDbIdsRef.current.delete(dbId);
+        });
+
+        const alertasDbActivas: BarAlert[] = [];
         const toastAlertas: BarAlert[] = [];
-        const mesasConAlerta = new Set<string>();
-        const horasPorAlerta = new Map<string, string>();
+        const nuevasMesasConAlerta = new Set<string>();
+        const mesasConAlertaDb = new Set<string>();
+        const idsActivosEnBd = new Set<string>();
 
         rawAlertas.forEach((dto) => {
+          if (!dto.estado) return;
+          if (dto.id && pendingDismissDbIdsRef.current.has(dto.id)) return;
+
           const alertaObj = AlertaBarra.fromBackendAlerta(dto);
           if (!alertaObj) return;
 
-          const fechaKey = dto.fecha ? String(dto.fecha) : '';
-          horasPorAlerta.set(alertaObj.id, alertaObj.time);
+          idsActivosEnBd.add(alertaObj.id);
+          mesasConAlertaDb.add(alertaObj.tableId);
+          alertasDbActivas.push(alertaObj);
 
+          const fechaKey = dto.fecha ? String(dto.fecha) : '';
           if (!notifiedAlertIdsRef.current.has(alertaObj.id)) {
             notifiedAlertIdsRef.current.add(alertaObj.id);
             if (fechaKey) lastToastFechaByAlertIdRef.current.set(alertaObj.id, fechaKey);
-            mesasConAlerta.add(alertaObj.tableId);
-            nuevasAlertas.push(alertaObj);
+            nuevasMesasConAlerta.add(alertaObj.tableId);
             toastAlertas.push(alertaObj);
           } else if (fechaKey && lastToastFechaByAlertIdRef.current.get(alertaObj.id) !== fechaKey) {
             lastToastFechaByAlertIdRef.current.set(alertaObj.id, fechaKey);
-            mesasConAlerta.add(alertaObj.tableId);
-            nuevasAlertas.push(alertaObj);
+            nuevasMesasConAlerta.add(alertaObj.tableId);
             toastAlertas.push(alertaObj);
           }
         });
 
-        if (nuevasAlertas.length > 0) {
-          setBarAlerts((prev) => {
-            const idsExistentes = new Set(prev.map((x) => x.id));
-            const filtradas = nuevasAlertas.filter((n) => !idsExistentes.has(n.id));
-            return filtradas.length > 0 ? [...filtradas, ...prev] : prev;
-          });
+        // Limpiar refs de alertas que ya no están activas en BD para que futuras presiones notifiquen bien
+        Array.from(notifiedAlertIdsRef.current).forEach((id) => {
+          if (id.startsWith('db-al-') && !idsActivosEnBd.has(id)) {
+            notifiedAlertIdsRef.current.delete(id);
+            lastToastFechaByAlertIdRef.current.delete(id);
+          }
+        });
 
+        activeDbAlertTablesRef.current = mesasConAlertaDb;
+
+        if (nuevasMesasConAlerta.size > 0) {
           setMesasAtendidas((prev) => {
             const next = { ...prev };
-            mesasConAlerta.forEach((tid) => {
+            nuevasMesasConAlerta.forEach((tid) => {
               next[tid] = false;
             });
             return next;
           });
-
-          setTables((prev) =>
-            prev.map((t) =>
-              mesasConAlerta.has(t.id)
-                ? { ...t, hasAlert: true, alertType: 'Llamada de cliente' }
-                : t,
-            ),
-          );
         }
+
+        setBarAlerts((prev) => {
+          const noDb = prev.filter((a) => !a.id.startsWith('db-al-'));
+          const next = [...alertasDbActivas, ...noDb];
+          return JSON.stringify(prev) === JSON.stringify(next) ? prev : next;
+        });
+
+        setTables((prev) => {
+          let cambio = false;
+          const next = prev.map((t) => {
+            if (mesasConAlertaDb.has(t.id)) {
+              if (!t.hasAlert || t.alertType !== 'Llamada de cliente') {
+                cambio = true;
+                return { ...t, hasAlert: true, alertType: 'Llamada de cliente' as const };
+              }
+              return t;
+            }
+            if (t.hasAlert && t.alertType === 'Llamada de cliente') {
+              cambio = true;
+              return { ...t, hasAlert: false, alertType: undefined };
+            }
+            return t;
+          });
+          return cambio ? next : prev;
+        });
 
         if (toastAlertas.length > 0 && currentUser.role === 'Mesero') {
           showIotButtonToast(toastAlertas[0].tableId, toastAlertas[0].message);
         }
-
-        const idsActivosEnBd = new Set(
-          rawAlertas.filter((a) => a.estado).map((a) => `db-al-${a.id}`),
-        );
-        setBarAlerts((prev) => {
-          let cambio = false;
-          const next = prev
-            .filter((a) => {
-              const mantener = !a.id.startsWith('db-al-') || idsActivosEnBd.has(a.id);
-              if (!mantener) cambio = true;
-              return mantener;
-            })
-            .map((a) => {
-              const nuevaHora = horasPorAlerta.get(a.id);
-              if (nuevaHora && a.time !== nuevaHora) {
-                cambio = true;
-                return { ...a, time: nuevaHora };
-              }
-              return a;
-            });
-          return cambio ? next : prev;
-        });
       } catch {
         // Silenciar errores transitorios de red en polling
       }
@@ -207,12 +218,25 @@ export function useIotAlerts({
     });
   };
 
+  const marcarDbIdAtendido = (dbId: number) => {
+    pendingDismissDbIdsRef.current.set(dbId, Date.now());
+    const alertKey = `db-al-${dbId}`;
+    notifiedAlertIdsRef.current.delete(alertKey);
+    lastToastFechaByAlertIdRef.current.delete(alertKey);
+    mesaService
+      .atenderAlerta(dbId)
+      .catch(() => {})
+      .finally(() => {
+        pendingDismissDbIdsRef.current.delete(dbId);
+      });
+  };
+
   const atenderAlertasBackendPorMesa = (tableId: string, excludingId?: string) => {
     if (!authService.getToken()) return;
     barAlerts
       .filter((a) => a.tableId === tableId && a.dbId && a.id !== excludingId)
       .forEach((a) => {
-        if (a.dbId) mesaService.atenderAlerta(a.dbId).catch(() => {});
+        if (a.dbId) marcarDbIdAtendido(a.dbId);
       });
   };
 
@@ -225,10 +249,11 @@ export function useIotAlerts({
 
     if (authService.getToken()) {
       if (alerta.dbId) {
-        mesaService.atenderAlerta(alerta.dbId).catch(() => {});
+        marcarDbIdAtendido(alerta.dbId);
       }
       atenderAlertasBackendPorMesa(alerta.tableId, id);
     }
+    activeDbAlertTablesRef.current.delete(alerta.tableId);
 
     const esEntregaCocina = alerta.tipo === 'cocina';
     setMesasAtendidas((prev) => ({ ...prev, [alerta.tableId]: true }));
@@ -278,6 +303,7 @@ export function useIotAlerts({
 
   const marcarMesaAtendida = (tableId: string) => {
     atenderAlertasBackendPorMesa(tableId);
+    activeDbAlertTablesRef.current.delete(tableId);
 
     const tienePedidoListo =
       barAlerts.some((a) => a.tableId === tableId && a.tipo === 'cocina') ||
@@ -325,6 +351,7 @@ export function useIotAlerts({
     setBarAlerts,
     mesasAtendidas,
     setMesasAtendidas,
+    activeDbAlertTablesRef,
     activarAlertaBarra,
     descartarAlertaBarra,
     marcarMesaAtendida,
