@@ -1,0 +1,15 @@
+{
+  "apiBaseUrl": "https://holacafe.tech/api",
+  "correo": "cocina@holacafe.com",
+  "password": "HolaCafe#2026",
+  "impresora": "END-80TEUXSQ",
+  "columnas": 48,
+  "pollMs": 1800,
+  "escPosCodepage": 16,
+  "textEncoding": 1252,
+  "imprimirLogo": true,
+  "logoArchivo": "logo.png",
+  "logoAnchoPx": 224,
+  "logoUmbralNegro": 175,
+  "cortarPapel": true
+}

@@ -189,7 +189,8 @@ export class TicketPrintService {
     <div class="center">
       <img src="${logoAbsoluteUrl}" alt="¡Hola, Café!" class="logo-thermal" />
       <p class="brand">¡HOLA, CAFÉ!</p>
-      <p class="sub">Café Central · Gracias por tu visita</p>
+      <p class="sub">Calle Reforma #15, Barrio San Lucas, Cuilápam de Guerrero.</p>
+      <p class="sub">Gracias por tu visita</p>
     </div>
     <hr />
     <table><tbody>${itemsRows}</tbody></table>
@@ -305,7 +306,8 @@ export class TicketPrintService {
     <div class="center">
       <img src="${logoAbsoluteUrl}" alt="¡Hola, Café!" class="logo-thermal" />
       <p class="brand">¡HOLA, CAFÉ!</p>
-      <p class="sub">Café Central · Copia de revisión (${escapeHtml(t.estado)})</p>
+      <p class="sub">Calle Reforma #15, Barrio San Lucas, Cuilápam de Guerrero.</p>
+      <p class="sub">Copia de revisión (${escapeHtml(t.estado)})</p>
     </div>
     <hr />
     <table><tbody>${filas}</tbody></table>
@@ -380,8 +382,7 @@ export class TicketPrintService {
       <div class="header">
         <img src="${logoAbsoluteUrl}" alt="¡Hola, Café!" class="logo-thermal" />
         <h1>¡Hola, Café!</h1>
-        <p><strong>Café Central</strong></p>
-        <p>Av. Principal 123, Col. Centro Cuilapam</p>
+        <p>Calle Reforma #15, Barrio San Lucas, Cuilápam de Guerrero.</p>
         <p>RFC: XAXX010101000</p>
         <div class="badge">Comprobante de Corte de Caja</div>
       </div>

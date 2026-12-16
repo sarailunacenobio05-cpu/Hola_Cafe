@@ -339,6 +339,7 @@ export const CobroRapidoModal: React.FC = () => {
 
     const mensajeTexto = [
       '*¡Hola, Café!* ☕',
+      'Calle Reforma #15, Barrio San Lucas, Cuilápam de Guerrero.',
       '_Ticket de compra_',
       '──────────────────',
       `*Folio:* #${comanda.ticket}`,

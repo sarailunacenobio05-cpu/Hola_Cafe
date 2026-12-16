@@ -173,7 +173,10 @@ export const MetodoPagoPanel: React.FC<MetodoPagoPanelProps> = ({
                   className="w-28 h-28 mx-auto mb-3 object-contain rounded-xl"
                 />
                 <p className="text-center text-[11px] font-semibold tracking-[0.2em]">¡HOLA, CAFÉ!</p>
-                <p className="mt-1 text-center text-[11px] text-grayscale-11">
+                <p className="mt-1 text-center text-[10px] leading-snug text-grayscale-11">
+                  Calle Reforma #15, Barrio San Lucas, Cuilápam de Guerrero.
+                </p>
+                <p className="mt-0.5 text-center text-[11px] text-grayscale-11">
                   Gracias por tu visita
                 </p>
                 <hr className="my-4 border-dashed border-grayscale-8" />

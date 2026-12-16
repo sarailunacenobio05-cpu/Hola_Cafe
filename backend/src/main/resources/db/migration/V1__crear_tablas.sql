@@ -1,4 +1,4 @@
--- HOLA CAFÉ - MIGRACIÓN INICIAL V1 DDL DE BASE DE DATOS
+-- HOLA CAFÉ - MIGRACIÓN INICIAL V1: DDL CONSOLIDADO DE BASE DE DATOS (16 TABLAS)
 -- Motor: MySQL
 
 -- 1. TABLA ROLES
@@ -17,6 +17,8 @@ CREATE TABLE usuarios (
     estado VARCHAR(20) NOT NULL DEFAULT 'ACTIVO',
     ultimo_acceso DATETIME NULL,
     avatar_url VARCHAR(255) NULL,
+    metodo_acceso VARCHAR(30) NOT NULL DEFAULT 'CORREO',
+    fecha_registro DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_usuarios_rol FOREIGN KEY (rol_id) REFERENCES roles(id) ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -78,6 +80,7 @@ CREATE TABLE alertas (
     mesa_id VARCHAR(20) NOT NULL,
     usuario_id VARCHAR(36) NULL,
     estado TINYINT(1) NOT NULL DEFAULT 1,
+    fecha DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_alertas_dispositivo FOREIGN KEY (dispositivo_id) REFERENCES botones(id) ON DELETE CASCADE,
     CONSTRAINT fk_alertas_mesa FOREIGN KEY (mesa_id) REFERENCES mesas(id) ON DELETE CASCADE,
     CONSTRAINT fk_alertas_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE SET NULL
@@ -134,7 +137,7 @@ CREATE TABLE ordenes_comandas (
     CONSTRAINT fk_ordenes_corte FOREIGN KEY (corte_caja_id) REFERENCES cortes_caja(folio) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 13. TABLA DETALLES_ORDEN (Relación N:M entre Ordenes y Productos con ID único para JPA)
+-- 13. TABLA DETALLES_ORDEN
 CREATE TABLE detalles_orden (
     id INT AUTO_INCREMENT PRIMARY KEY,
     orden_id VARCHAR(36) NOT NULL,
@@ -158,4 +161,25 @@ CREATE TABLE tickets_cocina (
     estado VARCHAR(50) NOT NULL DEFAULT 'Nuevas',
     fecha_creacion DATETIME NOT NULL,
     CONSTRAINT fk_tickets_orden FOREIGN KEY (orden_id) REFERENCES ordenes_comandas(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 15. TABLA ESTADO_OPERATIVO (Sincronización entre terminales)
+CREATE TABLE IF NOT EXISTS estado_operativo (
+    clave VARCHAR(64) PRIMARY KEY,
+    valor LONGTEXT NOT NULL,
+    version BIGINT NOT NULL DEFAULT 1,
+    actualizado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 16. TABLA PUSH_SUSCRIPCIONES (Web Push PWA iOS y Android)
+CREATE TABLE IF NOT EXISTS push_suscripciones (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    usuario_id VARCHAR(64) NULL,
+    rol VARCHAR(50) NOT NULL DEFAULT 'Mesero',
+    endpoint VARCHAR(700) NOT NULL,
+    p256dh VARCHAR(255) NOT NULL,
+    auth VARCHAR(255) NOT NULL,
+    creado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    actualizado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY uk_push_endpoint (endpoint(500))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

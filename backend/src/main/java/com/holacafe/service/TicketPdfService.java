@@ -49,7 +49,7 @@ public class TicketPdfService {
     public byte[] generarTicketPdf(EnviarWhatsAppRequest req) {
         List<EnviarWhatsAppRequest.ItemTicket> items = req.getItems();
         int cantItems = (items != null) ? items.size() : 0;
-        float pageHeight = Math.max(520f, 430f + (cantItems * 28f));
+        float pageHeight = Math.max(520f, 445f + (cantItems * 28f));
         Rectangle pageSize = new Rectangle(320f, pageHeight);
 
         try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
@@ -89,8 +89,14 @@ public class TicketPdfService {
         pBrand.setAlignment(Element.ALIGN_CENTER);
         doc.add(pBrand);
 
-        Paragraph pSub = new Paragraph("Café Central · Comprobante de Consumo", FONT_SUBTITULO);
+        Paragraph pDir = new Paragraph("Calle Reforma #15, Barrio San Lucas, Cuilápam de Guerrero.", FONT_CHICO);
+        pDir.setAlignment(Element.ALIGN_CENTER);
+        pDir.setSpacingBefore(2f);
+        doc.add(pDir);
+
+        Paragraph pSub = new Paragraph("Comprobante de Consumo", FONT_SUBTITULO);
         pSub.setAlignment(Element.ALIGN_CENTER);
+        pSub.setSpacingBefore(2f);
         pSub.setSpacingAfter(10f);
         doc.add(pSub);
     }
