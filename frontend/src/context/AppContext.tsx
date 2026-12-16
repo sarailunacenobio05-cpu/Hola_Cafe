@@ -67,7 +67,13 @@ interface AppContextType {
   setActiveView: (view: ActiveView) => void;
   selectTable: (tableId: string | null) => void;
 
-  agregarItemToOrder: (tableId: string, item: MenuItem, selectedOption?: string, notes?: string) => void;
+  agregarItemToOrder: (
+    tableId: string,
+    item: MenuItem,
+    selectedOption?: string,
+    notes?: string,
+    extraPrice?: number,
+  ) => void;
   actualizarItemQuantity: (tableId: string, itemId: string, delta: number) => void;
   actualizarNotaItemOrder: (tableId: string, itemId: string, notes?: string) => void;
   eliminarItemFromOrder: (tableId: string, itemId: string) => void;

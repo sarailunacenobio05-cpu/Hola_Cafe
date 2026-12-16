@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { MenuItem } from '../../types';
 import { validarPrecio, validarRequerido } from '../../utils/validaciones';
@@ -6,16 +6,42 @@ import { ModalShell } from '../ui/ModalShell';
 
 const PRODUCT_CATEGORIES = [
   'Alimentos Salados',
-  'Dulces',
+  'Crepas y Waffles Dulces',
   'Mini Hotcakes',
-  'Opciones Frescas',
-  'Bebidas Calientes (Café)',
-  'Opciones Sin Café',
+  'Snacks y Botanas',
+  'Bebidas Calientes',
+  'Té',
   'Bebidas Frías',
+  'Frappés',
+  'Frappé Picoso',
+  'Sodas Italianas',
+  'Smoothies',
+  'Skimos',
+  'Licuados',
+  'Algo Fresco',
+  'Coctelería',
+  'Otros',
 ];
 
 export const ProductoModal: React.FC = () => {
-  const { isProductoModalOpen, cerrarProductModal, productoEditando, guardarProducto } = useApp();
+  const {
+    isProductoModalOpen,
+    cerrarProductModal,
+    productoEditando,
+    guardarProducto,
+    menuItems,
+  } = useApp();
+
+  const availableCategories = useMemo(
+    () =>
+      Array.from(
+        new Set([
+          ...PRODUCT_CATEGORIES,
+          ...menuItems.map((m) => (m.category || '').trim()).filter(Boolean),
+        ]),
+      ),
+    [menuItems],
+  );
 
   const [name, setName] = useState('');
   const [nameError, setNameError] = useState('');
@@ -139,7 +165,7 @@ export const ProductoModal: React.FC = () => {
               onChange={(e) => setCategory(e.target.value)}
               className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl focus:outline-none font-medium text-stone-800"
             >
-              {PRODUCT_CATEGORIES.map((cat) => (
+              {availableCategories.map((cat) => (
                 <option key={cat} value={cat}>
                   {cat}
                 </option>

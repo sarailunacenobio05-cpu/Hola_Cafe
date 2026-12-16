@@ -1,7 +1,18 @@
 import React from 'react';
-import { ArrowLeft, Coffee, CupSoda, Layers, Plus, Search, Utensils } from 'lucide-react';
+import {
+  ArrowLeft,
+  Coffee,
+  CupSoda,
+  Layers,
+  Plus,
+  Search,
+  Sparkles,
+  Utensils,
+  Wine,
+} from 'lucide-react';
 import { MenuItem } from '../../types';
 import { calculateDiscountedPrice } from '../../utils/formatters';
+import { esProductoPersonalizable } from './PersonalizarPostreModal';
 
 interface CategoryOption {
   key: string;
@@ -23,9 +34,24 @@ interface CatalogoProductosProps {
 }
 
 const getCategoryIcon = (catKey: string) => {
-  if (catKey.includes('fria')) return <CupSoda className="w-3.5 h-3.5" />;
-  if (catKey.includes('caliente') || catKey.includes('cafe')) {
+  if (catKey.includes('coctel')) return <Wine className="w-3.5 h-3.5" />;
+  if (
+    catKey.includes('fria') ||
+    catKey.includes('frappe') ||
+    catKey.includes('soda') ||
+    catKey.includes('smoothie') ||
+    catKey.includes('skimo') ||
+    catKey.includes('licuado') ||
+    catKey.includes('fresco') ||
+    catKey.includes('otro')
+  ) {
+    return <CupSoda className="w-3.5 h-3.5" />;
+  }
+  if (catKey.includes('caliente') || catKey.includes('cafe') || catKey === 'te') {
     return <Coffee className="w-3.5 h-3.5" />;
+  }
+  if (catKey.includes('dulce') || catKey.includes('hotcake')) {
+    return <Sparkles className="w-3.5 h-3.5" />;
   }
   if (catKey.includes('fresca')) return <Layers className="w-3.5 h-3.5" />;
   return <Utensils className="w-3.5 h-3.5" />;
@@ -116,6 +142,7 @@ export const CatalogoProductos: React.FC<CatalogoProductosProps> = ({
           {filteredCatalog.map((product) => {
             const pct = product.discountPercent || 0;
             const discountedPrice = calculateDiscountedPrice(product.price, pct);
+            const personalizable = esProductoPersonalizable(product);
 
             return (
               <div
@@ -156,20 +183,28 @@ export const CatalogoProductos: React.FC<CatalogoProductosProps> = ({
                     {product.description}
                   </p>
 
-                  {product.options && product.options.length > 0 && (
-                    <div className="mt-2.5">
-                      <select
-                        value={selectedOptionsByProduct[product.id] || product.options[0]}
-                        onChange={(e) => onSelectOption(product.id, e.target.value)}
-                        className="w-full px-2.5 py-1 bg-[#FAF8F5] border border-[#E5DCD3] rounded-lg text-[11px] font-semibold text-[#1E110A] focus:outline-none"
-                      >
-                        {product.options.map((opt) => (
-                          <option key={opt} value={opt}>
-                            {opt}
-                          </option>
-                        ))}
-                      </select>
+                  {personalizable ? (
+                    <div className="mt-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#FFF7ED] border border-[#FDE68A] text-[11px] font-bold text-[#7B3F00]">
+                      <Sparkles className="w-3 h-3 text-[#DF7B1B]" />
+                      <span>Personalizable · Extras +$5</span>
                     </div>
+                  ) : (
+                    product.options &&
+                    product.options.length > 0 && (
+                      <div className="mt-2.5">
+                        <select
+                          value={selectedOptionsByProduct[product.id] || product.options[0]}
+                          onChange={(e) => onSelectOption(product.id, e.target.value)}
+                          className="w-full px-2.5 py-1 bg-[#FAF8F5] border border-[#E5DCD3] rounded-lg text-[11px] font-semibold text-[#1E110A] focus:outline-none"
+                        >
+                          {product.options.map((opt) => (
+                            <option key={opt} value={opt}>
+                              {opt}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )
                   )}
                 </div>
 
@@ -183,8 +218,12 @@ export const CatalogoProductos: React.FC<CatalogoProductosProps> = ({
                     onClick={() => onAddProduct(product)}
                     className="px-3.5 py-1.5 bg-[#8B4513] hover:bg-[#72380F] text-white rounded-xl text-xs font-bold transition-all shadow-xs flex items-center gap-1 active:scale-95 shrink-0"
                   >
-                    <Plus className="w-3 h-3" />
-                    <span>Agregar</span>
+                    {personalizable ? (
+                      <Sparkles className="w-3 h-3" />
+                    ) : (
+                      <Plus className="w-3 h-3" />
+                    )}
+                    <span>{personalizable ? 'Armar' : 'Agregar'}</span>
                   </button>
                 </div>
               </div>

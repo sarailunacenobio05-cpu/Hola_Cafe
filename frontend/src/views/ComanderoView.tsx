@@ -9,6 +9,10 @@ import { CatalogoProductos } from '../components/comandero/CatalogoProductos';
 import { BarraMesasRapida } from '../components/comandero/BarraMesasRapida';
 import { PanelComandaActiva } from '../components/comandero/PanelComandaActiva';
 import { NotaCocinaModal } from '../components/comandero/NotaCocinaModal';
+import {
+  esProductoPersonalizable,
+  PersonalizarPostreModal,
+} from '../components/comandero/PersonalizarPostreModal';
 import { normalizeText } from '../utils/formatters';
 import manitaComandaImg from '../img/ManitaComanda.jpg';
 import manitaCancelarMesaImg from '../img/ManitaCancelarMesa.jpg';
@@ -39,6 +43,7 @@ export const ComanderoView: React.FC = () => {
   const [selectedOptionsByProduct, setSelectedOptionsByProduct] = useState<
     Record<string, string>
   >({});
+  const [productoPersonalizando, setProductoPersonalizando] = useState<MenuItem | null>(null);
 
   const activeTable = useMemo(
     () => tables.find((t) => t.id === activeTableId) || tables[0],
@@ -118,6 +123,10 @@ export const ComanderoView: React.FC = () => {
   const mesaConAlerta = Boolean(alertaActivaMesa);
 
   const handleAddToCart = (product: MenuItem) => {
+    if (esProductoPersonalizable(product)) {
+      setProductoPersonalizando(product);
+      return;
+    }
     const chosenOption =
       product.options && product.options.length > 0
         ? selectedOptionsByProduct[product.id] || product.options[0]
@@ -258,6 +267,22 @@ export const ComanderoView: React.FC = () => {
           if (!notaItemEditando) return;
           actualizarNotaItemOrder(currentTableId, notaItemEditando.id, notaTexto);
           setNotaItemEditando(null);
+        }}
+      />
+
+      <PersonalizarPostreModal
+        product={productoPersonalizando}
+        onClose={() => setProductoPersonalizando(null)}
+        onConfirm={(resumenOpciones, extraPrice) => {
+          if (!productoPersonalizando) return;
+          agregarItemToOrder(
+            currentTableId,
+            productoPersonalizando,
+            resumenOpciones,
+            undefined,
+            extraPrice,
+          );
+          setProductoPersonalizando(null);
         }}
       />
     </div>

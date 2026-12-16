@@ -98,6 +98,7 @@ export function useOrdersAndKitchen({
     item: MenuItem,
     selectedOption?: string,
     notes?: string,
+    extraPrice = 0,
   ) => {
     const targetTable = tablesRef.current.find((t) => t.id === tableId);
     const nuevoFolio = !targetTable?.currentOrder
@@ -133,7 +134,7 @@ export function useOrdersAndKitchen({
         );
 
         const pctDescuento = item.discountPercent && item.discountPercent > 0 ? item.discountPercent : 0;
-        const precioOriginal = item.price;
+        const precioOriginal = Number((item.price + (extraPrice || 0)).toFixed(2));
         const precioFinalUnitario = calculateDiscountedPrice(precioOriginal, pctDescuento);
 
         const newItems = [...order.items];
