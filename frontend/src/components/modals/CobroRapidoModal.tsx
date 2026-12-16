@@ -3,14 +3,12 @@ import Swal from 'sweetalert2';
 import { ArrowLeft, CheckCircle2, CreditCard, Printer, Receipt, User } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { Orden } from '../../models';
-import { notificacionService, impresionService, ticketPrintService } from '../../services';
+import { impresionService, ticketPrintService } from '../../services';
 import { type ReceiptPrinterStage } from '../ui/ReceiptPrinter';
-import { WhatsAppIcon } from '../ui/BrandIcons';
 import { WaiterHeader } from '../layout/WaiterHeader';
 import { ComandaResumenCard, type CobroItemLine } from '../cobro/ComandaResumenCard';
 import { DesgloseCobroCard, type CobroTotalesCents } from '../cobro/DesgloseCobroCard';
 import { METODOS_COBRO, MetodoPagoPanel, type MetodoId } from '../cobro/MetodoPagoPanel';
-import { WhatsAppEnvioForm } from '../cobro/WhatsAppEnvioForm';
 import manitaTicketImg from '../../img/ManitaTicket.jpg';
 import { formatMXN, formatTime24h } from '../../utils/formatters';
 import { showToast } from '../../utils/alerts';
@@ -65,9 +63,6 @@ export const CobroRapidoModal: React.FC = () => {
   const [printerStage, setPrinterStage] = useState<ReceiptPrinterStage>('processing');
   const [printRun, setPrintRun] = useState(0);
   const [fechaPago, setFechaPago] = useState('');
-  const [mostrarWhatsApp, setMostrarWhatsApp] = useState(false);
-  const [telefonoWhatsApp, setTelefonoWhatsApp] = useState('');
-  const [enviandoWhatsApp, setEnviandoWhatsApp] = useState(false);
 
   const bloqueado = pagoActivo || pagado;
   const metodoActual = METODOS_COBRO.find((m) => m.id === metodo) ?? METODOS_COBRO[0];
@@ -93,8 +88,6 @@ export const CobroRapidoModal: React.FC = () => {
       setPagado(false);
       setTicketRegistrado(false);
       setPrinterStage('processing');
-      setMostrarWhatsApp(false);
-      setTelefonoWhatsApp('');
       setPropinaPct(0);
       setEsPropinaPersonalizada(false);
       setPropinaPersonalizadaMonto('');
@@ -209,8 +202,6 @@ export const CobroRapidoModal: React.FC = () => {
     setPagoActivo(false);
     setPagado(false);
     setPrinterStage('processing');
-    setMostrarWhatsApp(false);
-    setTelefonoWhatsApp('');
     cerrarCobroModal();
   };
 
@@ -228,7 +219,7 @@ export const CobroRapidoModal: React.FC = () => {
       imageHeight: 135,
       imageAlt: 'Manita generando ticket',
       title: '¿Estás seguro de generar el ticket?',
-      text: 'Una vez generado el ticket no podrás regresar a modificar la comanda ni agregar más productos. Solo podrás imprimirlo o enviarlo por WhatsApp, y al hacerlo la mesa se liberará automáticamente.',
+      text: 'Una vez generado el ticket no podrás regresar a modificar la comanda ni agregar más productos. Solo podrás imprimirlo y al hacerlo la mesa se liberará automáticamente.',
       showCancelButton: true,
       confirmButtonText: 'Sí, generar ticket',
       cancelButtonText: 'Cancelar',
@@ -323,154 +314,6 @@ export const CobroRapidoModal: React.FC = () => {
       });
     } catch {
       imprimirLocal();
-    }
-  };
-
-  const handleEnviarWhatsApp = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    const fecha = fechaPago || formatFechaTicket();
-    const lineasItems = comanda.items
-      .map((it) =>
-        it.descuentoProductoPct > 0
-          ? `• ${it.cantidad}x ${it.nombre} (-${it.descuentoProductoPct}%) — ${fmtCents(it.cantidad * it.precioCents)} (Antes ${fmtCents(it.cantidad * it.precioOriginalCents)})`
-          : `• ${it.cantidad}x ${it.nombre} — ${fmtCents(it.cantidad * it.precioCents)}`,
-      )
-      .join('\n');
-
-    const mensajeTexto = [
-      '*¡Hola, Café!* ☕',
-      'Calle Reforma #15, Barrio San Lucas, Cuilápam de Guerrero.',
-      '_Ticket de compra_',
-      '──────────────────',
-      `*Folio:* #${comanda.ticket}`,
-      `*Mesa:* ${comanda.mesa}`,
-      `*Mesero:* ${comanda.mesero}`,
-      `*Fecha:* ${fecha}`,
-      '──────────────────',
-      lineasItems,
-      '──────────────────',
-      ...(totales.ahorroProductos > 0
-        ? [
-            `Subtotal carta: ${fmtCents(totales.subtotalOriginal)}`,
-            `Desc. en productos: -${fmtCents(totales.ahorroProductos)}`,
-          ]
-        : []),
-      `Subtotal: ${fmtCents(totales.subtotal)}`,
-      ...(descuentoPct > 0 ? [`Descuento (${descuentoPct}%): -${fmtCents(totales.descuento)}`] : []),
-      ...(totales.propina > 0 ? [`${etiquetaPropina}: ${fmtCents(totales.propina)}`] : []),
-      ...(totales.redondeo > 0 ? [`Redondeo: +${fmtCents(totales.redondeo)}`] : []),
-      `*Total pagado: ${fmtCents(totales.total)} MXN*`,
-      `*Pagado con:* ${metodoActual.titulo}`,
-      '──────────────────',
-      '¡Gracias por tu visita!',
-    ].join('\n');
-
-    const soloDigitos = telefonoWhatsApp.replace(/\D/g, '');
-    const abrirWaMe = () => {
-      window.open(
-        notificacionService.buildWhatsAppWebUrl(soloDigitos, mensajeTexto),
-        '_blank',
-        'noopener,noreferrer',
-      );
-    };
-
-    if (soloDigitos.length < 10) {
-      Swal.fire({
-        icon: 'warning',
-        title: 'Número requerido',
-        text: 'Ingresa un número de WhatsApp de 10 dígitos para enviarlo directamente desde el servidor.',
-        confirmButtonColor: '#16A34A',
-      });
-      return;
-    }
-
-    const resumenUnaLinea = comanda.items.map((it) => `${it.cantidad}x ${it.nombre}`).join(', ');
-    const itemsPdf = comanda.items.map((it) => {
-      const partesDetalle: string[] = [];
-      if (it.descuentoProductoPct > 0) {
-        partesDetalle.push(
-          `Desc. -${it.descuentoProductoPct}% (Antes ${fmtCents(it.cantidad * it.precioOriginalCents)})`,
-        );
-      }
-      if (it.modificadores.length > 0) {
-        partesDetalle.push(it.modificadores.join(' · '));
-      }
-      return {
-        cantidad: it.cantidad,
-        nombre: it.descuentoProductoPct > 0 ? `${it.nombre} (-${it.descuentoProductoPct}%)` : it.nombre,
-        importe: fmtCents(it.cantidad * it.precioCents),
-        detalle: partesDetalle.join(' · '),
-      };
-    });
-
-    setEnviandoWhatsApp(true);
-    try {
-      const data = await notificacionService.enviarTicketWhatsApp({
-        telefono: soloDigitos,
-        mensaje: mensajeTexto,
-        enviarPdf: true,
-        folio: `#${comanda.ticket}`,
-        mesa: `Mesa ${comanda.mesa}`,
-        mesero: comanda.mesero,
-        metodoPago: metodoActual.titulo,
-        fecha,
-        subtotal: fmtCents(totales.subtotal),
-        descuentoPct,
-        descuento: fmtCents(totales.descuento),
-        propinaPct: esPropinaPersonalizada ? 1 : propinaPct,
-        propina: totales.propina > 0 ? fmtCents(totales.propina) : null,
-        total: `${fmtCents(totales.total)} MXN`,
-        resumen: resumenUnaLinea,
-        items: itemsPdf,
-      });
-
-      if (data?.enviado) {
-        showToast({
-          icon: 'success',
-          title:
-            data?.modo === 'pdf'
-              ? `Ticket PDF enviado · Mesa ${comanda.mesa} liberada`
-              : `Ticket enviado · Mesa ${comanda.mesa} liberada`,
-          timer: 3200,
-          background: '#ECFDF5',
-        });
-        setMostrarWhatsApp(false);
-        setTelefonoWhatsApp('');
-        liberarMesaYCerrar();
-      } else {
-        const res = await Swal.fire({
-          icon: 'info',
-          title: 'Meta WhatsApp sin configurar',
-          text:
-            data?.mensaje ||
-            'Agrega meta.whatsapp.token y meta.whatsapp.phone-number-id en application.properties para enviar sin abrir WhatsApp.',
-          showCancelButton: true,
-          confirmButtonText: 'Abrir WhatsApp Web',
-          cancelButtonText: 'Cerrar',
-          confirmButtonColor: '#16A34A',
-        });
-        if (res.isConfirmed) {
-          abrirWaMe();
-          liberarMesaYCerrar();
-        }
-      }
-    } catch (error) {
-      const err = error as { message?: string };
-      const res = await Swal.fire({
-        icon: 'error',
-        title: 'No se pudo enviar por WhatsApp',
-        text: err?.message || 'Error al enviar el mensaje desde el backend.',
-        showCancelButton: true,
-        confirmButtonText: 'Usar WhatsApp Web',
-        cancelButtonText: 'Cerrar',
-        confirmButtonColor: '#16A34A',
-      });
-      if (res.isConfirmed) {
-        abrirWaMe();
-        liberarMesaYCerrar();
-      }
-    } finally {
-      setEnviandoWhatsApp(false);
     }
   };
 
@@ -591,43 +434,18 @@ export const CobroRapidoModal: React.FC = () => {
 
             {pagoActivo && (
               <div className="space-y-3">
-                <div className="grid grid-cols-2 gap-3">
-                  <button
-                    type="button"
-                    onClick={handleImprimirFisico}
-                    disabled={printerStage !== 'complete'}
-                    className="py-2.5 px-3 bg-white border border-[#D5C7BA] hover:bg-stone-50 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    <Printer className="w-4 h-4 text-[#8C7D73]" />
-                    Imprimir físico
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setMostrarWhatsApp((v) => !v)}
-                    disabled={printerStage !== 'complete'}
-                    className={`py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed border ${
-                      mostrarWhatsApp
-                        ? 'bg-[#16A34A] border-[#16A34A] text-white'
-                        : 'bg-[#ECFDF5] border-[#86EFAC] text-[#15803D] hover:bg-[#DCFCE7]'
-                    }`}
-                  >
-                    <WhatsAppIcon className="w-4 h-4" />
-                    Enviar por WhatsApp
-                  </button>
-                </div>
-
-                {mostrarWhatsApp && printerStage === 'complete' && (
-                  <WhatsAppEnvioForm
-                    telefono={telefonoWhatsApp}
-                    enviando={enviandoWhatsApp}
-                    onChangeTelefono={setTelefonoWhatsApp}
-                    onSubmit={handleEnviarWhatsApp}
-                  />
-                )}
+                <button
+                  type="button"
+                  onClick={handleImprimirFisico}
+                  disabled={printerStage !== 'complete'}
+                  className="w-full py-3 px-4 bg-white border border-[#D5C7BA] hover:bg-stone-50 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <Printer className="w-4 h-4 text-[#8C7D73]" />
+                  Imprimir físico
+                </button>
 
                 <p className="text-[11px] text-center text-[#786B63] font-medium pt-0.5">
-                  Al imprimir el ticket físico o enviarlo por WhatsApp, la Mesa {comanda.mesa} se
-                  liberará automáticamente.
+                  Al imprimir el ticket físico, la Mesa {comanda.mesa} se liberará automáticamente.
                 </p>
               </div>
             )}
