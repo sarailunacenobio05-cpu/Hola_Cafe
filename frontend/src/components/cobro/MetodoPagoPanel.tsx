@@ -179,6 +179,11 @@ export const MetodoPagoPanel: React.FC<MetodoPagoPanelProps> = ({
                 <p className="mt-0.5 text-center text-[11px] text-grayscale-11">
                   Gracias por tu visita
                 </p>
+                <div className="mt-2.5 text-center">
+                  <span className="inline-block border border-[#1E110A] px-2.5 py-0.5 text-[11px] font-black tracking-[0.12em]">
+                    MESA {String(mesa).replace(/^mesa\s*/i, '').replace(/^m(?=\d)/i, '')}
+                  </span>
+                </div>
                 <hr className="my-4 border-dashed border-grayscale-8" />
                 <dl className="space-y-1.5">
                   {items.map((it) => (
@@ -254,7 +259,7 @@ export const MetodoPagoPanel: React.FC<MetodoPagoPanelProps> = ({
                   </div>
                   <div className="flex justify-between gap-4">
                     <dt>Mesa</dt>
-                    <dd>M{mesa}</dd>
+                    <dd>Mesa {String(mesa).replace(/^mesa\s*/i, '').replace(/^m(?=\d)/i, '')}</dd>
                   </div>
                   <div className="flex justify-between gap-4">
                     <dt>Atendió</dt>

@@ -172,7 +172,12 @@ export const RevisionTicketsView: React.FC = () => {
 
   const ticketsFiltrados = tickets.filter((t) => {
     const q = busqueda.trim().toLowerCase();
-    if (q && !t.folio.toLowerCase().includes(q) && !t.mesero.toLowerCase().includes(q)) {
+    if (
+      q &&
+      !t.folio.toLowerCase().includes(q) &&
+      !t.mesero.toLowerCase().includes(q) &&
+      !t.mesa.toLowerCase().includes(q)
+    ) {
       return false;
     }
     switch (filtro) {
@@ -454,7 +459,7 @@ export const RevisionTicketsView: React.FC = () => {
               <input
                 value={busqueda}
                 onChange={(e) => setBusqueda(e.target.value)}
-                placeholder="Buscar por folio o mesero"
+                placeholder="Buscar por folio, mesa o mesero"
                 className="w-full bg-transparent outline-none text-xs placeholder:text-[#A8988D]"
               />
             </div>
@@ -482,6 +487,7 @@ export const RevisionTicketsView: React.FC = () => {
                 <tr>
                   <th className="py-3 pl-5 pr-2">Rev.</th>
                   <th className="py-3 px-2">Ticket</th>
+                  <th className="py-3 px-2">Mesa</th>
                   <th className="py-3 px-2">Hora</th>
                   <th className="py-3 px-2">Pago</th>
                   <th className="py-3 px-2 text-right">Total</th>
@@ -526,6 +532,7 @@ export const RevisionTicketsView: React.FC = () => {
                         </button>
                       </td>
                       <td className="py-3 px-2 font-bold">{t.folio}</td>
+                      <td className="py-3 px-2 font-bold text-[#7B3F00]">{t.mesa}</td>
                       <td className="py-3 px-2 text-[#786B63]">{t.hora}</td>
                       <td className="py-3 px-2 text-[#786B63]">{t.pago}</td>
                       <td
@@ -556,7 +563,7 @@ export const RevisionTicketsView: React.FC = () => {
                 })}
                 {ticketsFiltrados.length === 0 && (
                   <tr>
-                    <td colSpan={7} className="py-10 text-center text-[#8C7D73]">
+                    <td colSpan={8} className="py-10 text-center text-[#8C7D73]">
                       {tickets.length === 0
                         ? 'No se generaron tickets este día.'
                         : 'Ningún ticket coincide con el filtro.'}

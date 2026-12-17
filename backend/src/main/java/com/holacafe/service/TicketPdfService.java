@@ -49,7 +49,7 @@ public class TicketPdfService {
     public byte[] generarTicketPdf(EnviarWhatsAppRequest req) {
         List<EnviarWhatsAppRequest.ItemTicket> items = req.getItems();
         int cantItems = (items != null) ? items.size() : 0;
-        float pageHeight = Math.max(520f, 445f + (cantItems * 28f));
+        float pageHeight = Math.max(520f, 460f + (cantItems * 28f));
         Rectangle pageSize = new Rectangle(320f, pageHeight);
 
         try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
@@ -57,7 +57,7 @@ public class TicketPdfService {
             PdfWriter.getInstance(doc, out);
             doc.open();
 
-            agregarEncabezado(doc);
+            agregarEncabezado(doc, req);
             agregarMetadatos(doc, req);
             agregarTablaItems(doc, req, items);
             agregarTotales(doc, req);
@@ -71,7 +71,7 @@ public class TicketPdfService {
         }
     }
 
-    private void agregarEncabezado(Document doc) throws DocumentException {
+    private void agregarEncabezado(Document doc, EnviarWhatsAppRequest req) throws DocumentException {
         try {
             ClassPathResource logoRes = new ClassPathResource("static/logo.png");
             if (logoRes.exists()) {
@@ -97,8 +97,19 @@ public class TicketPdfService {
         Paragraph pSub = new Paragraph("Comprobante de Consumo", FONT_SUBTITULO);
         pSub.setAlignment(Element.ALIGN_CENTER);
         pSub.setSpacingBefore(2f);
-        pSub.setSpacingAfter(10f);
+        pSub.setSpacingAfter(4f);
         doc.add(pSub);
+
+        String mesaRaw = valorSeguro(req.getMesa(), "");
+        if (!mesaRaw.isEmpty()) {
+            String mesaNum = mesaRaw.replaceFirst("(?i)^mesa\\s*", "").replaceFirst("(?i)^m(?=\\d)", "");
+            Paragraph pMesa = new Paragraph("MESA " + mesaNum, FONT_TOTAL_LABEL);
+            pMesa.setAlignment(Element.ALIGN_CENTER);
+            pMesa.setSpacingAfter(8f);
+            doc.add(pMesa);
+        } else {
+            pSub.setSpacingAfter(10f);
+        }
     }
 
     private void agregarMetadatos(Document doc, EnviarWhatsAppRequest req) throws DocumentException {

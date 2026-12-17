@@ -214,6 +214,22 @@ function Format-Cents {
     return (Format-Money ($Cents / 100.0))
 }
 
+function Format-MesaNumero {
+    param([string]$Raw)
+    if ([string]::IsNullOrWhiteSpace($Raw)) { return '-' }
+    $clean = $Raw.Trim() -replace '^(?i)mesa\s*', '' -replace '^(?i)m(?=\d)', ''
+    if ([string]::IsNullOrWhiteSpace($clean)) { return '-' }
+    return $clean
+}
+
+function Add-MesaBanner {
+    param($Buf, [string]$MesaNumero)
+    Add-Bytes $Buf ([byte[]]@(0x1B, 0x61, 0x01, 0x1B, 0x45, 0x01, 0x1D, 0x21, 0x01))
+    Add-TextLine $Buf "MESA $MesaNumero"
+    Add-Bytes $Buf ([byte[]]@(0x1D, 0x21, 0x00, 0x1B, 0x45, 0x00, 0x1B, 0x61, 0x00))
+    Add-Divider $Buf '-'
+}
+
 function New-EscPosBuffer {
     return (New-Object System.IO.MemoryStream)
 }
@@ -336,7 +352,9 @@ function Add-FooterAndCut {
 function Build-ThermalTicketBytes {
     param($Data)
     $buf = New-EscPosBuffer
+    $mesaNum = Format-MesaNumero ([string]$Data.mesa)
     Add-Header $buf $TXT_GRACIAS
+    Add-MesaBanner $buf $mesaNum
 
     foreach ($it in $Data.items) {
         $cant = [int]$it.cantidad
@@ -385,11 +403,9 @@ function Build-ThermalTicketBytes {
     Add-Divider $buf '-'
 
     $folioStr = ([string]$Data.folio) -replace '^#', ''
-    $mesaStr = [string]$Data.mesa
-    if ($mesaStr -and -not $mesaStr.StartsWith('M')) { $mesaStr = "M$mesaStr" }
 
     Add-Row $buf 'Folio' "#$folioStr"
-    Add-Row $buf 'Mesa' $mesaStr
+    Add-Row $buf 'Mesa' "Mesa $mesaNum"
     Add-Row $buf $TXT_ATENDIO ([string]$Data.mesero)
     Add-Row $buf 'Pagado con' ([string]$Data.metodoTitulo)
     Add-Row $buf 'Fecha' ([string]$Data.fecha)
@@ -404,10 +420,10 @@ function Build-RevisionTicketBytes {
     param($T)
     $buf = New-EscPosBuffer
     $folioLimpio = ([string]$T.folio) -replace '^#', ''
-    $mesaLabel = [string]$T.mesa
-    if ($mesaLabel -and -not $mesaLabel.StartsWith('M')) { $mesaLabel = "M$mesaLabel" }
+    $mesaNum = Format-MesaNumero ([string]$T.mesa)
 
     Add-Header $buf "Copia de $TXT_REVISION ($($T.estado))"
+    Add-MesaBanner $buf $mesaNum
 
     $subtotalCalc = 0.0
     foreach ($l in $T.lineas) {
@@ -441,7 +457,7 @@ function Build-RevisionTicketBytes {
 
     Add-Divider $buf '-'
     Add-Row $buf 'Folio' "#$folioLimpio"
-    Add-Row $buf 'Mesa' $mesaLabel
+    Add-Row $buf 'Mesa' "Mesa $mesaNum"
     Add-Row $buf $TXT_ATENDIO ([string]$T.mesero)
     Add-Row $buf 'Pagado con' ([string]$T.pago)
     Add-Row $buf 'Fecha' "$($T.fechaCorta) - $($T.hora)"

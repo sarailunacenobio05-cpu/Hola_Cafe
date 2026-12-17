@@ -46,6 +46,11 @@ export interface PrintableRevisionTicketData {
 }
 
 export class TicketPrintService {
+  private formatMesaNumero(raw: string): string {
+    const limpio = String(raw || '').trim().replace(/^mesa\s*/i, '').replace(/^m(?=\d)/i, '');
+    return limpio || '—';
+  }
+
   private printHtmlInHiddenIframe(
     html: string,
     onAfterTrigger?: () => void,
@@ -116,6 +121,7 @@ export class TicketPrintService {
   printThermalTicket(data: PrintableThermalTicketData, onComplete?: () => void): void {
     const fmtCents = (cents: number) => formatMXN(cents / 100);
     const logoAbsoluteUrl = new URL(logoImg, window.location.origin).href;
+    const mesaNumero = this.formatMesaNumero(data.mesa);
 
     const itemsRows = data.items
       .map(
@@ -173,6 +179,7 @@ export class TicketPrintService {
     }
     .brand { font-size: 16px; font-weight: 800; letter-spacing: 0.1em; margin: 0; color: #000; }
     .sub { font-size: 11.5px; font-weight: 600; color: #000; margin: 3px 0 0; }
+    .mesa-banner { font-size: 14px; font-weight: 900; letter-spacing: 0.08em; margin: 8px 0 2px; padding: 4px 8px; border: 1.5px solid #000; display: inline-block; color: #000; }
     hr { border: 0; border-top: 1.5px dashed #000; margin: 10px 0; }
     table { width: 100%; border-collapse: collapse; color: #000; }
     td { padding: 2.5px 0; vertical-align: top; color: #000; }
@@ -191,6 +198,7 @@ export class TicketPrintService {
       <p class="brand">¡HOLA, CAFÉ!</p>
       <p class="sub">Calle Reforma #15, Barrio San Lucas, Cuilápam de Guerrero.</p>
       <p class="sub">Gracias por tu visita</p>
+      <p class="mesa-banner">MESA ${escapeHtml(mesaNumero)}</p>
     </div>
     <hr />
     <table><tbody>${itemsRows}</tbody></table>
@@ -210,7 +218,7 @@ export class TicketPrintService {
     <table class="meta">
       <tbody>
         <tr><td>Folio</td><td class="amt">#${escapeHtml(String(data.folio))}</td></tr>
-        <tr><td>Mesa</td><td class="amt">M${escapeHtml(data.mesa)}</td></tr>
+        <tr><td>Mesa</td><td class="amt">Mesa ${escapeHtml(mesaNumero)}</td></tr>
         <tr><td>Atendió</td><td class="amt">${escapeHtml(data.mesero)}</td></tr>
         <tr><td>Pagado con</td><td class="amt">${escapeHtml(data.metodoTitulo)}</td></tr>
         <tr><td>Fecha</td><td class="amt">${escapeHtml(data.fecha)}</td></tr>
@@ -230,7 +238,7 @@ export class TicketPrintService {
   printRevisionTicket(t: PrintableRevisionTicketData): void {
     const logoAbsoluteUrl = new URL(logoImg, window.location.origin).href;
     const folioLimpio = String(t.folio).replace(/^#/, '');
-    const mesaLabel = t.mesa.startsWith('M') ? t.mesa : `M${t.mesa}`;
+    const mesaNumero = this.formatMesaNumero(t.mesa);
 
     const subtotal =
       typeof t.subtotal === 'number'
@@ -290,6 +298,7 @@ export class TicketPrintService {
     }
     .brand { font-size: 16px; font-weight: 800; letter-spacing: 0.1em; margin: 0; color: #000; }
     .sub { font-size: 11.5px; font-weight: 600; color: #000; margin: 3px 0 0; }
+    .mesa-banner { font-size: 14px; font-weight: 900; letter-spacing: 0.08em; margin: 8px 0 2px; padding: 4px 8px; border: 1.5px solid #000; display: inline-block; color: #000; }
     hr { border: 0; border-top: 1.5px dashed #000; margin: 10px 0; }
     table { width: 100%; border-collapse: collapse; color: #000; }
     td { padding: 2.5px 0; vertical-align: top; color: #000; }
@@ -308,6 +317,7 @@ export class TicketPrintService {
       <p class="brand">¡HOLA, CAFÉ!</p>
       <p class="sub">Calle Reforma #15, Barrio San Lucas, Cuilápam de Guerrero.</p>
       <p class="sub">Copia de revisión (${escapeHtml(t.estado)})</p>
+      <p class="mesa-banner">MESA ${escapeHtml(mesaNumero)}</p>
     </div>
     <hr />
     <table><tbody>${filas}</tbody></table>
@@ -326,7 +336,7 @@ export class TicketPrintService {
     <table class="meta">
       <tbody>
         <tr><td>Folio</td><td class="amt">#${escapeHtml(folioLimpio)}</td></tr>
-        <tr><td>Mesa</td><td class="amt">${escapeHtml(mesaLabel)}</td></tr>
+        <tr><td>Mesa</td><td class="amt">Mesa ${escapeHtml(mesaNumero)}</td></tr>
         <tr><td>Atendió</td><td class="amt">${escapeHtml(t.mesero)}</td></tr>
         <tr><td>Pagado con</td><td class="amt">${escapeHtml(t.pago)}</td></tr>
         <tr><td>Fecha</td><td class="amt">${escapeHtml(t.fechaCorta)} · ${escapeHtml(t.hora)}</td></tr>
