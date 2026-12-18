@@ -3,6 +3,11 @@ import { useApp } from '../../context/AppContext';
 import { MenuItem } from '../../types';
 import { validarPrecio, validarRequerido } from '../../utils/validaciones';
 import { ModalShell } from '../ui/ModalShell';
+import {
+  CUSTOMIZABLE_PREFIX_REGEX,
+  OpcionesPersonalizablesEditor,
+} from './OpcionesPersonalizablesEditor';
+import { Sparkles } from 'lucide-react';
 
 const PRODUCT_CATEGORIES = [
   'Alimentos Salados',
@@ -54,16 +59,32 @@ export const ProductoModal: React.FC = () => {
   const [options, setOptions] = useState<string[]>([]);
   const [newOptionInput, setNewOptionInput] = useState('');
   const [allowKitchenNotes, setAllowKitchenNotes] = useState(true);
+  const [modoPersonalizable, setModoPersonalizable] = useState(false);
+
+  const detectarPersonalizable = (
+    prodName: string,
+    prodCat: string,
+    prodOpts: string[],
+  ): boolean => {
+    const n = (prodName || '').toLowerCase();
+    const c = (prodCat || '').toLowerCase();
+    if (prodOpts.some((o) => CUSTOMIZABLE_PREFIX_REGEX.test((o || '').trim()))) return true;
+    if (c === 'crepas y waffles dulces' || c === 'mini hotcakes') return true;
+    return n.includes('waffle dulce') || n.includes('crepa dulce') || n.includes('hotcake');
+  };
 
   useEffect(() => {
     if (productoEditando) {
+      const cat = productoEditando.category || 'Bebidas Frías';
+      const opts = productoEditando.options || [];
       setName(productoEditando.name);
-      setCategory(productoEditando.category || 'Bebidas Frías');
+      setCategory(cat);
       setDescription(productoEditando.description);
       setPrice(productoEditando.price.toString());
       setStatus(productoEditando.status);
-      setOptions(productoEditando.options || []);
+      setOptions(opts);
       setAllowKitchenNotes(productoEditando.allowKitchenNotes ?? true);
+      setModoPersonalizable(detectarPersonalizable(productoEditando.name, cat, opts));
     } else {
       setName('');
       setCategory('Bebidas Frías');
@@ -72,6 +93,7 @@ export const ProductoModal: React.FC = () => {
       setStatus('DISPONIBLE');
       setOptions([]);
       setAllowKitchenNotes(true);
+      setModoPersonalizable(false);
     }
     setNewOptionInput('');
     setNameError('');
@@ -120,6 +142,9 @@ export const ProductoModal: React.FC = () => {
     });
   };
 
+  const esMiniHotcakes =
+    name.toLowerCase().includes('hotcake') || category.toLowerCase() === 'mini hotcakes';
+
   return (
     <ModalShell
       isOpen={isProductoModalOpen}
@@ -129,9 +154,10 @@ export const ProductoModal: React.FC = () => {
           ? 'Modifica los datos del platillo o bebida'
           : 'Agrega un producto al menú'
       }
+      maxWidthClass={modoPersonalizable ? 'max-w-xl' : 'max-w-lg'}
       onClose={cerrarProductModal}
     >
-      <form onSubmit={handleSubmit} noValidate className="p-5 overflow-y-auto space-y-4 text-xs flex-1">
+      <form onSubmit={handleSubmit} noValidate className="p-4 sm:p-5 overflow-y-auto space-y-4 text-xs flex-1">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className="block font-bold text-stone-700 mb-1">
@@ -240,50 +266,75 @@ export const ProductoModal: React.FC = () => {
           </div>
         </div>
 
-        <div>
-          <label className="block font-bold text-stone-700 mb-1">
-            Opciones o variantes (opcional)
-          </label>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {options.map((opt) => (
-              <span
-                key={opt}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-stone-100 text-stone-800 font-semibold text-xs border border-stone-200"
-              >
-                {opt}
+        <div className="space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label className="block font-bold text-stone-700">
+              Opciones o variantes (opcional)
+            </label>
+            <button
+              type="button"
+              onClick={() => setModoPersonalizable((v) => !v)}
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-bold transition-colors ${
+                modoPersonalizable
+                  ? 'bg-[#FFF7ED] border-[#DF7B1B] text-[#7B3F00]'
+                  : 'bg-stone-50 border-stone-200 text-stone-600 hover:text-stone-900'
+              }`}
+            >
+              <Sparkles className="w-3 h-3" />
+              <span>
+                {modoPersonalizable ? 'Vista simple' : 'Modo personalizable (Base / Topping / Extra)'}
+              </span>
+            </button>
+          </div>
+
+          {modoPersonalizable ? (
+            <OpcionesPersonalizablesEditor
+              options={options}
+              onChange={setOptions}
+              showFlavorsTab={!esMiniHotcakes}
+            />
+          ) : (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {options.map((opt) => (
+                <span
+                  key={opt}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-stone-100 text-stone-800 font-semibold text-xs border border-stone-200"
+                >
+                  {opt}
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveOption(opt)}
+                    className="text-stone-400 hover:text-stone-700 font-bold ml-1"
+                  >
+                    ×
+                  </button>
+                </span>
+              ))}
+
+              <div className="inline-flex items-center gap-1 w-full sm:w-auto">
+                <input
+                  type="text"
+                  value={newOptionInput}
+                  onChange={(e) => setNewOptionInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleAddOption();
+                    }
+                  }}
+                  placeholder="Ej. Vainilla, Natural..."
+                  className="flex-1 sm:w-44 px-2.5 py-1.5 bg-stone-50 border border-dashed border-stone-300 rounded-lg text-xs focus:outline-none"
+                />
                 <button
                   type="button"
-                  onClick={() => handleRemoveOption(opt)}
-                  className="text-stone-400 hover:text-stone-700 font-bold ml-1"
+                  onClick={handleAddOption}
+                  className="px-2.5 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold rounded-lg border border-amber-200 text-xs shrink-0"
                 >
-                  ×
+                  + Agregar
                 </button>
-              </span>
-            ))}
-
-            <div className="inline-flex items-center gap-1">
-              <input
-                type="text"
-                value={newOptionInput}
-                onChange={(e) => setNewOptionInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    handleAddOption();
-                  }
-                }}
-                placeholder="Ej. Vainilla, Natural..."
-                className="px-2.5 py-1 bg-stone-50 border border-dashed border-stone-300 rounded-lg text-xs w-44 focus:outline-none"
-              />
-              <button
-                type="button"
-                onClick={handleAddOption}
-                className="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold rounded-lg border border-amber-200 text-xs"
-              >
-                + Agregar
-              </button>
+              </div>
             </div>
-          </div>
+          )}
         </div>
 
         <div className="pt-2">

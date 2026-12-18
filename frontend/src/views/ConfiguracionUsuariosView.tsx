@@ -107,18 +107,18 @@ export const ConfiguracionUsuariosView: React.FC = () => {
           </p>
         </div>
 
-        <div className="inline-flex items-center bg-white border border-[#E5DCD3] rounded-2xl overflow-hidden self-start md:self-auto shadow-2xs divide-x divide-[#E5DCD3]">
-          <div className="px-5 py-3 text-center min-w-[120px]">
-            <span className="block text-[11px] font-semibold text-[#8C7D73]">Usuarios activos</span>
-            <span className="text-xl sm:text-2xl font-black text-[#1E110A] leading-tight">
+        <div className="grid grid-cols-2 sm:inline-flex items-stretch sm:items-center bg-white border border-[#E5DCD3] rounded-2xl overflow-hidden w-full sm:w-auto self-start md:self-auto shadow-2xs divide-x divide-[#E5DCD3]">
+          <div className="px-4 sm:px-5 py-2.5 sm:py-3 text-center sm:min-w-[120px]">
+            <span className="block text-[10px] sm:text-[11px] font-semibold text-[#8C7D73]">Usuarios activos</span>
+            <span className="text-lg sm:text-2xl font-black text-[#1E110A] leading-tight">
               {activosCount}
             </span>
           </div>
-          <div className="px-5 py-3 text-center min-w-[120px]">
-            <span className="block text-[11px] font-semibold text-[#8C7D73]">
+          <div className="px-4 sm:px-5 py-2.5 sm:py-3 text-center sm:min-w-[120px]">
+            <span className="block text-[10px] sm:text-[11px] font-semibold text-[#8C7D73]">
               Total de usuarios
             </span>
-            <span className="text-xl sm:text-2xl font-black text-[#1E110A] leading-tight">
+            <span className="text-lg sm:text-2xl font-black text-[#1E110A] leading-tight">
               {users.length}
             </span>
           </div>
@@ -150,14 +150,90 @@ export const ConfiguracionUsuariosView: React.FC = () => {
       </div>
 
       <div className="bg-white rounded-2xl border border-[#E5DCD3] shadow-sm overflow-hidden">
-        <div className="p-5 border-b border-[#F5EFEB] flex items-center justify-between">
+        <div className="p-4 sm:p-5 border-b border-[#F5EFEB] flex items-center justify-between gap-2">
           <h2 className="text-base font-black text-[#1E110A]">Usuarios registrados</h2>
-          <span className="text-xs font-bold text-[#8C7D73] bg-[#FAF8F5] border border-[#E5DCD3] px-3 py-1 rounded-lg">
+          <span className="text-xs font-bold text-[#8C7D73] bg-[#FAF8F5] border border-[#E5DCD3] px-3 py-1 rounded-lg shrink-0">
             {totalElements} usuarios
           </span>
         </div>
 
-        <div className="overflow-x-auto">
+        {/* Vista móvil en tarjetas */}
+        <div className="md:hidden divide-y divide-[#F5EFEB]">
+          {elementosPaginados.map((user) => {
+            const esSesionActual =
+              currentUser?.id === user.id || currentUser?.username === user.username;
+            const esGoogle = user.authMethod === 'Google';
+            return (
+              <div key={user.id} className="p-4 space-y-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <Blobatar
+                      name={user.username || user.name}
+                      size={36}
+                      className="w-9 h-9 rounded-full border border-[#D5C7BA] shrink-0"
+                    />
+                    <div className="min-w-0">
+                      <p className="font-bold text-[#1E110A] text-sm truncate">{user.name}</p>
+                      <p className="font-mono text-[11px] text-[#6E5A4E] truncate">{user.username}</p>
+                    </div>
+                  </div>
+                  <span
+                    className={`inline-block px-2 py-0.5 rounded-lg border text-[10px] font-extrabold tracking-wide shrink-0 ${getRoleBadgeClass(
+                      user.role,
+                    )}`}
+                  >
+                    {user.role}
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#6E5A4E]">
+                  {esGoogle ? (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white border border-[#D5C7BA] font-bold text-[#1E110A]">
+                      <GoogleIcon className="w-3 h-3 shrink-0" />
+                      <span>Google</span>
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#FAF8F5] border border-[#E5DCD3] font-bold">
+                      <Mail className="w-3 h-3 text-[#8B4513]" />
+                      <span>Correo</span>
+                    </span>
+                  )}
+                  <span className="inline-flex items-center gap-1 font-semibold">
+                    <CalendarDays className="w-3 h-3 text-[#A8988D]" />
+                    <span>{user.registeredAt || '—'}</span>
+                  </span>
+                </div>
+
+                {esSesionActual ? (
+                  <span className="inline-flex items-center px-3 py-1 bg-[#FAF8F5] border border-[#E5DCD3] text-[#8C7D73] rounded-xl text-[11px] font-semibold">
+                    Tu cuenta actual
+                  </span>
+                ) : (
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleEditarRol(user)}
+                      className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#FAF8F5] hover:bg-amber-50 border border-[#D5C7BA] text-[#6E5A4E] text-xs font-bold"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                      <span>Cambiar rol</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => mostrarConfirmBajaModal(user)}
+                      className="inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-[#FFF5F5] border border-[#FECACA] hover:bg-[#FEE2E2] text-[#DC2626] rounded-xl text-xs font-semibold"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Eliminar</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-[#FAF8F5] text-[#8C7D73] font-bold border-b border-[#E5DCD3] uppercase tracking-wider text-[10px]">
               <tr>

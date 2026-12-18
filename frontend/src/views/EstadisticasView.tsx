@@ -420,64 +420,64 @@ export const EstadisticasView: React.FC = () => {
       </div>
 
       {/* KPIs Principales */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white rounded-2xl border border-[#E5DCD3] p-5 shadow-2xs">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#8C7D73]">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div className="bg-white rounded-2xl border border-[#E5DCD3] p-3.5 sm:p-5 shadow-2xs min-w-0">
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#8C7D73] truncate">
               Ingresos Totales
             </span>
-            <span className="w-8 h-8 rounded-xl bg-emerald-50 text-[#059669] flex items-center justify-center">
-              <DollarSign className="w-4 h-4" />
+            <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-emerald-50 text-[#059669] flex items-center justify-center shrink-0">
+              <DollarSign className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </span>
           </div>
-          <p className="text-2xl font-black text-[#1E110A] mt-2">
+          <p className="text-lg sm:text-2xl font-black text-[#1E110A] mt-2 truncate">
             ${formatDecimal(stats.ingresosTotales)}
           </p>
-          <p className="text-[11px] text-[#059669] font-semibold mt-1">
+          <p className="text-[10px] sm:text-[11px] text-[#059669] font-semibold mt-1 truncate">
             +${formatDecimal(stats.propinasTotales)} en propinas
           </p>
         </div>
 
-        <div className="bg-white rounded-2xl border border-[#E5DCD3] p-5 shadow-2xs">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#8C7D73]">
+        <div className="bg-white rounded-2xl border border-[#E5DCD3] p-3.5 sm:p-5 shadow-2xs min-w-0">
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#8C7D73] truncate">
               Comandas Pagadas
             </span>
-            <span className="w-8 h-8 rounded-xl bg-amber-50 text-[#D97706] flex items-center justify-center">
-              <ReceiptText className="w-4 h-4" />
+            <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-amber-50 text-[#D97706] flex items-center justify-center shrink-0">
+              <ReceiptText className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </span>
           </div>
-          <p className="text-2xl font-black text-[#1E110A] mt-2">{stats.totalTickets}</p>
-          <p className="text-[11px] text-[#8C7D73] font-medium mt-1">
+          <p className="text-lg sm:text-2xl font-black text-[#1E110A] mt-2">{stats.totalTickets}</p>
+          <p className="text-[10px] sm:text-[11px] text-[#8C7D73] font-medium mt-1 truncate">
             {stats.ticketsCancelados > 0
               ? `${stats.ticketsCancelados} cancelado(s) en el periodo`
               : 'Sin tickets cancelados'}
           </p>
         </div>
 
-        <div className="bg-white rounded-2xl border border-[#E5DCD3] p-5 shadow-2xs">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#8C7D73]">
+        <div className="bg-white rounded-2xl border border-[#E5DCD3] p-3.5 sm:p-5 shadow-2xs min-w-0">
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#8C7D73] truncate">
               Ticket Promedio
             </span>
-            <span className="w-8 h-8 rounded-xl bg-blue-50 text-[#2563EB] flex items-center justify-center">
-              <Sparkles className="w-4 h-4" />
+            <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-blue-50 text-[#2563EB] flex items-center justify-center shrink-0">
+              <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </span>
           </div>
-          <p className="text-2xl font-black text-[#1E110A] mt-2">
+          <p className="text-lg sm:text-2xl font-black text-[#1E110A] mt-2 truncate">
             ${formatDecimal(stats.ticketPromedio)}
           </p>
-          <p className="text-[11px] text-[#8C7D73] font-medium mt-1">
+          <p className="text-[10px] sm:text-[11px] text-[#8C7D73] font-medium mt-1 truncate">
             Descuentos: ${formatDecimal(stats.descuentosTotales)}
           </p>
         </div>
 
-        <div className="bg-white rounded-2xl border border-[#E5DCD3] p-5 shadow-2xs">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#8C7D73]">
+        <div className="bg-white rounded-2xl border border-[#E5DCD3] p-3.5 sm:p-5 shadow-2xs min-w-0">
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#8C7D73] truncate">
               Unidades Vendidas
             </span>
-            <span className="w-8 h-8 rounded-xl bg-[#FAF2E8] text-[#8B4513] flex items-center justify-center">
+            <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-[#FAF2E8] text-[#8B4513] flex items-center justify-center shrink-0">
               <ShoppingBag className="w-4 h-4" />
             </span>
           </div>

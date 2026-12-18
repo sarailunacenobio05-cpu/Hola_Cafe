@@ -122,10 +122,14 @@ public class ProductoService {
         producto.getOpciones().clear();
         for (String nombre : nombresOpciones) {
             if (nombre == null || nombre.isBlank()) continue;
+            String limpio = nombre.trim();
             OpcionProducto opcion = new OpcionProducto();
             opcion.setProducto(producto);
-            opcion.setNombre(nombre.trim());
-            opcion.setPrecioExtra(BigDecimal.ZERO);
+            opcion.setNombre(limpio);
+            opcion.setPrecioExtra(
+                    limpio.toLowerCase().startsWith("extra:")
+                            ? new BigDecimal("5.00")
+                            : BigDecimal.ZERO);
             producto.getOpciones().add(opcion);
         }
     }

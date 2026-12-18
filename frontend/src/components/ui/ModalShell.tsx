@@ -21,11 +21,11 @@ export const ModalShell: React.FC<ModalShellProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/60 backdrop-blur-xs">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-stone-900/60 backdrop-blur-xs">
       <div
-        className={`bg-white rounded-2xl shadow-2xl border border-stone-200 w-full ${maxWidthClass} max-h-[92vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150`}
+        className={`bg-white rounded-2xl shadow-2xl border border-stone-200 w-full ${maxWidthClass} max-h-[94vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150`}
       >
-        <div className="p-5 border-b border-stone-100 flex items-center justify-between">
+        <div className="p-4 sm:p-5 border-b border-stone-100 flex items-center justify-between gap-2">
           <div>
             <h3 className="font-extrabold text-stone-900 text-base">{title}</h3>
             <p className="text-xs text-stone-500">{subtitle}</p>

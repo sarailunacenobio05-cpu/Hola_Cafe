@@ -150,18 +150,18 @@ export const ConfiguracionDescuentosView: React.FC = () => {
             afectar el resto de la comanda.
           </p>
         </div>
-        <div className="inline-flex items-center bg-white border border-[#E5DCD3] rounded-2xl overflow-hidden self-start md:self-auto shadow-2xs divide-x divide-[#E5DCD3]">
-          <div className="px-5 py-3 text-center min-w-[110px]">
-            <span className="block text-[11px] font-semibold text-[#8C7D73]">Total productos</span>
-            <span className="text-xl sm:text-2xl font-black text-[#1E110A] leading-tight">
+        <div className="grid grid-cols-2 sm:inline-flex items-stretch sm:items-center bg-white border border-[#E5DCD3] rounded-2xl overflow-hidden w-full sm:w-auto self-start md:self-auto shadow-2xs divide-x divide-[#E5DCD3]">
+          <div className="px-4 sm:px-5 py-2.5 sm:py-3 text-center sm:min-w-[110px]">
+            <span className="block text-[10px] sm:text-[11px] font-semibold text-[#8C7D73]">Total productos</span>
+            <span className="text-lg sm:text-2xl font-black text-[#1E110A] leading-tight">
               {menuItems.length}
             </span>
           </div>
-          <div className="px-5 py-3 text-center min-w-[130px]">
-            <span className="block text-[11px] font-semibold text-[#8C7D73]">
+          <div className="px-4 sm:px-5 py-2.5 sm:py-3 text-center sm:min-w-[130px]">
+            <span className="block text-[10px] sm:text-[11px] font-semibold text-[#8C7D73]">
               Con descuento activo
             </span>
-            <span className="text-xl sm:text-2xl font-black text-[#059669] leading-tight">
+            <span className="text-lg sm:text-2xl font-black text-[#059669] leading-tight">
               {productosConDescuento}
             </span>
           </div>
@@ -181,12 +181,12 @@ export const ConfiguracionDescuentosView: React.FC = () => {
             />
           </div>
 
-          <div className="flex items-center gap-1.5 text-xs">
-            <span className="text-[#8C7D73] font-semibold">Categoría:</span>
+          <div className="flex items-center gap-1.5 text-xs w-full sm:w-auto">
+            <span className="text-[#8C7D73] font-semibold shrink-0">Categoría:</span>
             <select
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
-              className="bg-white border border-[#D5C7BA] rounded-xl px-3 py-2 text-xs font-bold text-[#1E110A] focus:outline-none"
+              className="flex-1 sm:flex-none bg-white border border-[#D5C7BA] rounded-xl px-3 py-2 text-xs font-bold text-[#1E110A] focus:outline-none min-w-0"
             >
               {categories.map((c) => (
                 <option key={c} value={c}>
@@ -223,7 +223,76 @@ export const ConfiguracionDescuentosView: React.FC = () => {
       </div>
 
       <div className="bg-white rounded-2xl border border-[#E5DCD3] shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
+        {/* Vista móvil en tarjetas */}
+        <div className="md:hidden divide-y divide-[#F5EFEB]">
+          {paginatedItems.length === 0 ? (
+            <p className="py-12 px-4 text-center text-[#8C7D73] text-xs font-semibold">
+              No se encontraron productos con los filtros seleccionados.
+            </p>
+          ) : (
+            paginatedItems.map((item) => {
+              const pct = item.discountPercent || 0;
+              const finalPrice = calculateDiscountedPrice(item.price, pct);
+              return (
+                <div key={item.id} className="p-4 space-y-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <p className="font-bold text-[#1E110A] text-sm">{item.name}</p>
+                        {pct > 0 && (
+                          <span className="bg-[#E6F7F0] text-[#059669] border border-[#A7F3D0] text-[10px] font-black px-2 py-0.5 rounded-full">
+                            -{pct}%
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[11px] text-[#6E5A4E] font-semibold mt-0.5">
+                        {item.category}
+                      </p>
+                    </div>
+                    <div className="text-right shrink-0">
+                      {pct > 0 && (
+                        <span className="block text-[11px] line-through text-[#A8988D] font-semibold">
+                          ${item.price.toFixed(2)}
+                        </span>
+                      )}
+                      <span
+                        className={`font-black text-sm ${
+                          pct > 0 ? 'text-[#059669]' : 'text-[#1E110A]'
+                        }`}
+                      >
+                        ${finalPrice.toFixed(2)}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-[#F7F3EE] border border-[#E7DDD3]">
+                    {DESCUENTOS_RAPIDOS.map((d) => {
+                      const isActive = pct === d;
+                      return (
+                        <button
+                          key={d}
+                          type="button"
+                          onClick={() => handleSetDiscount(item.id, item.name, d)}
+                          className={`py-1.5 rounded-lg text-[11px] font-extrabold transition-all ${
+                            isActive
+                              ? d === 0
+                                ? 'bg-[#3A1F13] text-white shadow-sm'
+                                : 'bg-gradient-to-b from-[#10B981] to-[#059669] text-white shadow-sm'
+                              : 'bg-white/80 text-[#6E5A4E] border border-transparent hover:bg-white'
+                          }`}
+                        >
+                          {d === 0 ? '0%' : `-${d}%`}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-[#FAF8F5] text-[#8C7D73] font-bold border-b border-[#E5DCD3] uppercase tracking-wider text-[10px]">
               <tr>
@@ -321,7 +390,7 @@ export const ConfiguracionDescuentosView: React.FC = () => {
               <strong className="text-[#1E110A]">{totalElements}</strong> productos
             </span>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center justify-center gap-1.5">
               <button
                 type="button"
                 disabled={safePage <= 1}
@@ -329,10 +398,10 @@ export const ConfiguracionDescuentosView: React.FC = () => {
                 className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white border border-[#D5C7BA] text-[#1E110A] font-bold hover:bg-[#F5EFEB] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
-                <span>Anterior</span>
+                <span className="hidden sm:inline">Anterior</span>
               </button>
 
-              <div className="flex items-center gap-1">
+              <div className="flex flex-wrap items-center justify-center gap-1">
                 {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((page) => (
                   <button
                     key={page}

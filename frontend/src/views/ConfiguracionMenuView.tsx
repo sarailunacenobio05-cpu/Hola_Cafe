@@ -88,22 +88,22 @@ export const ConfiguracionMenuView: React.FC = () => {
           </p>
         </div>
 
-        <div className="inline-flex items-center bg-white border border-[#E5DCD3] rounded-2xl overflow-hidden self-start md:self-auto shadow-2xs divide-x divide-[#E5DCD3]">
-          <div className="px-5 py-3 text-center min-w-[95px]">
-            <span className="block text-[11px] font-semibold text-[#8C7D73]">Productos</span>
-            <span className="text-xl sm:text-2xl font-black text-[#1E110A] leading-tight">
+        <div className="grid grid-cols-3 sm:inline-flex items-stretch sm:items-center bg-white border border-[#E5DCD3] rounded-2xl overflow-hidden w-full sm:w-auto self-start md:self-auto shadow-2xs divide-x divide-[#E5DCD3]">
+          <div className="px-3 sm:px-5 py-2.5 sm:py-3 text-center sm:min-w-[95px]">
+            <span className="block text-[10px] sm:text-[11px] font-semibold text-[#8C7D73]">Productos</span>
+            <span className="text-lg sm:text-2xl font-black text-[#1E110A] leading-tight">
               {menuItems.length}
             </span>
           </div>
-          <div className="px-5 py-3 text-center min-w-[95px]">
-            <span className="block text-[11px] font-semibold text-[#8C7D73]">Categorías</span>
-            <span className="text-xl sm:text-2xl font-black text-[#1E110A] leading-tight">
+          <div className="px-3 sm:px-5 py-2.5 sm:py-3 text-center sm:min-w-[95px]">
+            <span className="block text-[10px] sm:text-[11px] font-semibold text-[#8C7D73]">Categorías</span>
+            <span className="text-lg sm:text-2xl font-black text-[#1E110A] leading-tight">
               {categories.length - 1}
             </span>
           </div>
-          <div className="px-5 py-3 text-center min-w-[95px]">
-            <span className="block text-[11px] font-semibold text-[#8C7D73]">Agotados</span>
-            <span className="text-xl sm:text-2xl font-black text-[#DF7B1B] leading-tight">
+          <div className="px-3 sm:px-5 py-2.5 sm:py-3 text-center sm:min-w-[95px]">
+            <span className="block text-[10px] sm:text-[11px] font-semibold text-[#8C7D73]">Agotados</span>
+            <span className="text-lg sm:text-2xl font-black text-[#DF7B1B] leading-tight">
               {agotadosCount}
             </span>
           </div>
@@ -126,15 +126,15 @@ export const ConfiguracionMenuView: React.FC = () => {
             />
           </div>
 
-          <div className="flex items-center gap-1.5 text-xs">
-            <span className="text-[#8C7D73] font-semibold">Categoría:</span>
+          <div className="flex items-center gap-1.5 text-xs w-full sm:w-auto">
+            <span className="text-[#8C7D73] font-semibold shrink-0">Categoría:</span>
             <select
               value={categoryFilter}
               onChange={(e) => {
                 setCategoryFilter(e.target.value);
                 setCurrentPage(1);
               }}
-              className="bg-white border border-[#D5C7BA] rounded-xl px-3 py-2 text-xs font-bold text-[#1E110A] focus:outline-none"
+              className="flex-1 sm:flex-none bg-white border border-[#D5C7BA] rounded-xl px-3 py-2 text-xs font-bold text-[#1E110A] focus:outline-none min-w-0"
             >
               {categories.map((c) => (
                 <option key={c} value={c}>
@@ -144,15 +144,15 @@ export const ConfiguracionMenuView: React.FC = () => {
             </select>
           </div>
 
-          <div className="flex items-center gap-1.5 text-xs">
-            <span className="text-[#8C7D73] font-semibold">Estado:</span>
+          <div className="flex items-center gap-1.5 text-xs w-full sm:w-auto">
+            <span className="text-[#8C7D73] font-semibold shrink-0">Estado:</span>
             <select
               value={statusFilter}
               onChange={(e) => {
                 setStatusFilter(e.target.value);
                 setCurrentPage(1);
               }}
-              className="bg-white border border-[#D5C7BA] rounded-xl px-3 py-2 text-xs font-bold text-[#1E110A] focus:outline-none"
+              className="flex-1 sm:flex-none bg-white border border-[#D5C7BA] rounded-xl px-3 py-2 text-xs font-bold text-[#1E110A] focus:outline-none"
             >
               <option value="Todos">Todos</option>
               <option value="DISPONIBLE">Disponible</option>
@@ -172,14 +172,73 @@ export const ConfiguracionMenuView: React.FC = () => {
       </div>
 
       <div className="bg-white rounded-2xl border border-[#E5DCD3] shadow-sm overflow-hidden">
-        <div className="p-5 border-b border-[#F5EFEB] flex items-center justify-between">
+        <div className="p-4 sm:p-5 border-b border-[#F5EFEB] flex items-center justify-between gap-2">
           <h2 className="text-base font-black text-[#1E110A]">Productos del menú</h2>
-          <span className="text-xs font-bold text-[#8C7D73] bg-[#FAF8F5] border border-[#E5DCD3] px-3 py-1 rounded-lg">
+          <span className="text-xs font-bold text-[#8C7D73] bg-[#FAF8F5] border border-[#E5DCD3] px-3 py-1 rounded-lg shrink-0">
             {totalElements} productos
           </span>
         </div>
 
-        <div className="overflow-x-auto">
+        {/* Vista móvil en tarjetas */}
+        <div className="md:hidden divide-y divide-[#F5EFEB]">
+          {paginatedItems.length === 0 ? (
+            <p className="py-10 px-4 text-center text-xs font-semibold text-[#8C7D73]">
+              No se encontraron productos con estos filtros.
+            </p>
+          ) : (
+            paginatedItems.map((item) => (
+              <div key={item.id} className="p-4 space-y-2.5">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-bold text-[#1E110A] text-sm leading-tight">{item.name}</p>
+                    <p className="text-[11px] text-[#8C7D73] mt-0.5 line-clamp-2">
+                      {item.description}
+                    </p>
+                  </div>
+                  <span className="font-black text-[#1E110A] text-sm shrink-0">
+                    ${item.price.toFixed(2)}
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[11px] font-semibold text-[#6E5A4E] bg-[#FAF8F5] border border-[#E5DCD3] px-2 py-0.5 rounded-md">
+                    {item.category}
+                  </span>
+                  <span
+                    className={`inline-block px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider ${
+                      item.status === 'DISPONIBLE'
+                        ? 'bg-[#E6F7F0] text-[#059669]'
+                        : item.status === 'AGOTADO'
+                          ? 'bg-[#FEF3C7] text-[#D97706]'
+                          : 'bg-[#F5EFEB] text-[#786B63]'
+                    }`}
+                  >
+                    {item.status}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 pt-1">
+                  <button
+                    onClick={() => mostrarEditProductModal(item)}
+                    className="inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-white border border-[#D5C7BA] hover:border-[#e59819] hover:text-[#e59819] text-[#231815] rounded-xl text-xs font-semibold shadow-2xs transition-all"
+                  >
+                    <Pencil className="w-3.5 h-3.5 text-[#7c6e65]" />
+                    <span>Editar</span>
+                  </button>
+                  <button
+                    onClick={() => mostrarConfirmEliminarModal(item)}
+                    className="inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-[#FFF5F5] border border-[#FECACA] hover:bg-[#FEE2E2] text-[#DC2626] rounded-xl text-xs font-semibold shadow-2xs transition-all"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Eliminar</span>
+                  </button>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-[#FAF8F5] text-[#8C7D73] font-bold border-b border-[#E5DCD3] uppercase tracking-wider text-[10px]">
               <tr>

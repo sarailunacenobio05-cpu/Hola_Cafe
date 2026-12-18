@@ -23,7 +23,7 @@ export const AdminNotificacionesBell: React.FC = () => {
       </button>
 
       {abierto && (
-        <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-2xl border border-[#E5DCD3] shadow-xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+        <div className="fixed sm:absolute right-3 sm:right-0 left-3 sm:left-auto top-14 sm:top-auto sm:mt-2 sm:w-96 bg-white rounded-2xl border border-[#E5DCD3] shadow-xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
           <div className="px-4 py-3 bg-[#231815] text-white flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Bell className="w-4 h-4 text-[#DF7B1B]" />

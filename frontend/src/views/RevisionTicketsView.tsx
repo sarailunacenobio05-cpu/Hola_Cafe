@@ -407,7 +407,7 @@ export const RevisionTicketsView: React.FC = () => {
         </span>
       </section>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
         <div className="bg-white border border-[#E5DCD3] rounded-2xl px-5 py-4 shadow-2xs">
           <span className="block text-[11px] font-semibold text-[#8C7D73]">
             Venta neta del día
@@ -481,7 +481,70 @@ export const RevisionTicketsView: React.FC = () => {
             </span>
           </div>
 
-          <div className="overflow-x-auto">
+          {/* Vista móvil en tarjetas */}
+          <div className="md:hidden divide-y divide-[#F5EFEB] border-t border-[#E5DCD3]">
+            {ticketsFiltrados.map((t) => {
+              const activo = t.id === seleccionadoId;
+              const revisado = revisados.has(t.id);
+              return (
+                <div
+                  key={t.id}
+                  onClick={() => setSeleccionadoId(t.id)}
+                  className={`p-4 flex items-center gap-3 cursor-pointer transition-colors ${
+                    activo ? 'bg-[#FFF4E5] border-l-[3px] border-[#DF7B1B]' : 'hover:bg-amber-50/30'
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      alternarRevisado(t.id);
+                    }}
+                    disabled={revisionDia.finalizado}
+                    aria-label={revisado ? 'Marcar como pendiente' : 'Marcar como revisado'}
+                    className={`w-5 h-5 rounded flex items-center justify-center border shrink-0 transition-colors disabled:cursor-not-allowed ${
+                      revisado
+                        ? 'bg-[#7B3F00] border-[#7B3F00] text-white'
+                        : 'bg-white border-[#BFAF9F]'
+                    }`}
+                  >
+                    {revisado && <Check className="w-3.5 h-3.5" strokeWidth={3} />}
+                  </button>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-xs text-[#1E110A] truncate">
+                        {t.folio} · <span className="text-[#7B3F00]">{t.mesa}</span>
+                      </span>
+                      <span
+                        className={`font-black text-xs shrink-0 ${
+                          t.estado === 'Cancelado' ? 'line-through text-[#A8988D]' : 'text-[#1E110A]'
+                        }`}
+                      >
+                        {formatMXN(t.montoCorte)}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 mt-1">
+                      <span className="text-[11px] text-[#786B63] truncate">
+                        {t.hora} · {t.pago}
+                      </span>
+                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${badgeEstado(t)}`}>
+                        {t.estado}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+            {ticketsFiltrados.length === 0 && (
+              <p className="py-10 px-4 text-center text-xs text-[#8C7D73]">
+                {tickets.length === 0
+                  ? 'Sin tickets registrados para esta fecha.'
+                  : 'Ningún ticket coincide con los filtros actuales.'}
+              </p>
+            )}
+          </div>
+
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-[#FAF8F5] text-[#8C7D73] font-bold border-y border-[#E5DCD3] uppercase tracking-wider text-[10px]">
                 <tr>

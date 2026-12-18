@@ -2,22 +2,31 @@ import React from 'react';
 import { useApp } from '../context/AppContext';
 import { ActiveView } from '../types';
 import { Logo } from './Logo';
-import { 
-  Radio, 
-  Store, 
-  Users, 
-  Settings, 
+import {
+  Radio,
+  Store,
+  Users,
+  Settings,
   LogOut,
   ReceiptText,
   BadgePercent,
-  BarChart3
+  BarChart3,
+  X,
 } from 'lucide-react';
 
 interface AdminSidebarProps {
   currentSubTitle?: string;
+  onNavigate?: () => void;
+  onClose?: () => void;
+  className?: string;
 }
 
-export const AdminSidebar: React.FC<AdminSidebarProps> = ({ currentSubTitle }) => {
+export const AdminSidebar: React.FC<AdminSidebarProps> = ({
+  currentSubTitle,
+  onNavigate,
+  onClose,
+  className = '',
+}) => {
   const { activeView, setActiveView, logout } = useApp();
 
   const navItems: { view: ActiveView; label: string; icon: React.ReactNode }[] = [
@@ -73,19 +82,33 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ currentSubTitle }) =
   };
 
   return (
-    <aside className="w-64 bg-[#2C1810] text-[#EFE6DC] flex flex-col justify-between shrink-0 min-h-screen border-r border-[#1E110A]">
+    <aside
+      className={`w-64 bg-[#2C1810] text-[#EFE6DC] flex flex-col justify-between shrink-0 min-h-full lg:min-h-screen border-r border-[#1E110A] ${className}`}
+    >
       <div>
         {/* Brand Header */}
-        <div className="p-6 border-b border-[#3D251A] flex items-center gap-3">
-          <Logo size="sm" variant="badge-only" />
-          <div className="flex flex-col">
-            <h1 className="font-extrabold text-white text-base tracking-tight leading-tight">
-              ¡Hola, Café!
-            </h1>
-            <span className="text-[10px] font-black tracking-widest text-[#DF7B1B] uppercase block mt-0.5">
-              {getSubTitleText()}
-            </span>
+        <div className="p-5 sm:p-6 border-b border-[#3D251A] flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <Logo size="sm" variant="badge-only" />
+            <div className="flex flex-col min-w-0">
+              <h1 className="font-extrabold text-white text-base tracking-tight leading-tight">
+                ¡Hola, Café!
+              </h1>
+              <span className="text-[10px] font-black tracking-widest text-[#DF7B1B] uppercase block mt-0.5 truncate">
+                {getSubTitleText()}
+              </span>
+            </div>
           </div>
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Cerrar menú"
+              className="p-1.5 rounded-lg text-[#A8988D] hover:text-white hover:bg-[#3D251A] transition-colors shrink-0"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          )}
         </div>
 
         {/* Navigation list */}
@@ -95,7 +118,10 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ currentSubTitle }) =
             return (
               <button
                 key={item.view}
-                onClick={() => setActiveView(item.view)}
+                onClick={() => {
+                  setActiveView(item.view);
+                  onNavigate?.();
+                }}
                 className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold transition-all ${
                   isActive
                     ? 'bg-[#7B3F00] text-white shadow-xs'
@@ -115,7 +141,10 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ currentSubTitle }) =
       {/* Footer / Logout */}
       <div className="p-4 border-t border-[#3D251A]">
         <button
-          onClick={logout}
+          onClick={() => {
+            onNavigate?.();
+            logout();
+          }}
           className="w-full flex items-center gap-3 px-3 py-2 text-xs font-semibold text-[#A8988D] hover:text-white rounded-xl transition-all"
         >
           <LogOut className="w-4 h-4 text-[#A8988D]" />

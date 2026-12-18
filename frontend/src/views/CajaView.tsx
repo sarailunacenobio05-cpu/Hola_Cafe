@@ -77,24 +77,24 @@ export const CajaView: React.FC = () => {
           </p>
         </div>
 
-        <div className="inline-flex items-center bg-white border border-[#E5DCD3] rounded-2xl overflow-hidden self-start md:self-auto shadow-2xs divide-x divide-[#E5DCD3]">
-          <div className="px-5 py-3 text-left min-w-[130px]">
-            <span className="block text-[11px] font-semibold text-[#8C7D73]">
+        <div className="grid grid-cols-3 sm:inline-flex items-stretch sm:items-center bg-white border border-[#E5DCD3] rounded-2xl overflow-hidden w-full sm:w-auto self-start md:self-auto shadow-2xs divide-x divide-[#E5DCD3]">
+          <div className="px-2.5 sm:px-5 py-2.5 sm:py-3 text-left sm:min-w-[130px] min-w-0">
+            <span className="block text-[10px] sm:text-[11px] font-semibold text-[#8C7D73] truncate">
               Ventas por cortar
             </span>
-            <span className="text-xl sm:text-2xl font-black text-[#1E110A] leading-tight">
+            <span className="text-sm sm:text-2xl font-black text-[#1E110A] leading-tight block truncate">
               ${formatDecimal(ventasPendientesCorte)}
             </span>
           </div>
-          <div className="px-5 py-3 text-left min-w-[110px]">
-            <span className="block text-[11px] font-semibold text-[#8C7D73]">Cuentas abiertas</span>
-            <span className="text-xl sm:text-2xl font-black text-[#DF7B1B] leading-tight">
+          <div className="px-2.5 sm:px-5 py-2.5 sm:py-3 text-left sm:min-w-[110px] min-w-0">
+            <span className="block text-[10px] sm:text-[11px] font-semibold text-[#8C7D73] truncate">Cuentas abiertas</span>
+            <span className="text-sm sm:text-2xl font-black text-[#DF7B1B] leading-tight">
               {cuentasAbiertas}
             </span>
           </div>
-          <div className="px-5 py-3 text-left min-w-[110px]">
-            <span className="block text-[11px] font-semibold text-[#8C7D73]">Tickets impresos</span>
-            <span className="text-xl sm:text-2xl font-black text-[#1E110A] leading-tight">
+          <div className="px-2.5 sm:px-5 py-2.5 sm:py-3 text-left sm:min-w-[110px] min-w-0">
+            <span className="block text-[10px] sm:text-[11px] font-semibold text-[#8C7D73] truncate">Tickets impresos</span>
+            <span className="text-sm sm:text-2xl font-black text-[#1E110A] leading-tight">
               {ticketsPendientesCorte}
             </span>
           </div>
@@ -102,7 +102,7 @@ export const CajaView: React.FC = () => {
       </div>
 
       <div className="bg-white rounded-2xl border border-[#E5DCD3] shadow-sm overflow-hidden">
-        <div className="p-6 border-b border-[#F5EFEB] flex flex-wrap items-center justify-between gap-3">
+        <div className="p-4 sm:p-6 border-b border-[#F5EFEB] flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-base font-black text-[#1E110A]">Historial de cortes</h2>
             <p className="text-xs text-[#8C7D73] mt-0.5">
@@ -110,7 +110,7 @@ export const CajaView: React.FC = () => {
             </p>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
             <span className="text-xs font-bold text-[#8C7D73] bg-[#FAF8F5] border border-[#E5DCD3] px-3 py-1.5 rounded-lg">
               {cortes.length} REGISTROS
             </span>
@@ -122,7 +122,7 @@ export const CajaView: React.FC = () => {
                   ? 'Realizar corte de caja con los ingresos acumulados'
                   : 'No hay ingresos pendientes por cortar'
               }
-              className={`px-4 py-2 rounded-xl text-xs font-black transition-all shadow-sm flex items-center gap-1.5 ${
+              className={`flex-1 sm:flex-none justify-center px-4 py-2 rounded-xl text-xs font-black transition-all shadow-sm flex items-center gap-1.5 ${
                 hayIngresosPendientes
                   ? 'bg-[#DF7B1B] hover:bg-[#C96910] text-white'
                   : 'bg-[#E5DCD3] text-[#8C7D73] cursor-not-allowed'
@@ -134,7 +134,44 @@ export const CajaView: React.FC = () => {
           </div>
         </div>
 
-        <div className="overflow-x-auto">
+        {/* Vista móvil en tarjetas */}
+        <div className="md:hidden divide-y divide-[#F5EFEB]">
+          {elementosPaginados.length === 0 ? (
+            <p className="py-10 px-4 text-center text-[#8C7D73] text-xs font-semibold">
+              Aún no hay cortes realizados. Cuando un mesero genere tickets podrás realizar el corte
+              de caja aquí.
+            </p>
+          ) : (
+            elementosPaginados.map((corte) => (
+              <div key={corte.id} className="p-4 space-y-2.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-black text-[#1E110A] text-sm">{corte.id}</p>
+                    <p className="text-[11px] text-[#786B63] mt-0.5">{corte.fecha}</p>
+                  </div>
+                  <span className="text-base font-black text-[#1E110A] shrink-0">
+                    ${formatDecimal(corte.total)}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2 pt-1">
+                  <span className="text-[11px] text-[#786B63] truncate">
+                    Encargado: <strong className="text-[#1E110A]">{corte.mesero}</strong>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleImprimirCorte(corte)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-[#D5C7BA] hover:bg-stone-50 rounded-xl text-xs font-bold text-[#1E110A] shadow-2xs shrink-0"
+                  >
+                    <Printer className="w-3.5 h-3.5 text-[#8C7D73]" />
+                    <span>Imprimir</span>
+                  </button>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-[#FAF8F5] text-[#8C7D73] font-bold border-b border-[#E5DCD3] uppercase tracking-wider text-[10px]">
               <tr>

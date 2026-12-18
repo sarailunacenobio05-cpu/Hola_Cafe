@@ -67,7 +67,7 @@ export const UsuarioPerfilNavbar: React.FC<UsuarioPerfilNavbarProps> = ({ varian
   }, [abierto]);
 
   const panelPerfil = abierto && (
-    <div className="absolute right-0 mt-2.5 w-80 bg-white rounded-2xl border border-[#E5DCD3] shadow-2xl z-50 overflow-hidden text-left text-[#1E110A]">
+    <div className="absolute right-0 mt-2.5 w-[min(90vw,20rem)] bg-white rounded-2xl border border-[#E5DCD3] shadow-2xl z-50 overflow-hidden text-left text-[#1E110A]">
       {/* Encabezado oscuro estilo ¡Hola, Café! */}
       <div className="relative px-5 py-4 bg-gradient-to-br from-[#231815] to-[#3B251B] text-white">
         <button

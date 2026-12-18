@@ -54,9 +54,9 @@ export const PaginationBar: React.FC<PaginationBarProps> = ({
     <div className="p-4 bg-[#FAF8F5] border-t border-[#E5DCD3] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#8C7D73]">
       <div>{summaryLeft}</div>
 
-      <div className="flex items-center gap-3">
-        {typeof pageSize === 'number' && <span>Filas por página: {pageSize}</span>}
-        <div className="flex items-center gap-1">
+      <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+        {typeof pageSize === 'number' && <span className="hidden sm:inline">Filas por página: {pageSize}</span>}
+        <div className="flex flex-wrap items-center justify-center gap-1">
           <button
             type="button"
             onClick={() => onPageChange(Math.max(1, currentPage - 1))}
