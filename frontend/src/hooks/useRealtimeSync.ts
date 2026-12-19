@@ -15,7 +15,6 @@ export function useRealtimeSync({
   onStorageSync,
 }: UseRealtimeSyncOptions) {
   const syncVersionRef = useRef<number>(0);
-  const isApplyingRemoteSyncRef = useRef<boolean>(false);
   const isFlushingRef = useRef<boolean>(false);
   const localMutationSeqRef = useRef<number>(0);
   const hasHydratedFromServerRef = useRef<boolean>(false);
@@ -30,16 +29,13 @@ export function useRealtimeSync({
   onStorageSyncRef.current = onStorageSync;
 
   const encolarCambioSync = useCallback((clave: string, valor: unknown) => {
-    if (
-      !authService.getToken() ||
-      !hasHydratedFromServerRef.current ||
-      isApplyingRemoteSyncRef.current
-    ) {
+    if (!authService.getToken() || !hasHydratedFromServerRef.current) {
       return;
     }
     try {
       const serialized = typeof valor === 'string' ? valor : JSON.stringify(valor);
-      // Evita reenviar al servidor el mismo estado que acabamos de recibir o enviar (eco)
+      // Evita reenviar al servidor exactamente el mismo estado recibido (eco);
+      // pero si una fusión monotónica cambió el resultado respecto al remoto, sí se reenvía para converger.
       if (lastSyncedValuesRef.current[clave] === serialized) {
         return;
       }
@@ -120,14 +116,7 @@ export function useRealtimeSync({
           Object.entries(data.cambios).forEach(([k, v]) => {
             lastSyncedValuesRef.current[k] = v;
           });
-          isApplyingRemoteSyncRef.current = true;
-          try {
-            onRemoteSyncRef.current(data.cambios);
-          } finally {
-            setTimeout(() => {
-              isApplyingRemoteSyncRef.current = false;
-            }, 0);
-          }
+          onRemoteSyncRef.current(data.cambios);
         }
         if (typeof data?.maxVersion === 'number' && data.maxVersion > syncVersionRef.current) {
           syncVersionRef.current = data.maxVersion;

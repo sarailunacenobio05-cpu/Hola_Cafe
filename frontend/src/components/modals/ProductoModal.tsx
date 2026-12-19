@@ -25,7 +25,7 @@ const PRODUCT_CATEGORIES = [
   'Licuados',
   'Refresh',
   'Coctelería',
-  'Otros',
+  'Refrescos',
 ];
 
 export const ProductoModal: React.FC = () => {

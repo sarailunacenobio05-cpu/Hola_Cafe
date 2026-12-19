@@ -19,6 +19,7 @@ import {
 } from '../models';
 import { storageService } from '../services';
 import { calculateDiscountedPrice } from '../utils/formatters';
+import { mergeCocinaTicketsMonotonic, mergeTablesMonotonic } from '../utils/syncMerge';
 import {
   useAdminCatalogs,
   useAuthSession,
@@ -274,17 +275,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             }
             return t;
           });
-          orders.setTables((prev) =>
-            JSON.stringify(prev) === JSON.stringify(normalizadas) ? prev : normalizadas,
-          );
+          orders.setTables((prev) => {
+            const merged = mergeTablesMonotonic(prev, normalizadas);
+            return JSON.stringify(prev) === JSON.stringify(merged) ? prev : merged;
+          });
         }
       }
       if (cambios.cocinaTickets) {
         const parsed = JSON.parse(cambios.cocinaTickets);
         if (Array.isArray(parsed)) {
-          orders.setCocinaTickets((prev) =>
-            JSON.stringify(prev) === cambios.cocinaTickets ? prev : parsed,
-          );
+          orders.setCocinaTickets((prev) => {
+            const merged = mergeCocinaTicketsMonotonic(prev, parsed);
+            return JSON.stringify(prev) === JSON.stringify(merged) ? prev : merged;
+          });
         }
       }
       if (cambios.barAlerts) {
@@ -341,13 +344,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (e.key === STORAGE_KEYS.COCINA_TICKETS && e.newValue) {
         try {
           const parsed = JSON.parse(e.newValue);
-          if (Array.isArray(parsed)) orders.setCocinaTickets(parsed);
+          if (Array.isArray(parsed)) {
+            orders.setCocinaTickets((prev) => {
+              const merged = mergeCocinaTicketsMonotonic(prev, parsed);
+              return JSON.stringify(prev) === JSON.stringify(merged) ? prev : merged;
+            });
+          }
         } catch { }
       }
       if (e.key === STORAGE_KEYS.TABLES_STATE && e.newValue) {
         try {
           const parsed = JSON.parse(e.newValue);
-          if (Array.isArray(parsed)) orders.setTables(parsed);
+          if (Array.isArray(parsed)) {
+            orders.setTables((prev) => {
+              const merged = mergeTablesMonotonic(prev, parsed);
+              return JSON.stringify(prev) === JSON.stringify(merged) ? prev : merged;
+            });
+          }
         } catch { }
       }
       if (e.key === STORAGE_KEYS.PRODUCT_DISCOUNTS) {

@@ -358,8 +358,8 @@ export function useOrdersAndKitchen({
             ? {
                 ...t.currentOrder,
                 items: t.currentOrder.items.map((oi) => {
-                  const coincide = ticket.items.some((ki) =>
-                    matchOrderItemToKitchenItem(oi, ki, false),
+                  const coincide = ticket.items.some(
+                    (ki) => !ki.delivered && matchOrderItemToKitchenItem(oi, ki, false),
                   );
                   return coincide && !oi.entregado ? { ...oi, listoEnCocina: true } : oi;
                 }),

@@ -45,6 +45,7 @@ const getCategoryIcon = (catKey: string) => {
     catKey.includes('licuado') ||
     catKey.includes('fresco') ||
     catKey.includes('refresh') ||
+    catKey.includes('refresco') ||
     catKey.includes('otro')
   ) {
     return <CupSoda className="w-3.5 h-3.5" />;

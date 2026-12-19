@@ -198,16 +198,16 @@ export const INITIAL_MENU_ITEMS: MenuItem[] = [
   { id: 'prod-65', name: 'Fresa', category: 'Holi Soda', description: 'Soda de fresa con perlas explosivas (extra de perlas +$10)', price: 60.0, status: 'DISPONIBLE', options: ['Con perlas explosivas', 'Con perlas + Extra perlas (+$10)'], allowKitchenNotes: false },
   { id: 'prod-112', name: 'Frutos Rojos', category: 'Holi Soda', description: 'Soda de frutos rojos con perlas explosivas (extra de perlas +$10)', price: 60.0, status: 'DISPONIBLE', options: ['Con perlas explosivas', 'Con perlas + Extra perlas (+$10)'], allowKitchenNotes: false },
 
-  // Smoothies
-  { id: 'prod-68', name: 'Tropical', category: 'Smoothies', description: 'Smoothie tropical refrescante (Agua o Leche)', price: 75.0, status: 'DISPONIBLE', options: ['Agua', 'Leche'], allowKitchenNotes: true },
-  { id: 'prod-69', name: 'Fresa', category: 'Smoothies', description: 'Smoothie natural de fresa (Agua o Leche)', price: 75.0, status: 'DISPONIBLE', options: ['Agua', 'Leche'], allowKitchenNotes: true },
-  { id: 'prod-70', name: 'Frutos Rojos', category: 'Smoothies', description: 'Smoothie de moras y frutos rojos (Agua o Leche)', price: 75.0, status: 'DISPONIBLE', options: ['Agua', 'Leche'], allowKitchenNotes: true },
-  { id: 'prod-71', name: 'Frambuesa', category: 'Smoothies', description: 'Smoothie frutal de frambuesa (Agua o Leche)', price: 75.0, status: 'DISPONIBLE', options: ['Agua', 'Leche'], allowKitchenNotes: true },
+  // Smoothies (Base agua $55 / Base leche $65)
+  { id: 'prod-68', name: 'Tropical (Piña-Mango)', category: 'Smoothies', description: 'Smoothie tropical de piña y mango (base agua $55 / base leche $65)', price: 55.0, status: 'DISPONIBLE', options: ['Base agua', 'Base leche (+$10)'], allowKitchenNotes: true },
+  { id: 'prod-70', name: 'Frutos Rojos', category: 'Smoothies', description: 'Smoothie de frutos rojos (base agua $55 / base leche $65)', price: 55.0, status: 'DISPONIBLE', options: ['Base agua', 'Base leche (+$10)'], allowKitchenNotes: true },
+  { id: 'prod-71', name: 'Maracuyá', category: 'Smoothies', description: 'Smoothie de maracuyá (base agua $55 / base leche $65)', price: 55.0, status: 'DISPONIBLE', options: ['Base agua', 'Base leche (+$10)'], allowKitchenNotes: true },
+  { id: 'prod-69', name: 'Fresa', category: 'Smoothies', description: 'Smoothie natural de fresa (base agua $55 / base leche $65)', price: 55.0, status: 'DISPONIBLE', options: ['Base agua', 'Base leche (+$10)'], allowKitchenNotes: true },
 
-  // Skimos
-  { id: 'prod-72', name: 'Vainilla', category: 'Skimos', description: 'Skimo espumoso sabor vainilla', price: 70.0, status: 'DISPONIBLE', allowKitchenNotes: true },
-  { id: 'prod-73', name: 'Fresa', category: 'Skimos', description: 'Skimo espumoso sabor fresa', price: 70.0, status: 'DISPONIBLE', allowKitchenNotes: true },
-  { id: 'prod-74', name: 'Chocolate', category: 'Skimos', description: 'Skimo espumoso sabor chocolate', price: 70.0, status: 'DISPONIBLE', allowKitchenNotes: true },
+  // Skimos ($45)
+  { id: 'prod-74', name: 'Choco-Mio', category: 'Skimos', description: 'Skimo espumoso sabor chocolate (Choco-Mio)', price: 45.0, status: 'DISPONIBLE', allowKitchenNotes: true },
+  { id: 'prod-72', name: 'Vainilla', category: 'Skimos', description: 'Skimo espumoso sabor vainilla', price: 45.0, status: 'DISPONIBLE', allowKitchenNotes: true },
+  { id: 'prod-73', name: 'Fresa', category: 'Skimos', description: 'Skimo espumoso sabor fresa', price: 45.0, status: 'DISPONIBLE', allowKitchenNotes: true },
 
   // Licuados
   { id: 'prod-75', name: 'Plátano', category: 'Licuados', description: 'Licuado fresco de plátano con leche', price: 65.0, status: 'DISPONIBLE', allowKitchenNotes: true },
@@ -220,25 +220,27 @@ export const INITIAL_MENU_ITEMS: MenuItem[] = [
   { id: 'prod-80', name: 'Limonada Mineral Frutos Rojos', category: 'Refresh', description: 'Limonada mineral con frutos rojos', price: 55.0, status: 'DISPONIBLE', allowKitchenNotes: false },
 
   // Coctelería
-  { id: 'prod-85', name: 'Copa de Vino', category: 'Coctelería', description: 'Copa de vino tinto o blanco de la casa', price: 95.0, status: 'DISPONIBLE', allowKitchenNotes: false },
-  { id: 'prod-86', name: 'Clericot', category: 'Coctelería', description: 'Vino tinto con fruta picada y toque cítrico', price: 110.0, status: 'DISPONIBLE', allowKitchenNotes: false },
-  { id: 'prod-87', name: 'Mojito', category: 'Coctelería', description: 'Cóctel clásico de hierbabuena, limón y agua mineral', price: 105.0, status: 'DISPONIBLE', allowKitchenNotes: true },
-  { id: 'prod-88', name: 'Carajillo', category: 'Coctelería', description: 'Espresso shakeado con licor de hierbas', price: 120.0, status: 'DISPONIBLE', allowKitchenNotes: false },
-  { id: 'prod-89', name: 'Mezcalina', category: 'Coctelería', description: 'Cóctel artesanal de mezcal con frutas frescas', price: 115.0, status: 'DISPONIBLE', allowKitchenNotes: true },
-  { id: 'prod-90', name: 'Suero / Cubana / Clamato', category: 'Coctelería', description: 'Bebida preparada (Suero, Cubana o Clamato)', price: 75.0, status: 'DISPONIBLE', options: ['Suero', 'Cubana', 'Clamato'], allowKitchenNotes: true },
-  { id: 'prod-91', name: 'Cerveza', category: 'Coctelería', description: 'Cerveza bien fría (Corona o Victoria)', price: 55.0, status: 'DISPONIBLE', options: ['Corona', 'Victoria'], allowKitchenNotes: false },
-  { id: 'prod-92', name: 'Cerveza 0', category: 'Coctelería', description: 'Cerveza sin alcohol bien fría', price: 55.0, status: 'DISPONIBLE', allowKitchenNotes: false },
-  { id: 'prod-93', name: 'Cerveza Artesanal', category: 'Coctelería', description: 'Cerveza artesanal de selección local', price: 85.0, status: 'DISPONIBLE', allowKitchenNotes: false },
-  { id: 'prod-94', name: 'Kombucha', category: 'Coctelería', description: 'Bebida fermentada natural probiótica', price: 75.0, status: 'DISPONIBLE', allowKitchenNotes: false },
+  { id: 'prod-88', name: 'Carajillo', category: 'Coctelería', description: 'Espresso shakeado con licor de hierbas', price: 60.0, status: 'DISPONIBLE', allowKitchenNotes: false },
+  { id: 'prod-85', name: 'Copa de Vino', category: 'Coctelería', description: 'Copa de vino de la casa', price: 50.0, status: 'DISPONIBLE', allowKitchenNotes: false },
+  { id: 'prod-86', name: 'Clericot', category: 'Coctelería', description: 'Vino tinto con fruta picada (Copa $55 / Jarra $300)', price: 55.0, status: 'DISPONIBLE', options: ['Copa', 'Jarra (+$245)'], allowKitchenNotes: false },
+  { id: 'prod-87', name: 'Mojito', category: 'Coctelería', description: 'Cóctel clásico de hierbabuena, limón y agua mineral', price: 60.0, status: 'DISPONIBLE', allowKitchenNotes: true },
+  { id: 'prod-89', name: 'Mezcalina', category: 'Coctelería', description: 'Cóctel artesanal de mezcal con frutas frescas', price: 55.0, status: 'DISPONIBLE', allowKitchenNotes: true },
+  { id: 'prod-90', name: 'Base Suero', category: 'Coctelería', description: 'Preparado base suero para bebida', price: 20.0, status: 'DISPONIBLE', allowKitchenNotes: false },
+  { id: 'prod-113', name: 'Base Cubana', category: 'Coctelería', description: 'Preparado base cubana para bebida', price: 25.0, status: 'DISPONIBLE', allowKitchenNotes: false },
+  { id: 'prod-114', name: 'Base Clamato', category: 'Coctelería', description: 'Preparado base clamato para bebida', price: 25.0, status: 'DISPONIBLE', allowKitchenNotes: false },
 
-  // Otros
-  { id: 'prod-95', name: 'Coca-Cola Lata', category: 'Otros', description: 'Refresco Coca-Cola en lata de 355 ml', price: 35.0, status: 'DISPONIBLE', allowKitchenNotes: false },
-  { id: 'prod-96', name: 'Coca-Cola Zero Lata', category: 'Otros', description: 'Refresco Coca-Cola Zero sin azúcar en lata de 355 ml', price: 35.0, status: 'DISPONIBLE', allowKitchenNotes: false },
-  { id: 'prod-97', name: 'Mirinda Lata', category: 'Otros', description: 'Refresco Mirinda sabor naranja en lata de 355 ml', price: 35.0, status: 'DISPONIBLE', allowKitchenNotes: false },
-  { id: 'prod-98', name: 'Agua Ciel', category: 'Otros', description: 'Botella de agua purificada natural', price: 25.0, status: 'DISPONIBLE', allowKitchenNotes: false },
-  { id: 'prod-99', name: 'Agua Mineral Lata', category: 'Otros', description: 'Agua mineral gasificada en lata', price: 35.0, status: 'DISPONIBLE', allowKitchenNotes: false },
-  { id: 'prod-100', name: 'Ginger Lata', category: 'Otros', description: 'Refresco Ginger Ale en lata', price: 40.0, status: 'DISPONIBLE', allowKitchenNotes: false },
-  { id: 'prod-101', name: 'Twist', category: 'Otros', description: 'Refresco Twist en lata (Naranja o Limón)', price: 35.0, status: 'DISPONIBLE', options: ['Naranja', 'Limón'], allowKitchenNotes: false },
+  // Refrescos
+  { id: 'prod-95', name: 'Coca-Cola', category: 'Refrescos', description: 'Refresco Coca-Cola', price: 25.0, status: 'DISPONIBLE', allowKitchenNotes: false },
+  { id: 'prod-96', name: 'Coca-Cola Zero', category: 'Refrescos', description: 'Refresco Coca-Cola Zero sin azúcar', price: 25.0, status: 'DISPONIBLE', allowKitchenNotes: false },
+  { id: 'prod-97', name: 'Squirt', category: 'Refrescos', description: 'Refresco Squirt sabor toronja', price: 25.0, status: 'DISPONIBLE', allowKitchenNotes: false },
+  { id: 'prod-98', name: 'Agua Bonafont', category: 'Refrescos', description: 'Botella de agua purificada Bonafont', price: 15.0, status: 'DISPONIBLE', allowKitchenNotes: false },
+  { id: 'prod-99', name: 'Agua Mineral', category: 'Refrescos', description: 'Agua mineral gasificada', price: 30.0, status: 'DISPONIBLE', allowKitchenNotes: false },
+  { id: 'prod-100', name: 'Jugo Jumex', category: 'Refrescos', description: 'Jugo Jumex', price: 25.0, status: 'DISPONIBLE', allowKitchenNotes: false },
+  { id: 'prod-115', name: 'Jugo Boing', category: 'Refrescos', description: 'Jugo Boing', price: 25.0, status: 'DISPONIBLE', allowKitchenNotes: false },
+  { id: 'prod-101', name: 'Twist de Limón', category: 'Refrescos', description: 'Refresco Twist sabor limón', price: 25.0, status: 'DISPONIBLE', allowKitchenNotes: false },
+  { id: 'prod-91', name: 'Cerveza Modelo Negra', category: 'Refrescos', description: 'Cerveza Modelo Negra bien fría', price: 35.0, status: 'DISPONIBLE', allowKitchenNotes: false },
+  { id: 'prod-93', name: 'Cerveza Modelo Especial', category: 'Refrescos', description: 'Cerveza Modelo Especial bien fría', price: 35.0, status: 'DISPONIBLE', allowKitchenNotes: false },
+  { id: 'prod-92', name: 'Corona Cero', category: 'Refrescos', description: 'Cerveza Corona Cero sin alcohol bien fría', price: 30.0, status: 'DISPONIBLE', allowKitchenNotes: false },
 ];
 
 export const INITIAL_IOT_DEVICES: IoTDevice[] = [
