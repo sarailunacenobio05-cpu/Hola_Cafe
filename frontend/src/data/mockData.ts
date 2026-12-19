@@ -84,69 +84,87 @@ export const INITIAL_USERS: User[] = [
   }
 ];
 
-const MINI_HOTCAKES_OPTIONS = [
+const BASE_POSTRE_OPTIONS = [
   'Base: Nutella',
   'Base: Maple',
   'Base: Cajeta',
   'Base: Lechera',
-  'Base: Mermelada casera',
-  'Base: Chocolate blanco',
   'Fruta: Fresa',
-  'Fruta: Uva',
   'Fruta: Plátano',
-  'Fruta: Manzana',
+  'Fruta: Durazno',
+  'Fruta: Uva',
   'Topping: Nuez',
   'Topping: Almendra',
   'Topping: Lotus',
-  'Topping: Chispas de chocolate',
-  'Topping: Chips Ahoy',
-  'Topping: Chocorrol',
+  'Topping: Chispas semiamargas',
+  'Topping: Kranky',
+];
+
+const MINI_HOTCAKES_OPTIONS = [
+  ...BASE_POSTRE_OPTIONS,
   'Extra: Nuez',
   'Extra: Almendra',
   'Extra: Lotus',
-  'Extra: Chispas de chocolate',
-  'Extra: Chips Ahoy',
-  'Extra: Chocorrol',
+  'Extra: Chispas semiamargas',
+  'Extra: Kranky',
 ];
 
 const CREPA_WAFFLE_DULCE_OPTIONS = [
-  'Sabor: Chocolate blanco con fresa',
-  'Sabor: Cajeta nuez',
-  'Sabor: Nutella frutos rojos',
-  'Sabor: Lotus',
-  'Sabor: Kinder Bueno',
-  'Sabor: Manzana canela',
-  'Sabor: Ferrero',
-  'Sabor: Choco banana',
-  'Sabor: Mermelada casera y frutos rojos',
-  'Sabor: Oreo y chocolate blanco',
-  ...MINI_HOTCAKES_OPTIONS,
+  'Sabor: Lechera - Durazno',
+  'Sabor: Cajeta - Nuez',
+  'Sabor: Nutella - Fresa',
+  'Sabor: Choco - Banana',
+  'Sabor: Mermelada casera - Frutos rojos (+$10)',
+  'Sabor: Lotus (+$10)',
+  'Sabor: Kinder Bueno (+$10)',
+  'Sabor: Ferrero (+$10)',
+  ...BASE_POSTRE_OPTIONS,
+  'Extra: Helado (+$10)',
+  'Extra: Topping Nuez (+$10)',
+  'Extra: Topping Almendra (+$10)',
+  'Extra: Topping Lotus (+$10)',
+  'Extra: Topping Chispas semiamargas (+$10)',
+  'Extra: Topping Kranky (+$10)',
 ];
 
 export const INITIAL_MENU_ITEMS: MenuItem[] = [
-  // Snacks y Botanas
-  { id: 'prod-29', name: 'Nachos', category: 'Snacks y Botanas', description: 'Totopos crujientes (Clásicos queso o Tocino)', price: 85.0, status: 'DISPONIBLE', options: ['Clásicos queso', 'Tocino'], allowKitchenNotes: true },
-  { id: 'prod-30', name: 'Papas', category: 'Snacks y Botanas', description: 'Orden de papas (Francesa, Gajo, Cajún o Queso-tocino)', price: 80.0, status: 'DISPONIBLE', options: ['Francesa', 'Gajo', 'Cajún', 'Queso-tocino'], allowKitchenNotes: true },
-  { id: 'prod-31', name: 'Alitas', category: 'Snacks y Botanas', description: 'Alitas doradas bañadas en salsa (BBQ o Búfalo)', price: 135.0, status: 'DISPONIBLE', options: ['BBQ', 'Búfalo'], allowKitchenNotes: true },
-  { id: 'prod-32', name: 'Salchipapas', category: 'Snacks y Botanas', description: 'Papas a la francesa acompañadas de salchicha dorada y aderezos', price: 85.0, status: 'DISPONIBLE', allowKitchenNotes: true },
+  // Aperitivos
+  { id: 'prod-29', name: 'Nachos Clásicos', category: 'Aperitivos', description: 'Totopos crujientes bañados en queso', price: 55.0, status: 'DISPONIBLE', allowKitchenNotes: true },
+  { id: 'prod-116', name: 'Nachos Queso-Tocino', category: 'Aperitivos', description: 'Totopos crujientes con queso y tocino dorado', price: 70.0, status: 'DISPONIBLE', allowKitchenNotes: true },
+  { id: 'prod-30', name: 'Papas a la Francesa', category: 'Aperitivos', description: 'Orden de papas a la francesa crujientes', price: 60.0, status: 'DISPONIBLE', allowKitchenNotes: true },
+  { id: 'prod-117', name: 'Papas Gajo', category: 'Aperitivos', description: 'Orden de papas gajo sazonadas', price: 65.0, status: 'DISPONIBLE', allowKitchenNotes: true },
+  { id: 'prod-31', name: 'Alitas (6 pz)', category: 'Aperitivos', description: '6 piezas de alitas (BBQ, Búfalo, Tamarindo Chipotle, Mango Habanero o Jamaica Morita)', price: 90.0, status: 'DISPONIBLE', options: ['BBQ', 'Búfalo', 'Tamarindo Chipotle', 'Mango Habanero', 'Jamaica Morita'], allowKitchenNotes: true },
 
   // Alimentos Salados
-  { id: 'prod-1', name: 'Grill Cheese', category: 'Alimentos Salados', description: 'Pan dorado a la plancha con mezcla de quesos fundidos', price: 110.0, status: 'DISPONIBLE', allowKitchenNotes: true },
-  { id: 'prod-2', name: 'Club Sándwich', category: 'Alimentos Salados', description: 'Pollo a la plancha, tocino, lechuga, jitomate y aderezo especial', price: 150.0, status: 'DISPONIBLE', allowKitchenNotes: true },
-  { id: 'prod-33', name: 'Sándwich de Pollo', category: 'Alimentos Salados', description: 'Pechuga de pollo a la plancha con vegetales frescos y aderezo', price: 135.0, status: 'DISPONIBLE', allowKitchenNotes: true },
-  { id: 'prod-34', name: 'Ciabatta', category: 'Alimentos Salados', description: 'Pan ciabatta artesanal caliente (Jamón serrano, Pepperoni, Mozzarella o Chistorra)', price: 140.0, status: 'DISPONIBLE', options: ['Jamón serrano', 'Pepperoni', 'Mozzarella', 'Chistorra'], allowKitchenNotes: true },
-  { id: 'prod-35', name: 'Toast', category: 'Alimentos Salados', description: 'Pan tostado artesanal (Jamón serrano o Tocino)', price: 115.0, status: 'DISPONIBLE', options: ['Jamón serrano', 'Tocino'], allowKitchenNotes: true },
-  { id: 'prod-4', name: 'Hamburguesas', category: 'Alimentos Salados', description: 'Hamburguesa artesanal a la parrilla (Clásica, Doble, Hawaiana o Argentina)', price: 165.0, status: 'DISPONIBLE', options: ['Clásica', 'Doble', 'Hawaiana', 'Argentina'], allowKitchenNotes: true },
-  { id: 'prod-6', name: 'Hot Dog', category: 'Alimentos Salados', description: 'Hot dog gourmet en pan brioche (Clásico o Queso-tocino)', price: 95.0, status: 'DISPONIBLE', options: ['Clásico', 'Queso-tocino'], allowKitchenNotes: true },
-  { id: 'prod-36', name: 'Crepa Salada', category: 'Alimentos Salados', description: 'Crepa salada preparada al momento (Pepperoni o Jamón de pavo)', price: 115.0, status: 'DISPONIBLE', options: ['Pepperoni', 'Jamón de pavo'], allowKitchenNotes: true },
-  { id: 'prod-37', name: 'Waffle Salado', category: 'Alimentos Salados', description: 'Waffle salado dorado (Pollo a la plancha o Hawaiano)', price: 120.0, status: 'DISPONIBLE', options: ['Pollo a la plancha', 'Hawaiano'], allowKitchenNotes: true },
+  { id: 'prod-1', name: 'Grill Cheese', category: 'Alimentos Salados', description: 'Pan dorado a la plancha con mezcla de quesos fundidos', price: 90.0, status: 'DISPONIBLE', allowKitchenNotes: true },
+  { id: 'prod-2', name: 'Club Sándwich de Pollo', category: 'Alimentos Salados', description: 'Sándwich club con pollo a la plancha y vegetales frescos', price: 95.0, status: 'DISPONIBLE', allowKitchenNotes: true },
+  { id: 'prod-34', name: 'Ciabatta Pepperoni', category: 'Alimentos Salados', description: 'Pan ciabatta artesanal caliente con pepperoni y queso', price: 95.0, status: 'DISPONIBLE', allowKitchenNotes: true },
+  { id: 'prod-118', name: 'Ciabatta Jamón Serrano', category: 'Alimentos Salados', description: 'Pan ciabatta artesanal caliente con jamón serrano', price: 100.0, status: 'DISPONIBLE', allowKitchenNotes: true },
+  { id: 'prod-119', name: 'Ciabatta Chistorra', category: 'Alimentos Salados', description: 'Pan ciabatta artesanal caliente con chistorra', price: 100.0, status: 'DISPONIBLE', allowKitchenNotes: true },
+  { id: 'prod-4', name: 'Hamburguesa Clásica', category: 'Alimentos Salados', description: 'Hamburguesa artesanal clásica a la parrilla', price: 85.0, status: 'DISPONIBLE', allowKitchenNotes: true },
+  { id: 'prod-120', name: 'Hamburguesa Hawaiana', category: 'Alimentos Salados', description: 'Hamburguesa artesanal con piña asada y jamón', price: 90.0, status: 'DISPONIBLE', allowKitchenNotes: true },
+  { id: 'prod-121', name: 'Hamburguesa Arrachera', category: 'Alimentos Salados', description: 'Hamburguesa artesanal de carne arrachera', price: 95.0, status: 'DISPONIBLE', allowKitchenNotes: true },
+  { id: 'prod-122', name: 'Hamburguesa Sirloin', category: 'Alimentos Salados', description: 'Hamburguesa artesanal de carne sirloin', price: 95.0, status: 'DISPONIBLE', allowKitchenNotes: true },
+  { id: 'prod-123', name: 'Hamburguesa Argentina', category: 'Alimentos Salados', description: 'Hamburguesa artesanal estilo argentina', price: 110.0, status: 'DISPONIBLE', allowKitchenNotes: true },
+  { id: 'prod-6', name: 'Hot Dog Clásico', category: 'Alimentos Salados', description: 'Hot dog clásico en pan suave', price: 45.0, status: 'DISPONIBLE', allowKitchenNotes: true },
+  { id: 'prod-124', name: 'Hot Dog Queso-Tocino', category: 'Alimentos Salados', description: 'Hot dog con queso fundido y tocino dorado', price: 60.0, status: 'DISPONIBLE', allowKitchenNotes: true },
+  { id: 'prod-125', name: 'Baguette de la Casa (Arrachera)', category: 'Alimentos Salados', description: 'Baguette especial de la casa con arrachera', price: 120.0, status: 'DISPONIBLE', allowKitchenNotes: true },
+  { id: 'prod-36', name: 'Crepa Salada', category: 'Alimentos Salados', description: 'Crepa salada preparada al momento (Pepperoni o Jamón de pavo)', price: 65.0, status: 'DISPONIBLE', options: ['Pepperoni', 'Jamón de pavo'], allowKitchenNotes: true },
+  { id: 'prod-126', name: 'Wrap de Pollo', category: 'Alimentos Salados', description: 'Wrap de tortilla con pollo a la plancha y vegetales frescos', price: 85.0, status: 'DISPONIBLE', allowKitchenNotes: true },
+  { id: 'prod-127', name: 'Ensalada Clásica Panela', category: 'Alimentos Salados', description: 'Ensalada fresca clásica con queso panela', price: 75.0, status: 'DISPONIBLE', allowKitchenNotes: true },
+  { id: 'prod-128', name: 'Ensalada Pera-Nuez', category: 'Alimentos Salados', description: 'Ensalada fresca con pera y nuez', price: 70.0, status: 'DISPONIBLE', allowKitchenNotes: true },
+  { id: 'prod-129', name: 'Ensalada de Pollo', category: 'Alimentos Salados', description: 'Ensalada fresca con pechuga de pollo a la plancha', price: 80.0, status: 'DISPONIBLE', allowKitchenNotes: true },
+  { id: 'prod-130', name: 'Focaccia Pechuga de Pavo', category: 'Alimentos Salados', description: 'Focaccia artesanal con pechuga de pavo', price: 90.0, status: 'DISPONIBLE', allowKitchenNotes: true },
+  { id: 'prod-131', name: 'Focaccia Pepperoni', category: 'Alimentos Salados', description: 'Focaccia artesanal con pepperoni y queso', price: 90.0, status: 'DISPONIBLE', allowKitchenNotes: true },
 
-  // Crepas y Waffles Dulces
-  { id: 'prod-9', name: 'Crepa Dulce', category: 'Crepas y Waffles Dulces', description: 'Elige un sabor de la casa o ármala al gusto (topping extra +$5)', price: 115.0, status: 'DISPONIBLE', options: CREPA_WAFFLE_DULCE_OPTIONS, allowKitchenNotes: true },
-  { id: 'prod-10', name: 'Waffle Dulce', category: 'Crepas y Waffles Dulces', description: 'Elige un sabor de la casa o ármalo al gusto (topping extra +$5)', price: 110.0, status: 'DISPONIBLE', options: CREPA_WAFFLE_DULCE_OPTIONS, allowKitchenNotes: true },
+  // Postres, Crepas y Waffles
+  { id: 'prod-9', name: 'Crepa Dulce', category: 'Postres, Crepas y Waffles', description: 'Elige un sabor de la casa ($60 / $70) o ármala al gusto (helado o topping extra +$10)', price: 60.0, status: 'DISPONIBLE', options: CREPA_WAFFLE_DULCE_OPTIONS, allowKitchenNotes: true },
+  { id: 'prod-10', name: 'Waffle Dulce', category: 'Postres, Crepas y Waffles', description: 'Elige un sabor de la casa ($60 / $70) o ármala al gusto (helado o topping extra +$10)', price: 60.0, status: 'DISPONIBLE', options: CREPA_WAFFLE_DULCE_OPTIONS, allowKitchenNotes: true },
+  { id: 'prod-132', name: 'Pan Francés Frutos Rojos', category: 'Postres, Crepas y Waffles', description: 'Pan francés dorado acompañado de frutos rojos', price: 90.0, status: 'DISPONIBLE', allowKitchenNotes: true },
+  { id: 'prod-133', name: 'Magnum Dubai Croissant', category: 'Postres, Crepas y Waffles', description: 'Croissant especial estilo Magnum Dubai', price: 55.0, status: 'DISPONIBLE', allowKitchenNotes: true },
 
   // Mini Hotcakes
-  { id: 'prod-11', name: 'Arma Mini Hotcakes (12 pz)', category: 'Mini Hotcakes', description: '12 mini hotcakes: elige Base, Fruta y Topping (extra +$5 c/u)', price: 95.0, status: 'DISPONIBLE', options: MINI_HOTCAKES_OPTIONS, allowKitchenNotes: true },
+  { id: 'prod-11', name: 'Arma tus Mini Hotcakes (12 pz)', category: 'Mini Hotcakes', description: '12 mini hotcakes: elige Base, Fruta y Topping (topping extra +$5)', price: 65.0, status: 'DISPONIBLE', options: MINI_HOTCAKES_OPTIONS, allowKitchenNotes: true },
 
   // Hola Cafesito (Frío o caliente; +$10 leche de avena, almendra o coco)
   { id: 'prod-15', name: 'Americano', category: 'Hola Cafesito', description: 'Café americano frío o caliente', price: 30.0, status: 'DISPONIBLE', options: ['Caliente', 'Frío'], allowKitchenNotes: true },
