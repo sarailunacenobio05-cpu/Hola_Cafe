@@ -80,6 +80,8 @@ interface AppContextType {
   enviarOrdenACocina: (tableId: string) => void;
 
   actualizarCocinaTicketStatus: (ticketId: string, newStatus: CocinaTicket['status']) => void;
+  marcarItemCocinaListo: (ticketId: string, itemIndex: number) => void;
+  marcarItemEntregadoEnMesa: (tableId: string, orderItemId: string) => void;
   alternarItemCocinaCompletado: (ticketId: string, itemIndex: number) => void;
   cancelarProductoDesdeCocina: (ticketId: string, itemIndex: number, motivo?: string) => void;
 
@@ -425,6 +427,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         eliminarItemFromOrder: orders.eliminarItemFromOrder,
         enviarOrdenACocina: orders.enviarOrdenACocina,
         actualizarCocinaTicketStatus: orders.actualizarCocinaTicketStatus,
+        marcarItemCocinaListo: orders.marcarItemCocinaListo,
+        marcarItemEntregadoEnMesa: orders.marcarItemEntregadoEnMesa,
         alternarItemCocinaCompletado: orders.alternarItemCocinaCompletado,
         cancelarProductoDesdeCocina: orders.cancelarProductoDesdeCocina,
         mostrarCobroModal: modals.mostrarCobroModal,

@@ -14,6 +14,8 @@ export interface KdsDish {
   name: string;
   option?: string;
   notes: KdsNote[];
+  completed: boolean;
+  delivered?: boolean;
 }
 
 export interface KdsOrder {
@@ -91,6 +93,8 @@ export class TicketCocina implements KitchenTicket {
           name: item.name,
           option: item.option,
           notes,
+          completed: Boolean(item.completed),
+          delivered: Boolean(item.delivered),
         };
       }),
     };

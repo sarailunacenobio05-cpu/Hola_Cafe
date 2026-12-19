@@ -11,15 +11,19 @@ const STATUS_LABEL: Record<KdsStatus, string> = {
 interface KdsOrderCardProps {
   order: KdsOrder;
   onAdvance: (order: KdsOrder) => void;
+  onMarkDishReady: (order: KdsOrder, dish: KdsDish) => void;
   onCancelDish: (order: KdsOrder, dish: KdsDish) => void;
 }
 
 export const KdsOrderCard: React.FC<KdsOrderCardProps> = ({
   order,
   onAdvance,
+  onMarkDishReady,
   onCancelDish,
 }) => {
   const totalPlatillos = order.dishes.reduce((acc, d) => acc + d.quantity, 0);
+  const pendientesCount = order.dishes.filter((d) => !d.completed).length;
+  const listosCount = order.dishes.length - pendientesCount;
 
   return (
     <article className={`kds-order-card kds-order-card--${order.status}`}>
@@ -51,12 +55,22 @@ export const KdsOrderCard: React.FC<KdsOrderCardProps> = ({
         <div className="kds-dish-list">
           {order.dishes.map((dish) => (
             <div
-              className="kds-dish bg-[#FAF7F2] border border-[#EDE4DC] rounded-xl p-3.5 items-center"
+              className={`kds-dish border rounded-xl p-3.5 items-center transition-colors ${
+                dish.completed
+                  ? 'bg-[#ECFDF5] border-[#A7F3D0]'
+                  : 'bg-[#FAF7F2] border-[#EDE4DC]'
+              }`}
               key={`${order.id}-${dish.index}-${dish.name}`}
             >
-              <span className="kds-quantity shrink-0">{dish.quantity}×</span>
+              <span
+                className={`kds-quantity shrink-0 ${
+                  dish.completed ? '!bg-[#059669] !text-white' : ''
+                }`}
+              >
+                {dish.quantity}×
+              </span>
               <div className="kds-dish-content">
-                <strong>{dish.name}</strong>
+                <strong className={dish.completed ? 'text-[#065F46]' : ''}>{dish.name}</strong>
                 {dish.option && (
                   <span className="inline-block w-fit px-2.5 py-1 rounded-md bg-white border border-[#E5DCD3] text-xs font-bold text-[#7B3F00]">
                     Opción: {dish.option}
@@ -72,16 +86,37 @@ export const KdsOrderCard: React.FC<KdsOrderCardProps> = ({
                 ))}
               </div>
 
-              {order.status !== 'ready' && (
-                <button
-                  type="button"
-                  onClick={() => onCancelDish(order, dish)}
-                  title="Quitar producto por falta de ingredientes y avisar al mesero"
-                  className="p-2 rounded-lg text-[#9CA3AF] hover:text-[#DC2626] hover:bg-red-50 border border-transparent hover:border-red-200 transition-colors shrink-0"
-                >
-                  <Trash2 className="w-5 h-5" />
-                </button>
-              )}
+              <div className="flex items-center gap-1.5 shrink-0">
+                {order.status === 'preparing' && !dish.completed && (
+                  <button
+                    type="button"
+                    onClick={() => onMarkDishReady(order, dish)}
+                    title="Marcar este producto como listo y avisar al mesero"
+                    className="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-[#059669] hover:bg-[#047857] text-white text-xs font-black shadow-2xs transition-colors"
+                  >
+                    <CheckCircle2 className="w-4 h-4" />
+                    <span>Listo</span>
+                  </button>
+                )}
+
+                {dish.completed && (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-[#A7F3D0] text-[#047857] text-xs font-extrabold">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span>{dish.delivered ? 'Entregado' : 'Listo'}</span>
+                  </span>
+                )}
+
+                {order.status !== 'ready' && !dish.completed && (
+                  <button
+                    type="button"
+                    onClick={() => onCancelDish(order, dish)}
+                    title="Quitar producto por falta de ingredientes y avisar al mesero"
+                    className="p-2 rounded-lg text-[#9CA3AF] hover:text-[#DC2626] hover:bg-red-50 border border-transparent hover:border-red-200 transition-colors shrink-0"
+                  >
+                    <Trash2 className="w-5 h-5" />
+                  </button>
+                )}
+              </div>
             </div>
           ))}
         </div>
@@ -103,7 +138,9 @@ export const KdsOrderCard: React.FC<KdsOrderCardProps> = ({
           onClick={() => onAdvance(order)}
           type="button"
         >
-          Marcar como lista
+          {listosCount > 0 && pendientesCount > 0
+            ? `Marcar restantes listos (${pendientesCount})`
+            : 'Marcar como lista'}
         </button>
       )}
 

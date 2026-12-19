@@ -64,6 +64,7 @@ export interface OrderItem {
   notes?: string;
   allergies?: string[];
   enviadoACocina?: boolean;
+  listoEnCocina?: boolean;
   entregado?: boolean;
 }
 
@@ -92,11 +93,13 @@ export interface KitchenTicket {
   waiterId?: string;
   waiterName: string;
   items: {
+    orderItemId?: string;
     name: string;
     quantity: number;
     option?: string;
     notes?: string;
     completed?: boolean;
+    delivered?: boolean;
   }[];
   allergies: string[];
   createdAt: string;

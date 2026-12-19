@@ -1,6 +1,6 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Swal from 'sweetalert2';
-import { ArrowLeft, CheckCircle2, CreditCard, Printer, Receipt, User } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, CreditCard, Receipt, User } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { Orden } from '../../models';
 import { impresionService, ticketPrintService } from '../../services';
@@ -63,6 +63,8 @@ export const CobroRapidoModal: React.FC = () => {
   const [printerStage, setPrinterStage] = useState<ReceiptPrinterStage>('processing');
   const [printRun, setPrintRun] = useState(0);
   const [fechaPago, setFechaPago] = useState('');
+  const autoPrintTriggeredRef = useRef(false);
+  const handleImprimirFisicoRef = useRef<() => Promise<void>>(async () => {});
 
   const bloqueado = pagoActivo || pagado;
   const metodoActual = METODOS_COBRO.find((m) => m.id === metodo) ?? METODOS_COBRO[0];
@@ -70,15 +72,22 @@ export const CobroRapidoModal: React.FC = () => {
   useEffect(() => {
     if (!pagoActivo) return;
     setPrinterStage('processing');
+    let toAutoPrint: ReturnType<typeof setTimeout> | undefined;
     const toPrinting = setTimeout(() => setPrinterStage('printing'), PROCESSING_MS);
     const toComplete = setTimeout(() => {
       setPrinterStage('complete');
       setPagado(true);
+      toAutoPrint = setTimeout(() => {
+        if (autoPrintTriggeredRef.current) return;
+        autoPrintTriggeredRef.current = true;
+        handleImprimirFisicoRef.current();
+      }, 600);
     }, PROCESSING_MS + PRINTING_MS);
 
     return () => {
       clearTimeout(toPrinting);
       clearTimeout(toComplete);
+      if (toAutoPrint) clearTimeout(toAutoPrint);
     };
   }, [pagoActivo, printRun]);
 
@@ -92,6 +101,7 @@ export const CobroRapidoModal: React.FC = () => {
       setEsPropinaPersonalizada(false);
       setPropinaPersonalizadaMonto('');
       setRedondear(false);
+      autoPrintTriggeredRef.current = false;
     }
   }, [isCobroModalOpen]);
 
@@ -219,7 +229,7 @@ export const CobroRapidoModal: React.FC = () => {
       imageHeight: 135,
       imageAlt: 'Manita generando ticket',
       title: '¿Estás seguro de generar el ticket?',
-      text: 'Una vez generado el ticket no podrás regresar a modificar la comanda ni agregar más productos. Solo podrás imprimirlo y al hacerlo la mesa se liberará automáticamente.',
+      text: 'Una vez generado el ticket no podrás regresar a modificar la comanda ni agregar más productos. Al terminar la animación se imprimirá automáticamente en la impresora física y la mesa se liberará.',
       showCancelButton: true,
       confirmButtonText: 'Sí, generar ticket',
       cancelButtonText: 'Cancelar',
@@ -259,6 +269,7 @@ export const CobroRapidoModal: React.FC = () => {
       );
       setTicketRegistrado(true);
     }
+    autoPrintTriggeredRef.current = false;
     setPagoActivo(true);
     setPrintRun((n) => n + 1);
   };
@@ -316,6 +327,7 @@ export const CobroRapidoModal: React.FC = () => {
       imprimirLocal();
     }
   };
+  handleImprimirFisicoRef.current = handleImprimirFisico;
 
   if (!isCobroModalOpen) return null;
 
@@ -433,21 +445,11 @@ export const CobroRapidoModal: React.FC = () => {
             </button>
 
             {pagoActivo && (
-              <div className="space-y-3">
-                <button
-                  type="button"
-                  onClick={handleImprimirFisico}
-                  disabled={printerStage !== 'complete'}
-                  className="w-full py-3 px-4 bg-white border border-[#D5C7BA] hover:bg-stone-50 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  <Printer className="w-4 h-4 text-[#8C7D73]" />
-                  Imprimir físico
-                </button>
-
-                <p className="text-[11px] text-center text-[#786B63] font-medium pt-0.5">
-                  Al imprimir el ticket físico, la Mesa {comanda.mesa} se liberará automáticamente.
-                </p>
-              </div>
+              <p className="text-[11px] text-center text-[#786B63] font-medium pt-0.5">
+                {printerStage === 'complete'
+                  ? `Enviando ticket a la impresora física y liberando Mesa ${comanda.mesa}...`
+                  : `Al terminar la animación, el ticket se imprimirá automáticamente y la Mesa ${comanda.mesa} se liberará.`}
+              </p>
             )}
           </section>
         </div>

@@ -13,8 +13,13 @@ import manitaNoIngredientesImg from '../img/ManitaNoIngredientes.jpg';
 import { escapeHtml } from '../utils/formatters';
 
 export const CocinaKDSView = () => {
-  const { logout, CocinaTickets, actualizarCocinaTicketStatus, cancelarProductoDesdeCocina } =
-    useApp();
+  const {
+    logout,
+    CocinaTickets,
+    actualizarCocinaTicketStatus,
+    marcarItemCocinaListo,
+    cancelarProductoDesdeCocina,
+  } = useApp();
   const [filter, setFilter] = useState<KdsFilter>('all');
   const [estacionImpresionActiva, setEstacionImpresionActiva] = useState<boolean>(() =>
     impresionService.isPrintStationEnabled(),
@@ -93,6 +98,31 @@ export const CocinaKDSView = () => {
         },
       });
     }
+  };
+
+  const handleMarkDishReady = (order: KdsOrder, dish: KdsDish) => {
+    marcarItemCocinaListo(order.id, dish.index);
+    Swal.fire({
+      toast: true,
+      position: 'top-end',
+      html: `
+        <div style="display:flex;align-items:center;gap:12px;text-align:left;">
+          <img src="${manitaPedidoListoImg}" alt="Producto listo" style="width:46px;height:46px;object-fit:contain;border-radius:10px;flex-shrink:0;" />
+          <div style="min-width:0;">
+            <div style="font-size:13px;font-weight:800;color:#065F46;line-height:1.25;">${dish.quantity}× ${escapeHtml(dish.name)} listo · ${escapeHtml(order.table)}</div>
+            <div style="font-size:11.5px;color:#374151;margin-top:3px;line-height:1.35;">Se notificó a ${escapeHtml(order.waiter)} para recogerlo.</div>
+          </div>
+        </div>
+      `,
+      showConfirmButton: false,
+      timer: 2800,
+      timerProgressBar: true,
+      background: '#FFFFFF',
+      customClass: {
+        popup: 'rounded-2xl shadow-xl border border-[#A7F3D0] !p-3 !w-auto !max-w-sm',
+        htmlContainer: '!m-0 !p-0',
+      },
+    });
   };
 
   const handleCancelDish = async (order: KdsOrder, dish: KdsDish) => {
@@ -248,6 +278,7 @@ export const CocinaKDSView = () => {
               key={order.id}
               order={order}
               onAdvance={advanceOrder}
+              onMarkDishReady={handleMarkDishReady}
               onCancelDish={handleCancelDish}
             />
           ))}

@@ -1,8 +1,10 @@
 import React from 'react';
 import {
   Bell,
+  Check,
   CheckCircle2,
   ChefHat,
+  Clock,
   CreditCard,
   MessageSquarePlus,
   Minus,
@@ -22,10 +24,12 @@ interface PanelComandaActivaProps {
   orderItems: OrderItem[];
   itemsPendientes: OrderItem[];
   itemsEnviados: OrderItem[];
+  itemsEntregados: OrderItem[];
   tieneProductoEntregado: boolean;
   subtotal: number;
   totalArticulos: number;
   onMarcarAtendida: () => void;
+  onMarcarItemEntregado: (itemId: string) => void;
   onUpdateQuantity: (itemId: string, delta: number) => void;
   onEditNote: (item: OrderItem) => void;
   onRemoveItem: (itemId: string) => void;
@@ -43,10 +47,12 @@ export const PanelComandaActiva: React.FC<PanelComandaActivaProps> = ({
   orderItems,
   itemsPendientes,
   itemsEnviados,
+  itemsEntregados,
   tieneProductoEntregado,
   subtotal,
   totalArticulos,
   onMarcarAtendida,
+  onMarcarItemEntregado,
   onUpdateQuantity,
   onEditNote,
   onRemoveItem,
@@ -248,40 +254,120 @@ export const PanelComandaActiva: React.FC<PanelComandaActivaProps> = ({
               {itemsEnviados.length > 0 && (
                 <div className="pt-3 border-t border-dashed border-[#D5C7BA] space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-black uppercase tracking-wider text-[#059669] flex items-center gap-1">
-                      <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span className="text-[10px] font-black uppercase tracking-wider text-[#B45309] flex items-center gap-1">
+                      <ChefHat className="w-3.5 h-3.5" />
                       <span>Enviados a cocina</span>
                     </span>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#E6F7F0] text-[#059669] border border-[#A7F3D0]">
-                      {itemsEnviados.reduce((acc, i) => acc + i.quantity, 0)} en cuenta
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-[#B45309] border border-amber-200">
+                      {itemsEnviados.reduce((acc, i) => acc + i.quantity, 0)} en proceso
                     </span>
                   </div>
 
-                  <div className="rounded-xl bg-[#FAF8F5] border border-[#E5DCD3] divide-y divide-[#EDE4DC] px-3 py-1 opacity-85">
+                  <div className="rounded-xl bg-[#FAF8F5] border border-[#E5DCD3] divide-y divide-[#EDE4DC] px-3 py-1">
                     {itemsEnviados.map((item) => (
+                      <div key={item.id} className="py-2.5 space-y-1.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex items-start gap-2 min-w-0">
+                            <span
+                              className={`w-5 h-5 rounded font-black text-xs flex items-center justify-center shrink-0 mt-0.5 ${
+                                item.listoEnCocina
+                                  ? 'bg-[#059669] text-white'
+                                  : 'bg-amber-100 text-[#B45309]'
+                              }`}
+                            >
+                              {item.quantity}
+                            </span>
+                            <div className="min-w-0">
+                              <h4 className="text-xs font-bold text-[#1E110A] leading-tight">
+                                {item.name}
+                              </h4>
+                              {item.selectedOption && (
+                                <p className="text-[10px] text-[#8C7D73] mt-0.5">
+                                  Opción: {item.selectedOption}
+                                </p>
+                              )}
+                              {item.notes && (
+                                <p className="text-[10px] text-[#8C7D73] mt-0.5">
+                                  Nota: {item.notes}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+
+                          <span className="font-bold text-[#5C4E45] text-xs shrink-0">
+                            ${(item.price * item.quantity).toFixed(2)}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center justify-between pl-7 gap-2">
+                          {item.listoEnCocina ? (
+                            <span className="inline-flex items-center gap-1 text-[10px] font-black text-[#047857] bg-[#ECFDF5] border border-[#A7F3D0] px-2 py-0.5 rounded-full">
+                              <CheckCircle2 className="w-3 h-3" />
+                              Listo para llevar
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#8C7D73]">
+                              <Clock className="w-3 h-3" />
+                              En cocina
+                            </span>
+                          )}
+
+                          <button
+                            type="button"
+                            onClick={() => onMarcarItemEntregado(item.id)}
+                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-black transition-colors ${
+                              item.listoEnCocina
+                                ? 'bg-[#059669] hover:bg-[#047857] text-white shadow-2xs'
+                                : 'bg-white hover:bg-emerald-50 text-[#6E5A4E] hover:text-[#047857] border border-[#D5C7BA]'
+                            }`}
+                          >
+                            <Check className="w-3 h-3" />
+                            <span>Entregado</span>
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {itemsEntregados.length > 0 && (
+                <div className="pt-3 border-t border-dashed border-[#A7F3D0] space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-black uppercase tracking-wider text-[#059669] flex items-center gap-1">
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <span>Entregados en mesa</span>
+                    </span>
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#E6F7F0] text-[#059669] border border-[#A7F3D0]">
+                      {itemsEntregados.reduce((acc, i) => acc + i.quantity, 0)} entregados
+                    </span>
+                  </div>
+
+                  <div className="rounded-xl bg-[#ECFDF5]/60 border border-[#A7F3D0] divide-y divide-[#D1FAE5] px-3 py-1">
+                    {itemsEntregados.map((item) => (
                       <div key={item.id} className="py-2 flex items-start justify-between gap-2">
-                        <div className="flex items-start gap-2">
-                          <span className="w-5 h-5 rounded bg-[#059669]/15 text-[#059669] font-black text-xs flex items-center justify-center shrink-0 mt-0.5">
+                        <div className="flex items-start gap-2 min-w-0">
+                          <span className="w-5 h-5 rounded bg-[#059669] text-white font-black text-xs flex items-center justify-center shrink-0 mt-0.5">
                             {item.quantity}
                           </span>
-                          <div>
-                            <h4 className="text-xs font-semibold text-[#5C4E45] leading-tight">
+                          <div className="min-w-0">
+                            <h4 className="text-xs font-semibold text-[#065F46] leading-tight">
                               {item.name}
                             </h4>
                             {item.selectedOption && (
-                              <p className="text-[10px] text-[#8C7D73] mt-0.5">
+                              <p className="text-[10px] text-[#047857]/80 mt-0.5">
                                 Opción: {item.selectedOption}
                               </p>
                             )}
                             {item.notes && (
-                              <p className="text-[10px] text-[#8C7D73] mt-0.5">
+                              <p className="text-[10px] text-[#047857]/80 mt-0.5">
                                 Nota: {item.notes}
                               </p>
                             )}
                           </div>
                         </div>
 
-                        <span className="font-bold text-[#5C4E45] text-xs shrink-0">
+                        <span className="font-bold text-[#065F46] text-xs shrink-0">
                           ${(item.price * item.quantity).toFixed(2)}
                         </span>
                       </div>
@@ -315,12 +401,12 @@ export const PanelComandaActiva: React.FC<PanelComandaActivaProps> = ({
             disabled={itemsPendientes.length === 0}
             onClick={onEnviarACocina}
             className={`py-3 rounded-xl font-black text-xs shadow-md transition-all flex items-center justify-center gap-1.5 active:scale-98 ${
-              itemsPendientes.length === 0 && itemsEnviados.length > 0
+              itemsPendientes.length === 0 && (itemsEnviados.length > 0 || itemsEntregados.length > 0)
                 ? 'bg-[#E6F7F0] text-[#059669] border border-[#A7F3D0] cursor-not-allowed shadow-none'
                 : 'bg-[#9E5416] hover:bg-[#86440E] disabled:opacity-50 text-white'
             }`}
           >
-            {itemsPendientes.length === 0 && itemsEnviados.length > 0 ? (
+            {itemsPendientes.length === 0 && (itemsEnviados.length > 0 || itemsEntregados.length > 0) ? (
               <>
                 <CheckCircle2 className="w-3.5 h-3.5" />
                 <span>Todo enviado</span>
