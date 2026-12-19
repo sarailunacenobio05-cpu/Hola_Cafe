@@ -7,112 +7,116 @@ INSERT INTO roles (id, nombre) VALUES
 (2, 'ROLE_MESERO'),
 (3, 'ROLE_COCINERO');
 
--- 2. USUARIOS (1 Administrador, 1 Mesero, 1 Cocina)
+-- 2. USUARIOS (1 Administrador, 2 Meseros, 1 Cocina)
 INSERT INTO usuarios (id, rol_id, nombre, correo, password_hash, estado, ultimo_acceso, avatar_url, metodo_acceso, fecha_registro) VALUES
-('u-admin', 1, 'Dante Martínez', 'admin@holacafe.com', '$2a$10$wg5RZl/5f4ZCBPE84Mh4De8tBDVKFGv4fuHW/Ii4mTUWwLCxNyrvW', 'ACTIVO', NOW(), '/img/admin-avatar.jpg', 'CORREO', NOW()),
-('u-2', 2, 'Gael Ortiz', 'gortiz@holacafe.com', '$2a$10$wg5RZl/5f4ZCBPE84Mh4De8tBDVKFGv4fuHW/Ii4mTUWwLCxNyrvW', 'ACTIVO', NOW(), NULL, 'CORREO', NOW()),
+('u-admin', 1, 'Mariana', 'admin.holacafe@gmail.com', '$2a$10$wg5RZl/5f4ZCBPE84Mh4De8tBDVKFGv4fuHW/Ii4mTUWwLCxNyrvW', 'ACTIVO', NOW(), '/img/admin-avatar.jpg', 'CORREO', NOW()),
+('u-2', 2, 'Mesero1', 'mesero1@holacafe.com', '$2a$10$wg5RZl/5f4ZCBPE84Mh4De8tBDVKFGv4fuHW/Ii4mTUWwLCxNyrvW', 'ACTIVO', NOW(), NULL, 'CORREO', NOW()),
+('u-3', 2, 'Mesero2', 'mesero2@holacafe.com', '$2a$10$wg5RZl/5f4ZCBPE84Mh4De8tBDVKFGv4fuHW/Ii4mTUWwLCxNyrvW', 'ACTIVO', NOW(), NULL, 'CORREO', NOW()),
 ('u-cook1', 3, 'Cocina', 'cocina@holacafe.com', '$2a$10$wg5RZl/5f4ZCBPE84Mh4De8tBDVKFGv4fuHW/Ii4mTUWwLCxNyrvW', 'ACTIVO', NOW(), NULL, 'CORREO', NOW());
 
 -- 3. CATEGORIAS_MENU (16 categorías)
 INSERT INTO categorias_menu (id, nombre, descripcion) VALUES
 (1, 'Alimentos Salados', 'Grill cheese, club sándwich, ciabattas, hamburguesas, hot dogs, baguette, wrap, ensaladas y focaccias'),
-(2, 'Postres, Crepas y Waffles', 'Crepas y waffles dulces ($60 / $70), pan francés frutos rojos y magnum dubai croissant'),
-(3, 'Mini Hotcakes', 'Arma tus 12 mini hotcakes ($65) con base, fruta, topping y extras (+$5)'),
+(2, 'Postres, Crepas y Waffles', 'Crepas y waffles dulces ($75 / $85), pan francés frutos rojos con helado y magnum dubai croissant'),
+(3, 'Mini Hotcakes', 'Arma tus 12 mini hotcakes ($75) con base, fruta, topping y extras (+$5)'),
 (4, 'Aperitivos', 'Nachos, papas a la francesa, papas gajo y alitas'),
 (5, 'Hola Cafesito', 'Café frío o caliente. Leche de avena, almendra o coco +$10'),
-(6, 'Té', 'Infusiones frías o calientes'),
-(7, 'Tisanas', 'Tisanas frutales y florales (caliente $40 / fría $45)'),
-(8, 'Frappés', 'Frappés clásicos y especiales. Leche de avena, almendra o coco +$10'),
-(9, 'Otras Bebidas Frappeadas', 'Bebidas frappeadas con chamoy y toque picosito'),
-(10, 'Holi Soda', 'Sodas con perlas explosivas incluidas (extra de perlas +$10)'),
-(11, 'Smoothies', 'Smoothies frutales ($55 base agua / $65 base leche)'),
-(12, 'Skimos', 'Bebidas batidas cremosas estilo skimo'),
+(6, 'Té', 'Tés e infusiones frías o calientes ($40)'),
+(7, 'Tisanas', 'Tisanas frutales y florales (caliente $50 / fría $55)'),
+(8, 'Frappés', 'Frappés clásicos ($60) y especiales ($75). Leche de avena, almendra o coco +$10'),
+(9, 'Otras Bebidas Frappeadas', 'Chamoyadas y bebidas frappeadas con toque picosito ($70)'),
+(10, 'Holi Soda', 'Sodas italianas con perlas explosivas incluidas ($60, extra de perlas +$10)'),
+(11, 'Smoothies', 'Smoothies frutales ($60 base agua / $70 base leche)'),
+(12, 'Skimos', 'Bebidas batidas cremosas estilo skimo ($50)'),
 (13, 'Licuados', 'Licuados naturales preparados al momento'),
 (14, 'Refresh', 'Limonadas y naranjadas naturales y minerales'),
 (15, 'Coctelería', 'Carajillo, vino, clericot, mojito, mezcalina y bases preparadas'),
 (16, 'Refrescos', 'Refrescos, jugos, aguas y cervezas');
 
--- 4. PRODUCTOS_MENU (96 productos del menú completo actualizado)
+-- 4. PRODUCTOS_MENU (103 productos del menú completo actualizado)
 INSERT INTO productos_menu (id, categoria_id, nombre, descripcion, precio, estado, permite_notas_cocina) VALUES
 -- Aperitivos (4)
-('prod-29', 4, 'Nachos Clásicos', 'Totopos crujientes bañados en queso', 55.00, 'DISPONIBLE', 1),
-('prod-116', 4, 'Nachos Queso-Tocino', 'Totopos crujientes con queso y tocino dorado', 70.00, 'DISPONIBLE', 1),
-('prod-30', 4, 'Papas a la Francesa', 'Orden de papas a la francesa crujientes', 60.00, 'DISPONIBLE', 1),
-('prod-117', 4, 'Papas Gajo', 'Orden de papas gajo sazonadas', 65.00, 'DISPONIBLE', 1),
+('prod-29', 4, 'Nachos Clásicos', 'Totopos crujientes bañados en queso', 65.00, 'DISPONIBLE', 1),
+('prod-116', 4, 'Nachos Queso-Tocino', 'Totopos crujientes con queso y tocino dorado', 75.00, 'DISPONIBLE', 1),
+('prod-30', 4, 'Papas a la Francesa', 'Orden de papas a la francesa crujientes', 55.00, 'DISPONIBLE', 1),
+('prod-117', 4, 'Papas Gajo', 'Orden de papas gajo sazonadas', 60.00, 'DISPONIBLE', 1),
 ('prod-31', 4, 'Alitas (6 pz)', '6 piezas de alitas (BBQ, Búfalo, Tamarindo Chipotle, Mango Habanero o Jamaica Morita)', 90.00, 'DISPONIBLE', 1),
 
 -- Alimentos Salados (1)
 ('prod-1', 1, 'Grill Cheese', 'Pan dorado a la plancha con mezcla de quesos fundidos', 90.00, 'DISPONIBLE', 1),
 ('prod-2', 1, 'Club Sándwich de Pollo', 'Sándwich club con pollo a la plancha y vegetales frescos', 95.00, 'DISPONIBLE', 1),
-('prod-34', 1, 'Ciabatta Pepperoni', 'Pan ciabatta artesanal caliente con pepperoni y queso', 95.00, 'DISPONIBLE', 1),
-('prod-118', 1, 'Ciabatta Jamón Serrano', 'Pan ciabatta artesanal caliente con jamón serrano', 100.00, 'DISPONIBLE', 1),
-('prod-119', 1, 'Ciabatta Chistorra', 'Pan ciabatta artesanal caliente con chistorra', 100.00, 'DISPONIBLE', 1),
-('prod-4', 1, 'Hamburguesa Clásica', 'Hamburguesa artesanal clásica a la parrilla', 85.00, 'DISPONIBLE', 1),
-('prod-120', 1, 'Hamburguesa Hawaiana', 'Hamburguesa artesanal con piña asada y jamón', 90.00, 'DISPONIBLE', 1),
-('prod-121', 1, 'Hamburguesa Arrachera', 'Hamburguesa artesanal de carne arrachera', 95.00, 'DISPONIBLE', 1),
-('prod-122', 1, 'Hamburguesa Sirloin', 'Hamburguesa artesanal de carne sirloin', 95.00, 'DISPONIBLE', 1),
-('prod-123', 1, 'Hamburguesa Argentina', 'Hamburguesa artesanal estilo argentina', 110.00, 'DISPONIBLE', 1),
+('prod-34', 1, 'Ciabatta Pepperoni', 'Pan ciabatta artesanal caliente con pepperoni y queso', 110.00, 'DISPONIBLE', 1),
+('prod-118', 1, 'Ciabatta Jamón Serrano', 'Pan ciabatta artesanal caliente con jamón serrano', 110.00, 'DISPONIBLE', 1),
+('prod-119', 1, 'Ciabatta Chistorra', 'Pan ciabatta artesanal caliente con chistorra', 110.00, 'DISPONIBLE', 1),
+('prod-4', 1, 'Hamburguesa Clásica', 'Hamburguesa artesanal clásica a la parrilla', 90.00, 'DISPONIBLE', 1),
+('prod-120', 1, 'Hamburguesa Hawaiana', 'Hamburguesa artesanal con piña asada y jamón', 100.00, 'DISPONIBLE', 1),
+('prod-121', 1, 'Hamburguesa Arrachera', 'Hamburguesa artesanal de carne arrachera', 100.00, 'DISPONIBLE', 1),
+('prod-122', 1, 'Hamburguesa Sirloin', 'Hamburguesa artesanal de carne sirloin', 100.00, 'DISPONIBLE', 1),
+('prod-123', 1, 'Hamburguesa Salchicha Argentina', 'Hamburguesa artesanal estilo argentina', 110.00, 'DISPONIBLE', 1),
 ('prod-6', 1, 'Hot Dog Clásico', 'Hot dog clásico en pan suave', 45.00, 'DISPONIBLE', 1),
 ('prod-124', 1, 'Hot Dog Queso-Tocino', 'Hot dog con queso fundido y tocino dorado', 60.00, 'DISPONIBLE', 1),
 ('prod-125', 1, 'Baguette de la Casa (Arrachera)', 'Baguette especial de la casa con arrachera', 120.00, 'DISPONIBLE', 1),
 ('prod-36', 1, 'Crepa Salada', 'Crepa salada preparada al momento (Pepperoni o Jamón de pavo)', 65.00, 'DISPONIBLE', 1),
 ('prod-126', 1, 'Wrap de Pollo', 'Wrap de tortilla con pollo a la plancha y vegetales frescos', 85.00, 'DISPONIBLE', 1),
-('prod-127', 1, 'Ensalada Clásica Panela', 'Ensalada fresca clásica con queso panela', 75.00, 'DISPONIBLE', 1),
-('prod-128', 1, 'Ensalada Pera-Nuez', 'Ensalada fresca con pera y nuez', 70.00, 'DISPONIBLE', 1),
-('prod-129', 1, 'Ensalada de Pollo', 'Ensalada fresca con pechuga de pollo a la plancha', 80.00, 'DISPONIBLE', 1),
+('prod-127', 1, 'Ensalada Clásica Panela', 'Ensalada fresca clásica con queso panela', 90.00, 'DISPONIBLE', 1),
+('prod-128', 1, 'Ensalada Pera-Nuez', 'Ensalada fresca con pera y nuez', 90.00, 'DISPONIBLE', 1),
+('prod-129', 1, 'Ensalada de Pollo', 'Ensalada fresca con pechuga de pollo a la plancha', 90.00, 'DISPONIBLE', 1),
 ('prod-130', 1, 'Focaccia Pechuga de Pavo', 'Focaccia artesanal con pechuga de pavo', 90.00, 'DISPONIBLE', 1),
 ('prod-131', 1, 'Focaccia Pepperoni', 'Focaccia artesanal con pepperoni y queso', 90.00, 'DISPONIBLE', 1),
 
 -- Postres, Crepas y Waffles (2)
-('prod-9', 2, 'Crepa Dulce', 'Elige un sabor de la casa ($60 / $70) o ármala al gusto (helado o topping extra +$10)', 60.00, 'DISPONIBLE', 1),
-('prod-10', 2, 'Waffle Dulce', 'Elige un sabor de la casa ($60 / $70) o ármalo al gusto (helado o topping extra +$10)', 60.00, 'DISPONIBLE', 1),
-('prod-132', 2, 'Pan Francés Frutos Rojos', 'Pan francés dorado acompañado de frutos rojos', 90.00, 'DISPONIBLE', 1),
-('prod-133', 2, 'Magnum Dubai Croissant', 'Croissant especial estilo Magnum Dubai', 55.00, 'DISPONIBLE', 1),
+('prod-9', 2, 'Crepa Dulce', 'Elige un sabor de la casa ($75 / $85) o ármala al gusto (helado o topping extra +$10)', 75.00, 'DISPONIBLE', 1),
+('prod-10', 2, 'Waffle Dulce', 'Elige un sabor de la casa ($75 / $85) o ármalo al gusto (helado o topping extra +$10)', 75.00, 'DISPONIBLE', 1),
+('prod-132', 2, 'Pan Francés Frutos Rojos con helado', 'Pan francés dorado acompañado de frutos rojos y helado', 100.00, 'DISPONIBLE', 1),
+('prod-133', 2, 'Magnum Dubai Croissant', 'Croissant especial estilo Magnum Dubai', 60.00, 'DISPONIBLE', 1),
 
 -- Mini Hotcakes (3)
-('prod-11', 3, 'Arma tus Mini Hotcakes (12 pz)', '12 mini hotcakes: elige Base, Fruta y Topping (topping extra +$5)', 65.00, 'DISPONIBLE', 1),
+('prod-11', 3, 'Arma tus Mini Hotcakes (12 pz)', '12 mini hotcakes: elige Base, Fruta y Topping (topping extra +$5)', 75.00, 'DISPONIBLE', 1),
 
 -- Hola Cafesito (5) - Frío o caliente (+$10 leche de avena, almendra o coco)
-('prod-15', 5, 'Americano', 'Café americano frío o caliente', 30.00, 'DISPONIBLE', 1),
-('prod-16', 5, 'Capuchino', 'Capuchino frío o caliente (leche de avena, almendra o coco +$10)', 40.00, 'DISPONIBLE', 1),
-('prod-102', 5, 'Capuchino Cajeta', 'Capuchino sabor cajeta, frío o caliente (leche vegetal +$10)', 50.00, 'DISPONIBLE', 1),
-('prod-103', 5, 'Capuchino Rompope', 'Capuchino sabor rompope, frío o caliente (leche vegetal +$10)', 50.00, 'DISPONIBLE', 1),
-('prod-104', 5, 'Capuchino Vainilla', 'Capuchino sabor vainilla, frío o caliente (leche vegetal +$10)', 50.00, 'DISPONIBLE', 1),
-('prod-105', 5, 'Capuchino Chocolate', 'Capuchino sabor chocolate, frío o caliente (leche vegetal +$10)', 50.00, 'DISPONIBLE', 1),
-('prod-17', 5, 'Latte', 'Café latte frío o caliente (leche de avena, almendra o coco +$10)', 45.00, 'DISPONIBLE', 1),
-('prod-43', 5, 'Caramel Latte', 'Latte con caramelo, frío o caliente (leche vegetal +$10)', 50.00, 'DISPONIBLE', 1),
-('prod-42', 5, 'Vainilla Latte', 'Latte con vainilla, frío o caliente (leche vegetal +$10)', 50.00, 'DISPONIBLE', 1),
-('prod-46', 5, 'Chai', 'Té chai especiado con leche, frío o caliente (leche vegetal +$10)', 45.00, 'DISPONIBLE', 1),
+('prod-15', 5, 'Americano', 'Café americano frío o caliente', 50.00, 'DISPONIBLE', 1),
+('prod-16', 5, 'Capuchino', 'Capuchino frío o caliente (leche de avena, almendra o coco +$10)', 50.00, 'DISPONIBLE', 1),
+('prod-102', 5, 'Capuchino Cajeta', 'Capuchino sabor cajeta, frío o caliente (leche vegetal +$10)', 60.00, 'DISPONIBLE', 1),
+('prod-103', 5, 'Capuchino Rompope', 'Capuchino sabor rompope, frío o caliente (leche vegetal +$10)', 60.00, 'DISPONIBLE', 1),
+('prod-104', 5, 'Capuchino Vainilla', 'Capuchino sabor vainilla, frío o caliente (leche vegetal +$10)', 60.00, 'DISPONIBLE', 1),
+('prod-105', 5, 'Capuchino Chocolate', 'Capuchino sabor chocolate, frío o caliente (leche vegetal +$10)', 60.00, 'DISPONIBLE', 1),
+('prod-17', 5, 'Latte', 'Café latte frío o caliente (leche de avena, almendra o coco +$10)', 50.00, 'DISPONIBLE', 1),
+('prod-43', 5, 'Caramel Latte', 'Latte con caramelo, frío o caliente (leche vegetal +$10)', 55.00, 'DISPONIBLE', 1),
+('prod-42', 5, 'Vainilla Latte', 'Latte con vainilla, frío o caliente (leche vegetal +$10)', 55.00, 'DISPONIBLE', 1),
+('prod-46', 5, 'Chai Latte', 'Té chai especiado con leche, frío o caliente (leche vegetal +$10)', 55.00, 'DISPONIBLE', 1),
 
--- Té (6) - Frío o caliente ($25)
-('prod-41', 6, 'Té Manzanilla', 'Infusión de manzanilla, frío o caliente', 25.00, 'DISPONIBLE', 0),
-('prod-39', 6, 'Té Limón', 'Infusión de limón, frío o caliente', 25.00, 'DISPONIBLE', 0),
-('prod-40', 6, 'Té Frutos Rojos', 'Infusión de frutos rojos, frío o caliente', 25.00, 'DISPONIBLE', 0),
-('prod-38', 6, 'Té Manzana Canela', 'Infusión de manzana canela, frío o caliente', 25.00, 'DISPONIBLE', 0),
+-- Té (6) - Frío o caliente ($40) e infusiones frías ($40)
+('prod-41', 6, 'Té Manzanilla', 'Infusión de manzanilla, frío o caliente', 40.00, 'DISPONIBLE', 0),
+('prod-39', 6, 'Té Limón', 'Infusión de limón, frío o caliente', 40.00, 'DISPONIBLE', 0),
+('prod-40', 6, 'Té Frutos Rojos', 'Infusión de frutos rojos, frío o caliente', 40.00, 'DISPONIBLE', 0),
+('prod-38', 6, 'Té Manzana Canela', 'Infusión de manzana canela, frío o caliente', 40.00, 'DISPONIBLE', 0),
+('prod-134', 6, 'Infusión fría Durazno', 'Infusión fría Durazno', 40.00, 'DISPONIBLE', 1),
+('prod-135', 6, 'Infusión fría Frutos rojos', 'Infusión fría Frutos rojos', 40.00, 'DISPONIBLE', 1),
+('prod-136', 6, 'Infusión fría Jengibre', 'Infusión fría Jengibre', 40.00, 'DISPONIBLE', 1),
 
--- Tisanas (7) - Caliente $40 / Fría $45
-('prod-106', 7, 'Tisana Pétalo de Rosa', 'Tisana aromática pétalo de rosa (caliente $40 / fría $45)', 40.00, 'DISPONIBLE', 0),
-('prod-107', 7, 'Tisana Tropical', 'Tisana frutal tropical (caliente $40 / fría $45)', 40.00, 'DISPONIBLE', 0),
-('prod-108', 7, 'Tisana Fresa Kiwi', 'Tisana frutal de fresa y kiwi (caliente $40 / fría $45)', 40.00, 'DISPONIBLE', 0),
-('prod-109', 7, 'Tisana Frutos Rojos', 'Tisana frutal de frutos rojos (caliente $40 / fría $45)', 40.00, 'DISPONIBLE', 0),
+-- Tisanas (7) - Caliente $50 / Fría $55
+('prod-106', 7, 'Tisana Pétalo de Rosa', 'Tisana aromática pétalo de rosa (caliente $50 / fría $55)', 50.00, 'DISPONIBLE', 0),
+('prod-107', 7, 'Tisana Tropical', 'Tisana frutal tropical (caliente $50 / fría $55)', 50.00, 'DISPONIBLE', 0),
+('prod-108', 7, 'Tisana Fresa Kiwi', 'Tisana frutal de fresa y kiwi (caliente $50 / fría $55)', 50.00, 'DISPONIBLE', 0),
+('prod-109', 7, 'Tisana Frutos Rojos', 'Tisana frutal de frutos rojos (caliente $50 / fría $55)', 50.00, 'DISPONIBLE', 0),
 
--- Frappés (8) - (+$10 leche de avena, almendra o coco)
-('prod-48', 8, 'Vainilla', 'Frappé clásico de vainilla (leche vegetal +$10)', 55.00, 'DISPONIBLE', 1),
-('prod-49', 8, 'Chai', 'Frappé especiado de té chai (leche vegetal +$10)', 55.00, 'DISPONIBLE', 1),
-('prod-56', 8, 'Cajeta', 'Frappé de cajeta artesanal (leche vegetal +$10)', 55.00, 'DISPONIBLE', 1),
-('prod-59', 8, 'Rompope', 'Frappé cremoso sabor rompope (leche vegetal +$10)', 55.00, 'DISPONIBLE', 1),
-('prod-60', 8, 'Caramelo', 'Frappé suave de caramelo (leche vegetal +$10)', 55.00, 'DISPONIBLE', 1),
-('prod-57', 8, 'Chocorrol', 'Frappé especial inspirado en Chocorrol (leche vegetal +$10)', 65.00, 'DISPONIBLE', 1),
-('prod-58', 8, 'Gansito', 'Frappé especial con fresa, chocolate y crema (leche vegetal +$10)', 65.00, 'DISPONIBLE', 1),
-('prod-52', 8, 'Oreo', 'Frappé con galleta Oreo triturada (leche vegetal +$10)', 65.00, 'DISPONIBLE', 1),
-('prod-53', 8, 'Lotus', 'Frappé cremoso de galleta Lotus Biscoff (leche vegetal +$10)', 65.00, 'DISPONIBLE', 1),
-('prod-54', 8, 'Chips Ahoy', 'Frappé con galleta Chips Ahoy (leche vegetal +$10)', 65.00, 'DISPONIBLE', 1),
-('prod-55', 8, 'Ferrero', 'Frappé de avellana y chocolate estilo Ferrero (leche vegetal +$10)', 65.00, 'DISPONIBLE', 1),
+-- Frappés (8) - Clásicos $60 / Especiales $75 (+$10 leche de avena, almendra o coco)
+('prod-48', 8, 'Vainilla', 'Frappé clásico de vainilla (leche vegetal +$10)', 60.00, 'DISPONIBLE', 1),
+('prod-49', 8, 'Chai', 'Frappé especiado de té chai (leche vegetal +$10)', 60.00, 'DISPONIBLE', 1),
+('prod-56', 8, 'Cajeta', 'Frappé de cajeta artesanal (leche vegetal +$10)', 60.00, 'DISPONIBLE', 1),
+('prod-59', 8, 'Rompope', 'Frappé cremoso sabor rompope (leche vegetal +$10)', 60.00, 'DISPONIBLE', 1),
+('prod-60', 8, 'Caramelo', 'Frappé suave de caramelo (leche vegetal +$10)', 60.00, 'DISPONIBLE', 1),
+('prod-57', 8, 'Chocorrol', 'Frappé especial inspirado en Chocorrol (leche vegetal +$10)', 75.00, 'DISPONIBLE', 1),
+('prod-58', 8, 'Gansito', 'Frappé especial con fresa, chocolate y crema (leche vegetal +$10)', 75.00, 'DISPONIBLE', 1),
+('prod-52', 8, 'Oreo', 'Frappé con galleta Oreo triturada (leche vegetal +$10)', 75.00, 'DISPONIBLE', 1),
+('prod-53', 8, 'Lotus', 'Frappé cremoso de galleta Lotus Biscoff (leche vegetal +$10)', 75.00, 'DISPONIBLE', 1),
+('prod-54', 8, 'Chips Ahoy', 'Frappé con galleta Chips Ahoy (leche vegetal +$10)', 75.00, 'DISPONIBLE', 1),
+('prod-55', 8, 'Ferrero', 'Frappé de avellana y chocolate estilo Ferrero (leche vegetal +$10)', 75.00, 'DISPONIBLE', 1),
 
--- Otras Bebidas Frappeadas (9) - $65
-('prod-61', 9, 'Tamarindo', 'Bebida frappeada de tamarindo con chamoy', 65.00, 'DISPONIBLE', 1),
-('prod-62', 9, 'Pica Fresa', 'Bebida frappeada de pica fresa con chamoy', 65.00, 'DISPONIBLE', 1),
-('prod-63', 9, 'Mango-Chamoy', 'Bebida frappeada de mango con chamoy', 65.00, 'DISPONIBLE', 1),
+-- Otras Bebidas Frappeadas (9) - Chamoyadas ($70)
+('prod-61', 9, 'Tamarindo', 'Bebida frappeada de tamarindo con chamoy', 70.00, 'DISPONIBLE', 1),
+('prod-62', 9, 'Pica Fresa', 'Bebida frappeada de pica fresa con chamoy', 70.00, 'DISPONIBLE', 1),
+('prod-63', 9, 'Mango-Chamoy', 'Bebida frappeada de mango con chamoy', 70.00, 'DISPONIBLE', 1),
 
 -- Holi Soda (10) - $60 todas con perlas explosivas (+$10 extra de perlas)
 ('prod-110', 10, 'Mora Azul', 'Soda de mora azul con perlas explosivas (extra de perlas +$10)', 60.00, 'DISPONIBLE', 0),
@@ -122,16 +126,16 @@ INSERT INTO productos_menu (id, categoria_id, nombre, descripcion, precio, estad
 ('prod-65', 10, 'Fresa', 'Soda de fresa con perlas explosivas (extra de perlas +$10)', 60.00, 'DISPONIBLE', 0),
 ('prod-112', 10, 'Frutos Rojos', 'Soda de frutos rojos con perlas explosivas (extra de perlas +$10)', 60.00, 'DISPONIBLE', 0),
 
--- Smoothies (11) - Base agua $55 / Base leche $65
-('prod-68', 11, 'Tropical (Piña-Mango)', 'Smoothie tropical de piña y mango (base agua $55 / base leche $65)', 55.00, 'DISPONIBLE', 1),
-('prod-70', 11, 'Frutos Rojos', 'Smoothie de frutos rojos (base agua $55 / base leche $65)', 55.00, 'DISPONIBLE', 1),
-('prod-71', 11, 'Maracuyá', 'Smoothie de maracuyá (base agua $55 / base leche $65)', 55.00, 'DISPONIBLE', 1),
-('prod-69', 11, 'Fresa', 'Smoothie natural de fresa (base agua $55 / base leche $65)', 55.00, 'DISPONIBLE', 1),
+-- Smoothies (11) - Base agua $60 / Base leche $70
+('prod-68', 11, 'Tropical (Piña-Mango)', 'Smoothie tropical de piña y mango (base agua $60 / base leche $70)', 60.00, 'DISPONIBLE', 1),
+('prod-70', 11, 'Frutos Rojos', 'Smoothie de frutos rojos (base agua $60 / base leche $70)', 60.00, 'DISPONIBLE', 1),
+('prod-71', 11, 'Maracuyá', 'Smoothie de maracuyá (base agua $60 / base leche $70)', 60.00, 'DISPONIBLE', 1),
+('prod-69', 11, 'Fresa', 'Smoothie natural de fresa (base agua $60 / base leche $70)', 60.00, 'DISPONIBLE', 1),
 
--- Skimos (12) - $45
-('prod-74', 12, 'Choco-Mio', 'Skimo espumoso sabor chocolate (Choco-Mio)', 45.00, 'DISPONIBLE', 1),
-('prod-72', 12, 'Vainilla', 'Skimo espumoso sabor vainilla', 45.00, 'DISPONIBLE', 1),
-('prod-73', 12, 'Fresa', 'Skimo espumoso sabor fresa', 45.00, 'DISPONIBLE', 1),
+-- Skimos (12) - $50
+('prod-74', 12, 'Choco-Mio', 'Skimo espumoso sabor chocolate (Choco-Mio)', 50.00, 'DISPONIBLE', 1),
+('prod-72', 12, 'Vainilla', 'Skimo espumoso sabor vainilla', 50.00, 'DISPONIBLE', 1),
+('prod-73', 12, 'Fresa', 'Skimo espumoso sabor fresa', 50.00, 'DISPONIBLE', 1),
 
 -- Licuados (13)
 ('prod-75', 13, 'Plátano', 'Licuado fresco de plátano con leche', 65.00, 'DISPONIBLE', 1),
@@ -139,19 +143,19 @@ INSERT INTO productos_menu (id, categoria_id, nombre, descripcion, precio, estad
 ('prod-77', 13, 'Manzana-Avena', 'Licuado nutritivo de manzana con avena', 70.00, 'DISPONIBLE', 1),
 
 -- Refresh (14)
-('prod-78', 14, 'Limonada', 'Limonada fresca (Natural $40 / Mineral $45)', 40.00, 'DISPONIBLE', 0),
-('prod-79', 14, 'Naranjada', 'Naranjada fresca (Natural $40 / Mineral $45)', 40.00, 'DISPONIBLE', 0),
+('prod-78', 14, 'Limonada', 'Limonada fresca (Natural o Mineral $45)', 45.00, 'DISPONIBLE', 0),
+('prod-79', 14, 'Naranjada', 'Naranjada fresca (Natural o Mineral $45)', 45.00, 'DISPONIBLE', 0),
 ('prod-80', 14, 'Limonada Mineral Frutos Rojos', 'Limonada mineral con frutos rojos', 55.00, 'DISPONIBLE', 0),
 
 -- Coctelería (15)
-('prod-88', 15, 'Carajillo', 'Espresso shakeado con licor de hierbas', 60.00, 'DISPONIBLE', 0),
-('prod-85', 15, 'Copa de Vino', 'Copa de vino de la casa', 50.00, 'DISPONIBLE', 0),
-('prod-86', 15, 'Clericot', 'Vino tinto con fruta picada (Copa $55 / Jarra $300)', 55.00, 'DISPONIBLE', 0),
-('prod-87', 15, 'Mojito', 'Cóctel clásico de hierbabuena, limón y agua mineral', 60.00, 'DISPONIBLE', 1),
-('prod-89', 15, 'Mezcalina', 'Cóctel artesanal de mezcal con frutas frescas', 55.00, 'DISPONIBLE', 1),
-('prod-90', 15, 'Base Suero', 'Preparado base suero para bebida', 20.00, 'DISPONIBLE', 0),
-('prod-113', 15, 'Base Cubana', 'Preparado base cubana para bebida', 25.00, 'DISPONIBLE', 0),
-('prod-114', 15, 'Base Clamato', 'Preparado base clamato para bebida', 25.00, 'DISPONIBLE', 0),
+('prod-88', 15, 'Carajillo', 'Espresso shakeado con licor de hierbas', 80.00, 'DISPONIBLE', 0),
+('prod-85', 15, 'Copa de Vino', 'Copa de vino de la casa', 85.00, 'DISPONIBLE', 0),
+('prod-86', 15, 'Clericot', 'Vino tinto con fruta picada (Copa $80 / Jarra $300)', 80.00, 'DISPONIBLE', 0),
+('prod-87', 15, 'Mojito', 'Cóctel clásico de hierbabuena, limón y agua mineral', 80.00, 'DISPONIBLE', 1),
+('prod-89', 15, 'Mezcalina', 'Cóctel artesanal de mezcal con frutas frescas', 80.00, 'DISPONIBLE', 1),
+('prod-90', 15, 'Base Suero', 'Preparado base suero para bebida', 25.00, 'DISPONIBLE', 0),
+('prod-113', 15, 'Base Cubana', 'Preparado base cubana para bebida', 30.00, 'DISPONIBLE', 0),
+('prod-114', 15, 'Base Clamato', 'Preparado base clamato para bebida', 30.00, 'DISPONIBLE', 0),
 
 -- Refrescos (16)
 ('prod-95', 16, 'Coca-Cola', 'Refresco Coca-Cola', 25.00, 'DISPONIBLE', 0),
@@ -162,9 +166,9 @@ INSERT INTO productos_menu (id, categoria_id, nombre, descripcion, precio, estad
 ('prod-100', 16, 'Jugo Jumex', 'Jugo Jumex', 25.00, 'DISPONIBLE', 0),
 ('prod-115', 16, 'Jugo Boing', 'Jugo Boing', 25.00, 'DISPONIBLE', 0),
 ('prod-101', 16, 'Twist de Limón', 'Refresco Twist sabor limón', 25.00, 'DISPONIBLE', 0),
-('prod-91', 16, 'Cerveza Modelo Negra', 'Cerveza Modelo Negra bien fría', 35.00, 'DISPONIBLE', 0),
-('prod-93', 16, 'Cerveza Modelo Especial', 'Cerveza Modelo Especial bien fría', 35.00, 'DISPONIBLE', 0),
-('prod-92', 16, 'Corona Cero', 'Cerveza Corona Cero sin alcohol bien fría', 30.00, 'DISPONIBLE', 0);
+('prod-91', 16, 'Cerveza Modelo Negra', 'Cerveza Modelo Negra bien fría (sola o preparada con base)', 35.00, 'DISPONIBLE', 0),
+('prod-93', 16, 'Cerveza Modelo Especial', 'Cerveza Modelo Especial bien fría (sola o preparada con base)', 35.00, 'DISPONIBLE', 0),
+('prod-92', 16, 'Corona Cero', 'Cerveza Corona Cero sin alcohol bien fría (sola o preparada con base)', 30.00, 'DISPONIBLE', 0);
 
 -- 5. OPCIONES_PRODUCTO (variantes, sabores, armadores y extras)
 INSERT INTO opciones_producto (producto_id, nombre, precio_extra) VALUES
@@ -252,7 +256,7 @@ INSERT INTO opciones_producto (producto_id, nombre, precio_extra) VALUES
 ('prod-42', 'Frío · Leche de almendra (+$10)', 10.00),
 ('prod-42', 'Caliente · Leche de coco (+$10)', 10.00),
 ('prod-42', 'Frío · Leche de coco (+$10)', 10.00),
--- Hola Cafesito - Chai
+-- Hola Cafesito - Chai Latte
 ('prod-46', 'Caliente · Leche normal', 0.00),
 ('prod-46', 'Frío · Leche normal', 0.00),
 ('prod-46', 'Caliente · Leche de avena (+$10)', 10.00),
@@ -270,7 +274,7 @@ INSERT INTO opciones_producto (producto_id, nombre, precio_extra) VALUES
 ('prod-40', 'Frío', 0.00),
 ('prod-38', 'Caliente', 0.00),
 ('prod-38', 'Frío', 0.00),
--- Tisanas (Caliente $40 / Fría $45)
+-- Tisanas (Caliente $50 / Fría $55)
 ('prod-106', 'Caliente', 0.00),
 ('prod-106', 'Frío (+$5)', 5.00),
 ('prod-107', 'Caliente', 0.00),
@@ -337,7 +341,7 @@ INSERT INTO opciones_producto (producto_id, nombre, precio_extra) VALUES
 ('prod-65', 'Con perlas + Extra perlas (+$10)', 10.00),
 ('prod-112', 'Con perlas explosivas', 0.00),
 ('prod-112', 'Con perlas + Extra perlas (+$10)', 10.00),
--- Smoothies (Base agua $55 / Base leche $65)
+-- Smoothies (Base agua $60 / Base leche $70)
 ('prod-68', 'Base agua', 0.00),
 ('prod-68', 'Base leche (+$10)', 10.00),
 ('prod-70', 'Base agua', 0.00),
@@ -346,18 +350,30 @@ INSERT INTO opciones_producto (producto_id, nombre, precio_extra) VALUES
 ('prod-71', 'Base leche (+$10)', 10.00),
 ('prod-69', 'Base agua', 0.00),
 ('prod-69', 'Base leche (+$10)', 10.00),
--- Refresh variantes (Natural $40 / Mineral $45)
+-- Refresh variantes (Natural o Mineral $45)
 ('prod-78', 'Natural', 0.00),
-('prod-78', 'Mineral (+$5)', 5.00),
+('prod-78', 'Mineral', 0.00),
 ('prod-79', 'Natural', 0.00),
-('prod-79', 'Mineral (+$5)', 5.00),
--- Clericot (Copa $55 / Jarra $300)
+('prod-79', 'Mineral', 0.00),
+-- Clericot (Copa $80 / Jarra $300)
 ('prod-86', 'Copa', 0.00),
-('prod-86', 'Jarra (+$245)', 245.00),
+('prod-86', 'Jarra (+$220)', 220.00),
+-- Cervezas (solas o preparadas con vaso escarchado/base)
+('prod-91', 'Sola', 0.00),
+('prod-91', 'Con Base Suero (+$25)', 25.00),
+('prod-91', 'Con Base Cubana (+$30)', 30.00),
+('prod-91', 'Con Base Clamato (+$30)', 30.00),
+('prod-92', 'Sola', 0.00),
+('prod-92', 'Con Base Suero (+$25)', 25.00),
+('prod-92', 'Con Base Cubana (+$30)', 30.00),
+('prod-92', 'Con Base Clamato (+$30)', 30.00),
+('prod-93', 'Sola', 0.00),
+('prod-93', 'Con Base Suero (+$25)', 25.00),
+('prod-93', 'Con Base Cubana (+$30)', 30.00),
+('prod-93', 'Con Base Clamato (+$30)', 30.00),
 
--- Arma tus Mini Hotcakes (12 pz): $65 base, Base/Fruta/Topping + Extras ($5)
+-- Arma tus Mini Hotcakes (12 pz): $75 base, Base/Fruta/Topping + Extras ($5)
 ('prod-11', 'Base: Nutella', 0.00),
-('prod-11', 'Base: Maple', 0.00),
 ('prod-11', 'Base: Cajeta', 0.00),
 ('prod-11', 'Base: Lechera', 0.00),
 ('prod-11', 'Fruta: Fresa', 0.00),
@@ -369,13 +385,13 @@ INSERT INTO opciones_producto (producto_id, nombre, precio_extra) VALUES
 ('prod-11', 'Topping: Lotus', 0.00),
 ('prod-11', 'Topping: Chispas semiamargas', 0.00),
 ('prod-11', 'Topping: Kranky', 0.00),
-('prod-11', 'Extra: Nuez', 5.00),
-('prod-11', 'Extra: Almendra', 5.00),
-('prod-11', 'Extra: Lotus', 5.00),
-('prod-11', 'Extra: Chispas semiamargas', 5.00),
-('prod-11', 'Extra: Kranky', 5.00),
+('prod-11', 'Extra: Nuez (+$5)', 5.00),
+('prod-11', 'Extra: Almendra (+$5)', 5.00),
+('prod-11', 'Extra: Lotus (+$5)', 5.00),
+('prod-11', 'Extra: Chispas semiamargas (+$5)', 5.00),
+('prod-11', 'Extra: Kranky (+$5)', 5.00),
 
--- Crepa Dulce: Sabores ($60 / $70) + Armar al gusto + Extras ($10 helado o topping)
+-- Crepa Dulce: Sabores ($75 / $85) + Armar al gusto + Extras ($10 helado o topping)
 ('prod-9', 'Sabor: Lechera - Durazno', 0.00),
 ('prod-9', 'Sabor: Cajeta - Nuez', 0.00),
 ('prod-9', 'Sabor: Nutella - Fresa', 0.00),
@@ -388,6 +404,7 @@ INSERT INTO opciones_producto (producto_id, nombre, precio_extra) VALUES
 ('prod-9', 'Base: Maple', 0.00),
 ('prod-9', 'Base: Cajeta', 0.00),
 ('prod-9', 'Base: Lechera', 0.00),
+('prod-9', 'Base: Chocolate', 0.00),
 ('prod-9', 'Fruta: Fresa', 0.00),
 ('prod-9', 'Fruta: Plátano', 0.00),
 ('prod-9', 'Fruta: Durazno', 0.00),
@@ -404,7 +421,7 @@ INSERT INTO opciones_producto (producto_id, nombre, precio_extra) VALUES
 ('prod-9', 'Extra: Topping Chispas semiamargas (+$10)', 10.00),
 ('prod-9', 'Extra: Topping Kranky (+$10)', 10.00),
 
--- Waffle Dulce: Sabores ($60 / $70) + Armar al gusto + Extras ($10 helado o topping)
+-- Waffle Dulce: Sabores ($75 / $85) + Armar al gusto + Extras ($10 helado o topping)
 ('prod-10', 'Sabor: Lechera - Durazno', 0.00),
 ('prod-10', 'Sabor: Cajeta - Nuez', 0.00),
 ('prod-10', 'Sabor: Nutella - Fresa', 0.00),
@@ -417,6 +434,7 @@ INSERT INTO opciones_producto (producto_id, nombre, precio_extra) VALUES
 ('prod-10', 'Base: Maple', 0.00),
 ('prod-10', 'Base: Cajeta', 0.00),
 ('prod-10', 'Base: Lechera', 0.00),
+('prod-10', 'Base: Chocolate', 0.00),
 ('prod-10', 'Fruta: Fresa', 0.00),
 ('prod-10', 'Fruta: Plátano', 0.00),
 ('prod-10', 'Fruta: Durazno', 0.00),

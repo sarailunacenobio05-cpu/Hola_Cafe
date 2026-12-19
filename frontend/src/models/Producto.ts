@@ -1,5 +1,9 @@
 import { MenuItem } from '../types';
-import { calculateDiscountedPrice } from '../utils/formatters';
+import {
+  calculateDiscountedPrice,
+  formatOptionWithExtraPrice,
+  hasExplicitOptionPrice,
+} from '../utils/formatters';
 
 export interface ProductoApiDTO {
   id: string;
@@ -9,7 +13,7 @@ export interface ProductoApiDTO {
   descripcion?: string;
   precio: number | string;
   estado?: string;
-  opciones?: Array<{ nombre?: string } | string>;
+  opciones?: Array<{ id?: number; nombre?: string; precioExtra?: number | string } | string>;
   permiteNotasCocina?: boolean;
 }
 
@@ -51,7 +55,21 @@ export class Producto implements MenuItem {
   static fromJson(dto: ProductoApiDTO, discountsMap: Record<string, number> = {}): Producto {
     const opciones = Array.isArray(dto.opciones)
       ? dto.opciones
-          .map((o) => (typeof o === 'string' ? o : o?.nombre || ''))
+          .map((o) => {
+            if (typeof o === 'string') return o.trim();
+            const rawName = (o?.nombre || '').trim();
+            if (!rawName) return '';
+            const extra = Number(o?.precioExtra ?? 0);
+            if (!hasExplicitOptionPrice(rawName)) {
+              if (Number.isFinite(extra) && extra > 0) {
+                return formatOptionWithExtraPrice(rawName, extra);
+              }
+              if (rawName.toLowerCase().startsWith('extra:') && extra === 0) {
+                return formatOptionWithExtraPrice(rawName, 0, true);
+              }
+            }
+            return rawName;
+          })
           .filter(Boolean)
       : [];
 

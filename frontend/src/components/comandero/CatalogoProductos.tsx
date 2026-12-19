@@ -11,7 +11,12 @@ import {
   Wine,
 } from 'lucide-react';
 import { MenuItem } from '../../types';
-import { calculateDiscountedPrice, extractOptionExtraPrice } from '../../utils/formatters';
+import {
+  calculateDiscountedPrice,
+  extractOptionExtraPrice,
+  formatOptionExtraTag,
+  stripOptionExtraPrice,
+} from '../../utils/formatters';
 import { esProductoPersonalizable } from './PersonalizarPostreModal';
 
 interface CategoryOption {
@@ -200,25 +205,38 @@ export const CatalogoProductos: React.FC<CatalogoProductosProps> = ({
                   {personalizable ? (
                     <div className="mt-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#FFF7ED] border border-[#FDE68A] text-[11px] font-bold text-[#7B3F00]">
                       <Sparkles className="w-3 h-3 text-[#DF7B1B]" />
-                      <span>Personalizable · Extras +$5</span>
+                      <span>Personalizable · Armar pedido</span>
                     </div>
                   ) : (
                     product.options &&
-                    product.options.length > 0 && (
-                      <div className="mt-2.5">
-                        <select
-                          value={selectedOptionsByProduct[product.id] || product.options[0]}
-                          onChange={(e) => onSelectOption(product.id, e.target.value)}
-                          className="w-full px-2.5 py-1 bg-[#FAF8F5] border border-[#E5DCD3] rounded-lg text-[11px] font-semibold text-[#1E110A] focus:outline-none"
-                        >
-                          {product.options.map((opt) => (
-                            <option key={opt} value={opt}>
-                              {opt}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    )
+                    product.options.length > 0 && (() => {
+                      const hasPricedVariants = product.options.some(
+                        (o) => extractOptionExtraPrice(o) > 0,
+                      );
+                      return (
+                        <div className="mt-2.5">
+                          <select
+                            value={selectedOptionsByProduct[product.id] || product.options[0]}
+                            onChange={(e) => onSelectOption(product.id, e.target.value)}
+                            className="w-full px-2.5 py-1 bg-[#FAF8F5] border border-[#E5DCD3] rounded-lg text-[11px] font-semibold text-[#1E110A] focus:outline-none"
+                          >
+                            {product.options.map((opt) => {
+                              const optExtra = extractOptionExtraPrice(opt);
+                              const optTotal = Number((product.price + optExtra).toFixed(2));
+                              return (
+                                <option key={opt} value={opt}>
+                                  {hasPricedVariants
+                                    ? `${stripOptionExtraPrice(opt)} — $${optTotal.toFixed(2)}${
+                                        optExtra > 0 ? ` (+$${formatOptionExtraTag(optExtra)})` : ''
+                                      }`
+                                    : opt}
+                                </option>
+                              );
+                            })}
+                          </select>
+                        </div>
+                      );
+                    })()
                   )}
                 </div>
 

@@ -80,3 +80,30 @@ export function extractOptionExtraPrice(option?: string): number {
   const val = parseFloat(match[1]);
   return Number.isFinite(val) && val > 0 ? val : 0;
 }
+
+export function hasExplicitOptionPrice(option?: string): boolean {
+  return /\+\$(\d+(?:\.\d{1,2})?)/.test(option || '');
+}
+
+export function stripOptionExtraPrice(option: string): string {
+  return (option || '').replace(/\s*\(\+\$\d+(?:\.\d{1,2})?\)/gi, '').trim();
+}
+
+export function formatOptionExtraTag(extraPrice: number): string {
+  return Number.isInteger(extraPrice) ? String(extraPrice) : extraPrice.toFixed(2);
+}
+
+export function formatOptionWithExtraPrice(
+  label: string,
+  extraPrice: number,
+  includeZero = false,
+): string {
+  const base = stripOptionExtraPrice(label);
+  if (!base) return '';
+  const safeExtra =
+    Number.isFinite(extraPrice) && extraPrice > 0 ? Number(extraPrice.toFixed(2)) : 0;
+  if (safeExtra > 0 || includeZero) {
+    return `${base} (+$${formatOptionExtraTag(safeExtra)})`;
+  }
+  return base;
+}

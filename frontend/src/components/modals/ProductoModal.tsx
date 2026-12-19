@@ -2,18 +2,24 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { MenuItem } from '../../types';
 import { validarPrecio, validarRequerido } from '../../utils/validaciones';
+import {
+  extractOptionExtraPrice,
+  formatOptionExtraTag,
+  formatOptionWithExtraPrice,
+  stripOptionExtraPrice,
+} from '../../utils/formatters';
 import { ModalShell } from '../ui/ModalShell';
 import {
   CUSTOMIZABLE_PREFIX_REGEX,
   OpcionesPersonalizablesEditor,
 } from './OpcionesPersonalizablesEditor';
-import { Sparkles } from 'lucide-react';
+import { Plus, Sparkles } from 'lucide-react';
 
 const PRODUCT_CATEGORIES = [
   'Alimentos Salados',
-  'Crepas y Waffles Dulces',
+  'Postres, Crepas y Waffles',
   'Mini Hotcakes',
-  'Snacks y Botanas',
+  'Aperitivos',
   'Hola Cafesito',
   'Té',
   'Tisanas',
@@ -58,8 +64,13 @@ export const ProductoModal: React.FC = () => {
   const [status, setStatus] = useState<MenuItem['status']>('DISPONIBLE');
   const [options, setOptions] = useState<string[]>([]);
   const [newOptionInput, setNewOptionInput] = useState('');
+  const [newOptionPrice, setNewOptionPrice] = useState('');
+  const [variantPriceMode, setVariantPriceMode] = useState<'final' | 'extra'>('final');
+  const [variantError, setVariantError] = useState('');
   const [allowKitchenNotes, setAllowKitchenNotes] = useState(true);
   const [modoPersonalizable, setModoPersonalizable] = useState(false);
+
+  const parsedBasePrice = Math.max(0, parseFloat(price) || 0);
 
   const detectarPersonalizable = (
     prodName: string,
@@ -69,13 +80,14 @@ export const ProductoModal: React.FC = () => {
     const n = (prodName || '').toLowerCase();
     const c = (prodCat || '').toLowerCase();
     if (prodOpts.some((o) => CUSTOMIZABLE_PREFIX_REGEX.test((o || '').trim()))) return true;
-    if (c === 'crepas y waffles dulces' || c === 'mini hotcakes') return true;
+    if (c === 'mini hotcakes') return true;
     return n.includes('waffle dulce') || n.includes('crepa dulce') || n.includes('hotcake');
   };
 
   useEffect(() => {
+    const defaultCategory = availableCategories[0] || 'Hola Cafesito';
     if (productoEditando) {
-      const cat = productoEditando.category || 'Bebidas Frías';
+      const cat = productoEditando.category || defaultCategory;
       const opts = productoEditando.options || [];
       setName(productoEditando.name);
       setCategory(cat);
@@ -87,7 +99,7 @@ export const ProductoModal: React.FC = () => {
       setModoPersonalizable(detectarPersonalizable(productoEditando.name, cat, opts));
     } else {
       setName('');
-      setCategory('Bebidas Frías');
+      setCategory(defaultCategory);
       setDescription('');
       setPrice('');
       setStatus('DISPONIBLE');
@@ -96,20 +108,102 @@ export const ProductoModal: React.FC = () => {
       setModoPersonalizable(false);
     }
     setNewOptionInput('');
+    setNewOptionPrice('');
+    setVariantPriceMode('final');
+    setVariantError('');
     setNameError('');
     setDescriptionError('');
     setPriceError('');
-  }, [productoEditando, isProductoModalOpen]);
+  }, [productoEditando, isProductoModalOpen, availableCategories]);
 
-  const handleAddOption = () => {
-    const nuevas = newOptionInput
+  const buildVariantEntry = (
+    rawName: string,
+    rawPrice: string,
+  ): { entry?: string; error?: string } => {
+    const cleanName = stripOptionExtraPrice(rawName);
+    if (!cleanName) return {};
+
+    if (rawPrice.trim() === '') {
+      const embeddedExtra = extractOptionExtraPrice(rawName);
+      return { entry: formatOptionWithExtraPrice(cleanName, embeddedExtra) };
+    }
+
+    const val = parseFloat(rawPrice);
+    if (!Number.isFinite(val) || val < 0) {
+      return { error: 'Ingresa un precio válido mayor o igual a 0.' };
+    }
+
+    if (variantPriceMode === 'final') {
+      if (val < parsedBasePrice) {
+        return {
+          error: `El precio de la variante no puede ser menor al precio base ($${parsedBasePrice.toFixed(
+            2,
+          )}). Ajusta primero el precio base o usa un precio mayor.`,
+        };
+      }
+      const extra = Number((val - parsedBasePrice).toFixed(2));
+      return { entry: formatOptionWithExtraPrice(cleanName, extra) };
+    }
+
+    const extra = Number(val.toFixed(2));
+    return { entry: formatOptionWithExtraPrice(cleanName, extra) };
+  };
+
+  const mergeVariantEntries = (
+    baseList: string[],
+    rawInput: string,
+    rawPrice: string,
+  ): { nextList?: string[]; error?: string } => {
+    const segmentos = rawInput
       .split(',')
       .map((s) => s.trim())
-      .filter((s) => Boolean(s) && !options.includes(s));
-    if (nuevas.length > 0) {
-      setOptions([...options, ...nuevas]);
-      setNewOptionInput('');
+      .filter(Boolean);
+    if (segmentos.length === 0) return { nextList: baseList };
+
+    const next = [...baseList];
+    for (const seg of segmentos) {
+      const res = buildVariantEntry(seg, rawPrice);
+      if (res.error) return { error: res.error };
+      if (!res.entry) continue;
+      const key = stripOptionExtraPrice(res.entry).toLowerCase();
+      const idx = next.findIndex((o) => stripOptionExtraPrice(o).toLowerCase() === key);
+      if (idx >= 0) {
+        next[idx] = res.entry;
+      } else {
+        next.push(res.entry);
+      }
     }
+    return { nextList: next };
+  };
+
+  const handleAddOption = () => {
+    if (!newOptionInput.trim()) {
+      setVariantError('Escribe el nombre de la variante.');
+      return;
+    }
+    const { nextList, error } = mergeVariantEntries(options, newOptionInput, newOptionPrice);
+    if (error) {
+      setVariantError(error);
+      return;
+    }
+    if (nextList) {
+      setOptions(nextList);
+    }
+    setNewOptionInput('');
+    setNewOptionPrice('');
+    setVariantError('');
+  };
+
+  const handleUpdateOptionPrice = (oldOpt: string, rawVal: string) => {
+    const cleanName = stripOptionExtraPrice(oldOpt);
+    const num = rawVal.trim() === '' ? 0 : parseFloat(rawVal);
+    const safeVal = Number.isFinite(num) ? num : 0;
+    const extra =
+      variantPriceMode === 'final'
+        ? Math.max(0, Number((safeVal - parsedBasePrice).toFixed(2)))
+        : Math.max(0, Number(safeVal.toFixed(2)));
+    const formatted = formatOptionWithExtraPrice(cleanName, extra);
+    setOptions((prev) => prev.map((o) => (o === oldOpt ? formatted : o)));
   };
 
   const handleRemoveOption = (opt: string) => {
@@ -126,10 +220,15 @@ export const ProductoModal: React.FC = () => {
     setPriceError(errPrice);
     if (errName || errDesc || errPrice) return;
 
-    const pendientes = newOptionInput
-      .split(',')
-      .map((s) => s.trim())
-      .filter((s) => Boolean(s) && !options.includes(s));
+    let finalOptions = options;
+    if (!modoPersonalizable && newOptionInput.trim()) {
+      const { nextList, error } = mergeVariantEntries(options, newOptionInput, newOptionPrice);
+      if (error) {
+        setVariantError(error);
+        return;
+      }
+      if (nextList) finalOptions = nextList;
+    }
 
     guardarProducto({
       name: name.trim(),
@@ -137,7 +236,7 @@ export const ProductoModal: React.FC = () => {
       description: description.trim(),
       price: parseFloat(price) || 0,
       status,
-      options: [...options, ...pendientes],
+      options: finalOptions,
       allowKitchenNotes,
     });
   };
@@ -173,9 +272,8 @@ export const ProductoModal: React.FC = () => {
               }}
               required
               placeholder="Ej. Cold Brew"
-              className={`w-full px-3 py-2 bg-stone-50 border rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/30 font-medium ${
-                nameError ? 'border-red-400 bg-red-50/40' : 'border-stone-200'
-              }`}
+              className={`w-full px-3 py-2 bg-stone-50 border rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/30 font-medium ${nameError ? 'border-red-400 bg-red-50/40' : 'border-stone-200'
+                }`}
             />
             {nameError && (
               <span className="text-xs text-red-600 font-semibold mt-1 block">{nameError}</span>
@@ -214,9 +312,8 @@ export const ProductoModal: React.FC = () => {
             }}
             required
             placeholder="Descripción de ingredientes y sabor..."
-            className={`w-full px-3 py-2 bg-stone-50 border rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/30 font-medium resize-none ${
-              descriptionError ? 'border-red-400 bg-red-50/40' : 'border-stone-200'
-            }`}
+            className={`w-full px-3 py-2 bg-stone-50 border rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/30 font-medium resize-none ${descriptionError ? 'border-red-400 bg-red-50/40' : 'border-stone-200'
+              }`}
           />
           {descriptionError && (
             <span className="text-xs text-red-600 font-semibold mt-1 block">
@@ -241,9 +338,8 @@ export const ProductoModal: React.FC = () => {
               }}
               required
               placeholder="70.00"
-              className={`w-full px-3 py-2 bg-stone-50 border rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/30 font-bold text-stone-900 ${
-                priceError ? 'border-red-400 bg-red-50/40' : 'border-stone-200'
-              }`}
+              className={`w-full px-3 py-2 bg-stone-50 border rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/30 font-bold text-stone-900 ${priceError ? 'border-red-400 bg-red-50/40' : 'border-stone-200'
+                }`}
             />
             {priceError && (
               <span className="text-xs text-red-600 font-semibold mt-1 block">{priceError}</span>
@@ -269,20 +365,24 @@ export const ProductoModal: React.FC = () => {
         <div className="space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <label className="block font-bold text-stone-700">
-              Opciones o variantes (opcional)
+              Variantes con precio (opcional)
             </label>
             <button
               type="button"
-              onClick={() => setModoPersonalizable((v) => !v)}
-              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-bold transition-colors ${
-                modoPersonalizable
-                  ? 'bg-[#FFF7ED] border-[#DF7B1B] text-[#7B3F00]'
-                  : 'bg-stone-50 border-stone-200 text-stone-600 hover:text-stone-900'
-              }`}
+              onClick={() => {
+                setModoPersonalizable((v) => !v);
+                setVariantError('');
+              }}
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-bold transition-colors ${modoPersonalizable
+                ? 'bg-[#FFF7ED] border-[#DF7B1B] text-[#7B3F00]'
+                : 'bg-stone-50 border-stone-200 text-stone-600 hover:text-stone-900'
+                }`}
             >
               <Sparkles className="w-3 h-3" />
               <span>
-                {modoPersonalizable ? 'Vista simple' : 'Modo personalizable (Base / Topping / Extra)'}
+                {modoPersonalizable
+                  ? 'Cambiar a variantes con precio'
+                  : 'Modo armar pedido (Base / Fruta / Topping / Extra)'}
               </span>
             </button>
           </div>
@@ -292,47 +392,179 @@ export const ProductoModal: React.FC = () => {
               options={options}
               onChange={setOptions}
               showFlavorsTab={!esMiniHotcakes}
+              basePrice={parsedBasePrice}
             />
           ) : (
-            <div className="flex flex-wrap items-center gap-1.5">
-              {options.map((opt) => (
-                <span
-                  key={opt}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-stone-100 text-stone-800 font-semibold text-xs border border-stone-200"
-                >
-                  {opt}
+            <div className="rounded-xl border border-[#E5DCD3] bg-[#FAF8F5] p-3 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-[11px] text-[#6E5A4E] font-medium">
+                  Agrega variantes con su precio individual (ej. Chico $55, Grande $70, Jarra $300 o
+                  Leche de avena +$10).
+                </p>
+                <div className="inline-flex items-center p-0.5 bg-white border border-[#E5DCD3] rounded-lg shrink-0">
                   <button
                     type="button"
-                    onClick={() => handleRemoveOption(opt)}
-                    className="text-stone-400 hover:text-stone-700 font-bold ml-1"
+                    onClick={() => {
+                      setVariantPriceMode('final');
+                      setVariantError('');
+                    }}
+                    className={`px-2 py-1 rounded-md text-[10px] font-extrabold transition-all ${
+                      variantPriceMode === 'final'
+                        ? 'bg-[#7B3F00] text-white'
+                        : 'text-[#6E5A4E] hover:text-[#1E110A]'
+                    }`}
                   >
-                    ×
+                    $ Precio final
                   </button>
-                </span>
-              ))}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setVariantPriceMode('extra');
+                      setVariantError('');
+                    }}
+                    className={`px-2 py-1 rounded-md text-[10px] font-extrabold transition-all ${
+                      variantPriceMode === 'extra'
+                        ? 'bg-[#7B3F00] text-white'
+                        : 'text-[#6E5A4E] hover:text-[#1E110A]'
+                    }`}
+                  >
+                    +$ Extra sobre base
+                  </button>
+                </div>
+              </div>
 
-              <div className="inline-flex items-center gap-1 w-full sm:w-auto">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5">
                 <input
                   type="text"
                   value={newOptionInput}
-                  onChange={(e) => setNewOptionInput(e.target.value)}
+                  onChange={(e) => {
+                    setNewOptionInput(e.target.value);
+                    if (variantError) setVariantError('');
+                  }}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') {
                       e.preventDefault();
                       handleAddOption();
                     }
                   }}
-                  placeholder="Ej. Vainilla, Natural..."
-                  className="flex-1 sm:w-44 px-2.5 py-1.5 bg-stone-50 border border-dashed border-stone-300 rounded-lg text-xs focus:outline-none"
+                  placeholder="Ej. Grande, Jarra, Leche de avena..."
+                  className="flex-1 px-3 py-1.5 bg-white border border-dashed border-[#D5C7BA] rounded-lg text-xs text-[#1E110A] focus:outline-none focus:border-[#DF7B1B]"
                 />
+                <div className="relative flex items-center sm:w-32 shrink-0">
+                  <span className="absolute left-2.5 text-[11px] font-bold text-[#8C7D73] pointer-events-none">
+                    {variantPriceMode === 'final' ? '$' : '+$'}
+                  </span>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.5"
+                    value={newOptionPrice}
+                    onChange={(e) => {
+                      setNewOptionPrice(e.target.value);
+                      if (variantError) setVariantError('');
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleAddOption();
+                      }
+                    }}
+                    placeholder={
+                      variantPriceMode === 'final' ? parsedBasePrice.toFixed(2) : '0.00'
+                    }
+                    aria-label="Precio de la variante"
+                    className={`w-full ${
+                      variantPriceMode === 'final' ? 'pl-6' : 'pl-7'
+                    } pr-2 py-1.5 bg-white border border-dashed border-[#D5C7BA] rounded-lg text-xs font-bold text-[#1E110A] focus:outline-none focus:border-[#DF7B1B]`}
+                  />
+                </div>
                 <button
                   type="button"
                   onClick={handleAddOption}
-                  className="px-2.5 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold rounded-lg border border-amber-200 text-xs shrink-0"
+                  className="px-3 py-1.5 bg-[#FFF7ED] hover:bg-[#FFEDD5] text-[#7B3F00] font-bold rounded-lg border border-[#FDBA74] text-xs inline-flex items-center justify-center gap-1 shrink-0"
                 >
-                  + Agregar
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Agregar</span>
                 </button>
               </div>
+
+              {variantError && (
+                <p className="text-[11px] text-red-600 font-semibold">{variantError}</p>
+              )}
+
+              {!variantError && newOptionInput.trim() && (() => {
+                const preview = buildVariantEntry(newOptionInput.split(',')[0], newOptionPrice);
+                if (preview.error || !preview.entry) return null;
+                const prevExtra = extractOptionExtraPrice(preview.entry);
+                const prevTotal = Number((parsedBasePrice + prevExtra).toFixed(2));
+                return (
+                  <p className="text-[11px] text-[#059669] font-semibold">
+                    Precio en comanda: ${prevTotal.toFixed(2)} MXN
+                    {prevExtra > 0
+                      ? ` (+$${formatOptionExtraTag(prevExtra)} sobre base)`
+                      : ' (precio base)'}
+                  </p>
+                );
+              })()}
+
+              {options.length > 0 && (
+                <div className="bg-white border border-[#E5DCD3] rounded-xl divide-y divide-[#F5EFEB] overflow-hidden">
+                  {options.map((opt) => {
+                    const cleanName = stripOptionExtraPrice(opt);
+                    const optExtra = extractOptionExtraPrice(opt);
+                    const optTotal = Number((parsedBasePrice + optExtra).toFixed(2));
+                    return (
+                      <div
+                        key={opt}
+                        className="px-3 py-2 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 text-xs"
+                      >
+                        <div className="flex items-center gap-2 min-w-0 flex-1">
+                          <span className="font-bold text-[#1E110A] truncate">{cleanName}</span>
+                          <span
+                            className={`text-[10px] font-black px-1.5 py-0.5 rounded-md shrink-0 ${
+                              optExtra > 0
+                                ? 'bg-[#ECFDF5] text-[#047857] border border-[#A7F3D0]'
+                                : 'bg-stone-100 text-stone-600 border border-stone-200'
+                            }`}
+                          >
+                            {optExtra > 0 ? `+$${formatOptionExtraTag(optExtra)}` : 'Base'}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-2 shrink-0">
+                          <div className="relative flex items-center w-24">
+                            <span className="absolute left-2 text-[10px] font-bold text-[#8C7D73] pointer-events-none">
+                              {variantPriceMode === 'final' ? '$' : '+$'}
+                            </span>
+                            <input
+                              type="number"
+                              min={variantPriceMode === 'final' ? parsedBasePrice : 0}
+                              step="0.5"
+                              value={variantPriceMode === 'final' ? optTotal : optExtra}
+                              onChange={(e) => handleUpdateOptionPrice(opt, e.target.value)}
+                              aria-label={`Precio de ${cleanName}`}
+                              className={`w-full ${
+                                variantPriceMode === 'final' ? 'pl-5' : 'pl-6'
+                              } pr-1.5 py-1 bg-[#FAF8F5] border border-[#D5C7BA] rounded-lg text-[11px] font-bold text-[#1E110A] focus:outline-none focus:border-[#DF7B1B] text-right`}
+                            />
+                          </div>
+                          <span className="text-[11px] font-black text-[#7B3F00] min-w-[54px] text-right">
+                            =${optTotal.toFixed(2)}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveOption(opt)}
+                            aria-label={`Quitar ${cleanName}`}
+                            className="text-stone-400 hover:text-red-600 font-bold px-1 text-sm leading-none"
+                          >
+                            ×
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
         </div>

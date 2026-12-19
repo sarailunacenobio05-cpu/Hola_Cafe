@@ -1,9 +1,29 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Check, Plus, Sparkles, X } from 'lucide-react';
 import { MenuItem } from '../../types';
-import { calculateDiscountedPrice } from '../../utils/formatters';
+import {
+  calculateDiscountedPrice,
+  extractOptionExtraPrice,
+  formatOptionExtraTag,
+  hasExplicitOptionPrice,
+  stripOptionExtraPrice,
+} from '../../utils/formatters';
 
-const EXTRA_TOPPING_PRICE = 5;
+const LEGACY_EXTRA_PRICE = 5;
+
+function getExtraItemPrice(raw: string): number {
+  return hasExplicitOptionPrice(raw) ? extractOptionExtraPrice(raw) : LEGACY_EXTRA_PRICE;
+}
+
+function formatOptionLabel(raw: string, fallbackExtra?: number): string {
+  const clean = stripOptionExtraPrice(raw);
+  const extra =
+    fallbackExtra !== undefined ? fallbackExtra : extractOptionExtraPrice(raw);
+  if (extra > 0) {
+    return `${clean} (+$${formatOptionExtraTag(extra)})`;
+  }
+  return clean;
+}
 
 const DEFAULT_BASES = [
   'Nutella',
@@ -99,22 +119,41 @@ export const PersonalizarPostreModal: React.FC<PersonalizarPostreModalProps> = (
     setList((prev) => (prev.includes(val) ? prev.filter((x) => x !== val) : [...prev, val]));
   };
 
-  const extraCost = selectedExtras.length * EXTRA_TOPPING_PRICE;
+  const selectionExtra =
+    tieneSaboresCasa && modo === 'sabor'
+      ? extractOptionExtraPrice(saborSeleccionado)
+      : [...selectedBases, ...selectedFrutas, ...selectedToppings].reduce(
+          (sum, item) => sum + extractOptionExtraPrice(item),
+          0,
+        );
+  const extrasOnlyCost = selectedExtras.reduce((sum, item) => sum + getExtraItemPrice(item), 0);
+  const extraCost = Number((selectionExtra + extrasOnlyCost).toFixed(2));
   const baseDiscounted = calculateDiscountedPrice(product.price, product.discountPercent);
   const totalUnitario = calculateDiscountedPrice(product.price + extraCost, product.discountPercent);
 
   const buildSummary = (): string => {
     const parts: string[] = [];
     if (tieneSaboresCasa && modo === 'sabor') {
-      parts.push(`Sabor: ${saborSeleccionado || parsed.sabores[0]}`);
+      parts.push(`Sabor: ${formatOptionLabel(saborSeleccionado || parsed.sabores[0])}`);
     } else {
-      if (selectedBases.length > 0) parts.push(`Base: ${selectedBases.join(', ')}`);
-      if (selectedFrutas.length > 0) parts.push(`Fruta: ${selectedFrutas.join(', ')}`);
-      if (selectedToppings.length > 0) parts.push(`Topping: ${selectedToppings.join(', ')}`);
+      if (selectedBases.length > 0) {
+        parts.push(`Base: ${selectedBases.map((b) => formatOptionLabel(b)).join(', ')}`);
+      }
+      if (selectedFrutas.length > 0) {
+        parts.push(`Fruta: ${selectedFrutas.map((f) => formatOptionLabel(f)).join(', ')}`);
+      }
+      if (selectedToppings.length > 0) {
+        parts.push(`Topping: ${selectedToppings.map((t) => formatOptionLabel(t)).join(', ')}`);
+      }
       if (parts.length === 0) parts.push('Al gusto (sin ingredientes seleccionados)');
     }
     if (selectedExtras.length > 0) {
-      parts.push(`Extras (+$${extraCost}): ${selectedExtras.join(', ')}`);
+      const cleanExtras = selectedExtras.map((e) => stripOptionExtraPrice(e)).join(', ');
+      if (extrasOnlyCost > 0) {
+        parts.push(`Extras (+$${formatOptionExtraTag(extrasOnlyCost)}): ${cleanExtras}`);
+      } else {
+        parts.push(`Extras: ${cleanExtras}`);
+      }
     }
     return parts.join(' · ');
   };
@@ -192,7 +231,7 @@ export const PersonalizarPostreModal: React.FC<PersonalizarPostreModalProps> = (
                           : 'bg-white border-[#E5DCD3] text-[#1E110A] hover:bg-[#FAF8F5]'
                       }`}
                     >
-                      <span>{sabor}</span>
+                      <span>{formatOptionLabel(sabor)}</span>
                       {active && <Check className="w-4 h-4 text-[#DF7B1B] shrink-0" />}
                     </button>
                   );
@@ -224,7 +263,7 @@ export const PersonalizarPostreModal: React.FC<PersonalizarPostreModalProps> = (
                             : 'bg-[#FAF8F5] border-[#E5DCD3] text-[#1E110A] hover:border-[#D5C7BA]'
                         }`}
                       >
-                        {base}
+                        {formatOptionLabel(base)}
                       </button>
                     );
                   })}
@@ -254,7 +293,7 @@ export const PersonalizarPostreModal: React.FC<PersonalizarPostreModalProps> = (
                             : 'bg-[#FAF8F5] border-[#E5DCD3] text-[#1E110A] hover:border-[#D5C7BA]'
                         }`}
                       >
-                        {fruta}
+                        {formatOptionLabel(fruta)}
                       </button>
                     );
                   })}
@@ -284,7 +323,7 @@ export const PersonalizarPostreModal: React.FC<PersonalizarPostreModalProps> = (
                             : 'bg-[#FAF8F5] border-[#E5DCD3] text-[#1E110A] hover:border-[#D5C7BA]'
                         }`}
                       >
-                        {top}
+                        {formatOptionLabel(top)}
                       </button>
                     );
                   })}
@@ -296,17 +335,18 @@ export const PersonalizarPostreModal: React.FC<PersonalizarPostreModalProps> = (
           <div className="pt-3 border-t border-[#EFE6DA]">
             <div className="flex items-center justify-between mb-2">
               <h4 className="text-xs font-black uppercase tracking-wider text-[#059669]">
-                Toppings extra (+${EXTRA_TOPPING_PRICE}.00 c/u)
+                Extras opcionales
               </h4>
               {selectedExtras.length > 0 && (
                 <span className="text-[11px] font-extrabold text-[#059669]">
-                  +{selectedExtras.length} (+${extraCost.toFixed(2)})
+                  +{selectedExtras.length} (+${extrasOnlyCost.toFixed(2)})
                 </span>
               )}
             </div>
             <div className="flex flex-wrap gap-2">
               {parsed.extras.map((extra) => {
                 const active = selectedExtras.includes(extra);
+                const itemPrice = getExtraItemPrice(extra);
                 return (
                   <button
                     type="button"
@@ -319,7 +359,7 @@ export const PersonalizarPostreModal: React.FC<PersonalizarPostreModalProps> = (
                     }`}
                   >
                     <Plus className="w-3 h-3" />
-                    <span>{extra} (+$5)</span>
+                    <span>{formatOptionLabel(extra, itemPrice)}</span>
                   </button>
                 );
               })}
