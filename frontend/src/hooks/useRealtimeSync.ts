@@ -3,6 +3,8 @@ import { User } from '../types';
 import { POLLING_INTERVALS } from '../constants';
 import { authService, syncService } from '../services';
 
+const OFFLINE_RETRY_MS = 3000;
+
 interface UseRealtimeSyncOptions {
   currentUser: User | null;
   onRemoteSync: (cambios: Record<string, string>) => void;
@@ -28,46 +30,63 @@ export function useRealtimeSync({
   const onStorageSyncRef = useRef(onStorageSync);
   onStorageSyncRef.current = onStorageSync;
 
-  const encolarCambioSync = useCallback((clave: string, valor: unknown) => {
-    if (!authService.getToken() || !hasHydratedFromServerRef.current) {
-      return;
-    }
+  const flushPendingChanges = useCallback(async () => {
+    if (isFlushingRef.current || !authService.getToken()) return;
+    const batch = { ...pendingSyncChangesRef.current };
+    if (Object.keys(batch).length === 0) return;
+
+    pendingSyncChangesRef.current = {};
+    isFlushingRef.current = true;
+    let huboError = false;
     try {
-      const serialized = typeof valor === 'string' ? valor : JSON.stringify(valor);
-      // Evita reenviar al servidor exactamente el mismo estado recibido (eco);
-      // pero si una fusión monotónica cambió el resultado respecto al remoto, sí se reenvía para converger.
-      if (lastSyncedValuesRef.current[clave] === serialized) {
+      const data = await syncService.enviarCambios(batch);
+      if (typeof data?.maxVersion === 'number' && data.maxVersion > syncVersionRef.current) {
+        syncVersionRef.current = data.maxVersion;
+      }
+    } catch {
+      huboError = true;
+      // Si no hay red o cayó el VPS, conserva los cambios y reintenta automáticamente
+      Object.entries(batch).forEach(([k, v]) => {
+        if (!(k in pendingSyncChangesRef.current)) {
+          pendingSyncChangesRef.current[k] = v;
+        }
+      });
+    } finally {
+      isFlushingRef.current = false;
+      if (huboError && Object.keys(pendingSyncChangesRef.current).length > 0) {
+        if (syncFlushTimerRef.current) clearTimeout(syncFlushTimerRef.current);
+        syncFlushTimerRef.current = setTimeout(() => {
+          flushPendingChanges();
+        }, OFFLINE_RETRY_MS);
+      }
+    }
+  }, []);
+
+  const encolarCambioSync = useCallback(
+    (clave: string, valor: unknown) => {
+      if (!authService.getToken() || !hasHydratedFromServerRef.current) {
         return;
       }
-
-      lastSyncedValuesRef.current[clave] = serialized;
-      localMutationSeqRef.current += 1;
-      pendingSyncChangesRef.current[clave] = serialized;
-
-      if (syncFlushTimerRef.current) clearTimeout(syncFlushTimerRef.current);
-      syncFlushTimerRef.current = setTimeout(async () => {
-        const batch = { ...pendingSyncChangesRef.current };
-        pendingSyncChangesRef.current = {};
-        if (Object.keys(batch).length === 0 || !authService.getToken()) return;
-        isFlushingRef.current = true;
-        try {
-          const data = await syncService.enviarCambios(batch);
-          if (typeof data?.maxVersion === 'number' && data.maxVersion > syncVersionRef.current) {
-            syncVersionRef.current = data.maxVersion;
-          }
-        } catch {
-          // Si falló la red, re-encolar para no perder el cambio local
-          Object.entries(batch).forEach(([k, v]) => {
-            if (!(k in pendingSyncChangesRef.current)) {
-              pendingSyncChangesRef.current[k] = v;
-            }
-          });
-        } finally {
-          isFlushingRef.current = false;
+      try {
+        const serialized = typeof valor === 'string' ? valor : JSON.stringify(valor);
+        // Evita reenviar al servidor exactamente el mismo estado recibido (eco);
+        // pero si una fusión monotónica cambió el resultado respecto al remoto, sí se reenvía para converger.
+        if (lastSyncedValuesRef.current[clave] === serialized) {
+          return;
         }
-      }, POLLING_INTERVALS.SYNC_DEBOUNCE_MS);
-    } catch {}
-  }, []);
+
+        lastSyncedValuesRef.current[clave] = serialized;
+        localMutationSeqRef.current += 1;
+        pendingSyncChangesRef.current[clave] = serialized;
+
+        if (syncFlushTimerRef.current) clearTimeout(syncFlushTimerRef.current);
+        syncFlushTimerRef.current = setTimeout(() => {
+          flushPendingChanges();
+        }, POLLING_INTERVALS.SYNC_DEBOUNCE_MS);
+      } catch {}
+    },
+    [flushPendingChanges],
+  );
 
   useEffect(() => {
     const handler = (e: StorageEvent) => {
@@ -76,6 +95,17 @@ export function useRealtimeSync({
     window.addEventListener('storage', handler);
     return () => window.removeEventListener('storage', handler);
   }, []);
+
+  useEffect(() => {
+    const handleOnline = () => {
+      if (Object.keys(pendingSyncChangesRef.current).length > 0) {
+        if (syncFlushTimerRef.current) clearTimeout(syncFlushTimerRef.current);
+        flushPendingChanges();
+      }
+    };
+    window.addEventListener('online', handleOnline);
+    return () => window.removeEventListener('online', handleOnline);
+  }, [flushPendingChanges]);
 
   useEffect(() => {
     if (!currentUser || !authService.getToken()) {

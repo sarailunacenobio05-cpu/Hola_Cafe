@@ -1,5 +1,5 @@
 -- HOLA CAFÉ - RESPALDO COMPLETO DE BASE DE DATOS
--- Incluye DDL (16 tablas) y DML limpio (3 usuarios base, menú completo actualizado, mesas disponibles).
+-- Incluye DDL (16 tablas) y DML limpio (3 usuarios base, menú completo actualizado, mesas disponibles, estado_operativo limpio).
 
 CREATE DATABASE IF NOT EXISTS holacafe_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE holacafe_db;
@@ -682,3 +682,13 @@ INSERT INTO mesas (id, numero, capacidad, estado, mesero_id) VALUES
 -- 7. BOTONES (Configuración limpia V4 con botón físico en Mesa 03)
 INSERT INTO botones (id, nombre, mesa_id, bateria, estado) VALUES
 ('BOT-M03', 'Botón de Mesa 03', 'M03', 85, 'En línea');
+
+-- 8. ESTADO_OPERATIVO (Estado inicial limpio para sincronización entre terminales)
+INSERT INTO estado_operativo (clave, valor, version) VALUES
+('cortesCaja', '[]', 1),
+('ticketsRegistrados', '[]', 1),
+('cocinaTickets', '[]', 1),
+('barAlerts', '[]', 1),
+('mesasAtendidas', '{}', 1),
+('descuentos', '{}', 1),
+('ultimoFolio', '1000', 1);

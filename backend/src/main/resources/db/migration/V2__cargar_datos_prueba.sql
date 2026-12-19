@@ -472,3 +472,13 @@ INSERT INTO mesas (id, numero, capacidad, estado, mesero_id) VALUES
 -- 7. BOTONES (Configuración limpia V4 con botón físico en Mesa 03)
 INSERT INTO botones (id, nombre, mesa_id, bateria, estado) VALUES
 ('BOT-M03', 'Botón de Mesa 03', 'M03', 85, 'En línea');
+
+-- 8. ESTADO_OPERATIVO (Estado inicial limpio para sincronización entre terminales)
+INSERT INTO estado_operativo (clave, valor, version) VALUES
+('cortesCaja', '[]', 1),
+('ticketsRegistrados', '[]', 1),
+('cocinaTickets', '[]', 1),
+('barAlerts', '[]', 1),
+('mesasAtendidas', '{}', 1),
+('descuentos', '{}', 1),
+('ultimoFolio', '1000', 1);
