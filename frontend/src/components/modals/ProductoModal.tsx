@@ -14,16 +14,16 @@ const PRODUCT_CATEGORIES = [
   'Crepas y Waffles Dulces',
   'Mini Hotcakes',
   'Snacks y Botanas',
-  'Bebidas Calientes',
+  'Hola Cafesito',
   'Té',
-  'Bebidas Frías',
+  'Tisanas',
   'Frappés',
-  'Frappé Picoso',
-  'Sodas Italianas',
+  'Otras Bebidas Frappeadas',
+  'Holi Soda',
   'Smoothies',
   'Skimos',
   'Licuados',
-  'Algo Fresco',
+  'Refresh',
   'Coctelería',
   'Otros',
 ];
@@ -50,7 +50,7 @@ export const ProductoModal: React.FC = () => {
 
   const [name, setName] = useState('');
   const [nameError, setNameError] = useState('');
-  const [category, setCategory] = useState('Bebidas Frías');
+  const [category, setCategory] = useState('Hola Cafesito');
   const [description, setDescription] = useState('');
   const [descriptionError, setDescriptionError] = useState('');
   const [price, setPrice] = useState('70.00');

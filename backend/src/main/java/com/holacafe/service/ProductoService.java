@@ -18,6 +18,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @Service
 @RequiredArgsConstructor
@@ -117,6 +119,8 @@ public class ProductoService {
                 .orElseThrow(() -> new ResourceNotFoundException("Producto no encontrado con ID: " + id));
     }
 
+    private static final Pattern EXTRA_PRICE_PATTERN = Pattern.compile("\\+\\$(\\d+(?:\\.\\d{1,2})?)");
+
     private void aplicarOpciones(ProductoMenu producto, List<String> nombresOpciones) {
         if (nombresOpciones == null) return;
         producto.getOpciones().clear();
@@ -126,12 +130,23 @@ public class ProductoService {
             OpcionProducto opcion = new OpcionProducto();
             opcion.setProducto(producto);
             opcion.setNombre(limpio);
-            opcion.setPrecioExtra(
-                    limpio.toLowerCase().startsWith("extra:")
-                            ? new BigDecimal("5.00")
-                            : BigDecimal.ZERO);
+            opcion.setPrecioExtra(resolverPrecioExtraOpcion(limpio));
             producto.getOpciones().add(opcion);
         }
+    }
+
+    private BigDecimal resolverPrecioExtraOpcion(String nombreOpcion) {
+        Matcher matcher = EXTRA_PRICE_PATTERN.matcher(nombreOpcion);
+        if (matcher.find()) {
+            try {
+                return new BigDecimal(matcher.group(1));
+            } catch (NumberFormatException ignored) {
+                // fallback below
+            }
+        }
+        return nombreOpcion.toLowerCase().startsWith("extra:")
+                ? new BigDecimal("5.00")
+                : BigDecimal.ZERO;
     }
 
     private CategoriaMenu resolverCategoria(String nombreCategoria) {

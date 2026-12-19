@@ -72,3 +72,11 @@ export function calculateDiscountedPrice(price: number, discountPercent?: number
   if (pct <= 0) return price;
   return Number((price * (1 - pct / 100)).toFixed(2));
 }
+
+export function extractOptionExtraPrice(option?: string): number {
+  if (!option) return 0;
+  const match = option.match(/\+\$(\d+(?:\.\d{1,2})?)/);
+  if (!match) return 0;
+  const val = parseFloat(match[1]);
+  return Number.isFinite(val) && val > 0 ? val : 0;
+}

@@ -13,7 +13,7 @@ import {
   esProductoPersonalizable,
   PersonalizarPostreModal,
 } from '../components/comandero/PersonalizarPostreModal';
-import { normalizeText } from '../utils/formatters';
+import { extractOptionExtraPrice, normalizeText } from '../utils/formatters';
 import manitaComandaImg from '../img/ManitaComanda.jpg';
 import manitaCancelarMesaImg from '../img/ManitaCancelarMesa.jpg';
 
@@ -133,7 +133,8 @@ export const ComanderoView: React.FC = () => {
       product.options && product.options.length > 0
         ? selectedOptionsByProduct[product.id] || product.options[0]
         : undefined;
-    agregarItemToOrder(currentTableId, product, chosenOption);
+    const extraPrice = extractOptionExtraPrice(chosenOption);
+    agregarItemToOrder(currentTableId, product, chosenOption, undefined, extraPrice);
   };
 
   const handleEnviarACocina = () => {

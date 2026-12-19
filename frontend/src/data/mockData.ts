@@ -148,53 +148,55 @@ export const INITIAL_MENU_ITEMS: MenuItem[] = [
   // Mini Hotcakes
   { id: 'prod-11', name: 'Arma Mini Hotcakes (12 pz)', category: 'Mini Hotcakes', description: '12 mini hotcakes: elige Base, Fruta y Topping (extra +$5 c/u)', price: 95.0, status: 'DISPONIBLE', options: MINI_HOTCAKES_OPTIONS, allowKitchenNotes: true },
 
-  // Bebidas Calientes
-  { id: 'prod-14', name: 'Espresso', category: 'Bebidas Calientes', description: 'Shot concentrado de café de especialidad', price: 45.0, status: 'DISPONIBLE', allowKitchenNotes: false },
-  { id: 'prod-15', name: 'Americano', category: 'Bebidas Calientes', description: 'Espresso diluido en agua caliente a 90°C', price: 50.0, status: 'DISPONIBLE', allowKitchenNotes: false },
-  { id: 'prod-18', name: 'Moka', category: 'Bebidas Calientes', description: 'Espresso con chocolate artesanal y leche vaporizada', price: 75.0, status: 'DISPONIBLE', allowKitchenNotes: true },
-  { id: 'prod-16', name: 'Cappuccino', category: 'Bebidas Calientes', description: 'Espresso con leche espumada (Cajeta, Rompope, Vainilla o Crema irlandesa)', price: 70.0, status: 'DISPONIBLE', options: ['Cajeta', 'Rompope', 'Vainilla', 'Crema irlandesa'], allowKitchenNotes: true },
-  { id: 'prod-17', name: 'Latte', category: 'Bebidas Calientes', description: 'Café con leche cremosa (Caramelo, Vainilla, Matcha latte o Chai)', price: 75.0, status: 'DISPONIBLE', options: ['Caramelo', 'Vainilla', 'Matcha latte', 'Chai'], allowKitchenNotes: true },
+  // Hola Cafesito (Frío o caliente; +$10 leche de avena, almendra o coco)
+  { id: 'prod-15', name: 'Americano', category: 'Hola Cafesito', description: 'Café americano frío o caliente', price: 30.0, status: 'DISPONIBLE', options: ['Caliente', 'Frío'], allowKitchenNotes: true },
+  { id: 'prod-16', name: 'Capuchino', category: 'Hola Cafesito', description: 'Capuchino frío o caliente (leche de avena, almendra o coco +$10)', price: 40.0, status: 'DISPONIBLE', options: ['Caliente · Leche normal', 'Frío · Leche normal', 'Caliente · Leche de avena (+$10)', 'Frío · Leche de avena (+$10)', 'Caliente · Leche de almendra (+$10)', 'Frío · Leche de almendra (+$10)', 'Caliente · Leche de coco (+$10)', 'Frío · Leche de coco (+$10)'], allowKitchenNotes: true },
+  { id: 'prod-102', name: 'Capuchino Cajeta', category: 'Hola Cafesito', description: 'Capuchino sabor cajeta, frío o caliente (leche vegetal +$10)', price: 50.0, status: 'DISPONIBLE', options: ['Caliente · Leche normal', 'Frío · Leche normal', 'Caliente · Leche de avena (+$10)', 'Frío · Leche de avena (+$10)', 'Caliente · Leche de almendra (+$10)', 'Frío · Leche de almendra (+$10)', 'Caliente · Leche de coco (+$10)', 'Frío · Leche de coco (+$10)'], allowKitchenNotes: true },
+  { id: 'prod-103', name: 'Capuchino Rompope', category: 'Hola Cafesito', description: 'Capuchino sabor rompope, frío o caliente (leche vegetal +$10)', price: 50.0, status: 'DISPONIBLE', options: ['Caliente · Leche normal', 'Frío · Leche normal', 'Caliente · Leche de avena (+$10)', 'Frío · Leche de avena (+$10)', 'Caliente · Leche de almendra (+$10)', 'Frío · Leche de almendra (+$10)', 'Caliente · Leche de coco (+$10)', 'Frío · Leche de coco (+$10)'], allowKitchenNotes: true },
+  { id: 'prod-104', name: 'Capuchino Vainilla', category: 'Hola Cafesito', description: 'Capuchino sabor vainilla, frío o caliente (leche vegetal +$10)', price: 50.0, status: 'DISPONIBLE', options: ['Caliente · Leche normal', 'Frío · Leche normal', 'Caliente · Leche de avena (+$10)', 'Frío · Leche de avena (+$10)', 'Caliente · Leche de almendra (+$10)', 'Frío · Leche de almendra (+$10)', 'Caliente · Leche de coco (+$10)', 'Frío · Leche de coco (+$10)'], allowKitchenNotes: true },
+  { id: 'prod-105', name: 'Capuchino Chocolate', category: 'Hola Cafesito', description: 'Capuchino sabor chocolate, frío o caliente (leche vegetal +$10)', price: 50.0, status: 'DISPONIBLE', options: ['Caliente · Leche normal', 'Frío · Leche normal', 'Caliente · Leche de avena (+$10)', 'Frío · Leche de avena (+$10)', 'Caliente · Leche de almendra (+$10)', 'Frío · Leche de almendra (+$10)', 'Caliente · Leche de coco (+$10)', 'Frío · Leche de coco (+$10)'], allowKitchenNotes: true },
+  { id: 'prod-17', name: 'Latte', category: 'Hola Cafesito', description: 'Café latte frío o caliente (leche de avena, almendra o coco +$10)', price: 45.0, status: 'DISPONIBLE', options: ['Caliente · Leche normal', 'Frío · Leche normal', 'Caliente · Leche de avena (+$10)', 'Frío · Leche de avena (+$10)', 'Caliente · Leche de almendra (+$10)', 'Frío · Leche de almendra (+$10)', 'Caliente · Leche de coco (+$10)', 'Frío · Leche de coco (+$10)'], allowKitchenNotes: true },
+  { id: 'prod-43', name: 'Caramel Latte', category: 'Hola Cafesito', description: 'Latte con caramelo, frío o caliente (leche vegetal +$10)', price: 50.0, status: 'DISPONIBLE', options: ['Caliente · Leche normal', 'Frío · Leche normal', 'Caliente · Leche de avena (+$10)', 'Frío · Leche de avena (+$10)', 'Caliente · Leche de almendra (+$10)', 'Frío · Leche de almendra (+$10)', 'Caliente · Leche de coco (+$10)', 'Frío · Leche de coco (+$10)'], allowKitchenNotes: true },
+  { id: 'prod-42', name: 'Vainilla Latte', category: 'Hola Cafesito', description: 'Latte con vainilla, frío o caliente (leche vegetal +$10)', price: 50.0, status: 'DISPONIBLE', options: ['Caliente · Leche normal', 'Frío · Leche normal', 'Caliente · Leche de avena (+$10)', 'Frío · Leche de avena (+$10)', 'Caliente · Leche de almendra (+$10)', 'Frío · Leche de almendra (+$10)', 'Caliente · Leche de coco (+$10)', 'Frío · Leche de coco (+$10)'], allowKitchenNotes: true },
+  { id: 'prod-46', name: 'Chai', category: 'Hola Cafesito', description: 'Té chai especiado con leche, frío o caliente (leche vegetal +$10)', price: 45.0, status: 'DISPONIBLE', options: ['Caliente · Leche normal', 'Frío · Leche normal', 'Caliente · Leche de avena (+$10)', 'Frío · Leche de avena (+$10)', 'Caliente · Leche de almendra (+$10)', 'Frío · Leche de almendra (+$10)', 'Caliente · Leche de coco (+$10)', 'Frío · Leche de coco (+$10)'], allowKitchenNotes: true },
 
-  // Té
-  { id: 'prod-38', name: 'Té Manzana-Canela', category: 'Té', description: 'Infusión caliente aromática de manzana y canela', price: 55.0, status: 'DISPONIBLE', allowKitchenNotes: false },
-  { id: 'prod-39', name: 'Té Durazno', category: 'Té', description: 'Infusión caliente dulce de durazno natural', price: 55.0, status: 'DISPONIBLE', allowKitchenNotes: false },
-  { id: 'prod-40', name: 'Té Frutos Rojos', category: 'Té', description: 'Infusión frutal caliente de moras y frutos rojos', price: 55.0, status: 'DISPONIBLE', allowKitchenNotes: false },
-  { id: 'prod-41', name: 'Té Manzanilla', category: 'Té', description: 'Infusión herbal tradicional de manzanilla', price: 50.0, status: 'DISPONIBLE', allowKitchenNotes: false },
+  // Té (Frío o caliente - $25)
+  { id: 'prod-41', name: 'Té Manzanilla', category: 'Té', description: 'Infusión de manzanilla, frío o caliente', price: 25.0, status: 'DISPONIBLE', options: ['Caliente', 'Frío'], allowKitchenNotes: false },
+  { id: 'prod-39', name: 'Té Limón', category: 'Té', description: 'Infusión de limón, frío o caliente', price: 25.0, status: 'DISPONIBLE', options: ['Caliente', 'Frío'], allowKitchenNotes: false },
+  { id: 'prod-40', name: 'Té Frutos Rojos', category: 'Té', description: 'Infusión de frutos rojos, frío o caliente', price: 25.0, status: 'DISPONIBLE', options: ['Caliente', 'Frío'], allowKitchenNotes: false },
+  { id: 'prod-38', name: 'Té Manzana Canela', category: 'Té', description: 'Infusión de manzana canela, frío o caliente', price: 25.0, status: 'DISPONIBLE', options: ['Caliente', 'Frío'], allowKitchenNotes: false },
 
-  // Bebidas Frías
-  { id: 'prod-26', name: 'Iced Latte', category: 'Bebidas Frías', description: 'Espresso frío con leche servido sobre hielo', price: 75.0, status: 'DISPONIBLE', allowKitchenNotes: true },
-  { id: 'prod-42', name: 'Iced Vainilla', category: 'Bebidas Frías', description: 'Latte frío con jarabe de vainilla', price: 80.0, status: 'DISPONIBLE', allowKitchenNotes: true },
-  { id: 'prod-43', name: 'Iced Caramel', category: 'Bebidas Frías', description: 'Latte frío con caramelo cremoso', price: 80.0, status: 'DISPONIBLE', allowKitchenNotes: true },
-  { id: 'prod-44', name: 'Strawberry Matcha Latte', category: 'Bebidas Frías', description: 'Matcha ceremonial frío sobre leche y puré de fresa', price: 90.0, status: 'DISPONIBLE', allowKitchenNotes: true },
-  { id: 'prod-45', name: 'Matcha', category: 'Bebidas Frías', description: 'Té verde matcha ceremonial japonés en las rocas', price: 85.0, status: 'DISPONIBLE', allowKitchenNotes: true },
-  { id: 'prod-46', name: 'Chai', category: 'Bebidas Frías', description: 'Té chai especiado frío con leche sobre hielo', price: 80.0, status: 'DISPONIBLE', allowKitchenNotes: true },
+  // Tisanas (Caliente $40 / Fría $45)
+  { id: 'prod-106', name: 'Tisana Pétalo de Rosa', category: 'Tisanas', description: 'Tisana aromática pétalo de rosa (caliente $40 / fría $45)', price: 40.0, status: 'DISPONIBLE', options: ['Caliente', 'Frío (+$5)'], allowKitchenNotes: false },
+  { id: 'prod-107', name: 'Tisana Tropical', category: 'Tisanas', description: 'Tisana frutal tropical (caliente $40 / fría $45)', price: 40.0, status: 'DISPONIBLE', options: ['Caliente', 'Frío (+$5)'], allowKitchenNotes: false },
+  { id: 'prod-108', name: 'Tisana Fresa Kiwi', category: 'Tisanas', description: 'Tisana frutal de fresa y kiwi (caliente $40 / fría $45)', price: 40.0, status: 'DISPONIBLE', options: ['Caliente', 'Frío (+$5)'], allowKitchenNotes: false },
+  { id: 'prod-109', name: 'Tisana Frutos Rojos', category: 'Tisanas', description: 'Tisana frutal de frutos rojos (caliente $40 / fría $45)', price: 40.0, status: 'DISPONIBLE', options: ['Caliente', 'Frío (+$5)'], allowKitchenNotes: false },
 
-  // Frappés
-  { id: 'prod-47', name: 'Moka', category: 'Frappés', description: 'Frappé cremoso de café y chocolate', price: 85.0, status: 'DISPONIBLE', allowKitchenNotes: true },
-  { id: 'prod-48', name: 'Vainilla', category: 'Frappés', description: 'Frappé clásico con esencia de vainilla', price: 85.0, status: 'DISPONIBLE', allowKitchenNotes: true },
-  { id: 'prod-49', name: 'Chai', category: 'Frappés', description: 'Frappé especiado de té chai', price: 85.0, status: 'DISPONIBLE', allowKitchenNotes: true },
-  { id: 'prod-50', name: 'Horchata Melón', category: 'Frappés', description: 'Frappé cremoso de horchata con melón', price: 85.0, status: 'DISPONIBLE', allowKitchenNotes: true },
-  { id: 'prod-51', name: 'Chocolate Blanco', category: 'Frappés', description: 'Frappé dulce de chocolate blanco', price: 85.0, status: 'DISPONIBLE', allowKitchenNotes: true },
-  { id: 'prod-52', name: 'Oreo', category: 'Frappés', description: 'Frappé con galleta Oreo triturada', price: 90.0, status: 'DISPONIBLE', allowKitchenNotes: true },
-  { id: 'prod-53', name: 'Lotus', category: 'Frappés', description: 'Frappé cremoso de galleta caramelizada Lotus Biscoff', price: 95.0, status: 'DISPONIBLE', allowKitchenNotes: true },
-  { id: 'prod-54', name: 'Chips Ahoy', category: 'Frappés', description: 'Frappé con trozos de galleta con chispas de chocolate', price: 90.0, status: 'DISPONIBLE', allowKitchenNotes: true },
-  { id: 'prod-55', name: 'Ferrero', category: 'Frappés', description: 'Frappé de avellana y chocolate estilo Ferrero', price: 95.0, status: 'DISPONIBLE', allowKitchenNotes: true },
-  { id: 'prod-56', name: 'Cajeta', category: 'Frappés', description: 'Frappé de café y cajeta artesanal', price: 85.0, status: 'DISPONIBLE', allowKitchenNotes: true },
-  { id: 'prod-57', name: 'Chocorrol', category: 'Frappés', description: 'Frappé especial inspirado en Chocorrol', price: 90.0, status: 'DISPONIBLE', allowKitchenNotes: true },
-  { id: 'prod-58', name: 'Gansito', category: 'Frappés', description: 'Frappé especial con fresa, chocolate y crema', price: 90.0, status: 'DISPONIBLE', allowKitchenNotes: true },
-  { id: 'prod-59', name: 'Rompope', category: 'Frappés', description: 'Frappé cremoso con sabor tradicional a rompope', price: 85.0, status: 'DISPONIBLE', allowKitchenNotes: true },
-  { id: 'prod-60', name: 'Caramelo', category: 'Frappés', description: 'Frappé de café con caramelo suave', price: 85.0, status: 'DISPONIBLE', allowKitchenNotes: true },
+  // Frappés (+$10 leche de avena, almendra o coco)
+  { id: 'prod-48', name: 'Vainilla', category: 'Frappés', description: 'Frappé clásico de vainilla (leche vegetal +$10)', price: 55.0, status: 'DISPONIBLE', options: ['Leche normal', 'Leche de avena (+$10)', 'Leche de almendra (+$10)', 'Leche de coco (+$10)'], allowKitchenNotes: true },
+  { id: 'prod-49', name: 'Chai', category: 'Frappés', description: 'Frappé especiado de té chai (leche vegetal +$10)', price: 55.0, status: 'DISPONIBLE', options: ['Leche normal', 'Leche de avena (+$10)', 'Leche de almendra (+$10)', 'Leche de coco (+$10)'], allowKitchenNotes: true },
+  { id: 'prod-56', name: 'Cajeta', category: 'Frappés', description: 'Frappé de cajeta artesanal (leche vegetal +$10)', price: 55.0, status: 'DISPONIBLE', options: ['Leche normal', 'Leche de avena (+$10)', 'Leche de almendra (+$10)', 'Leche de coco (+$10)'], allowKitchenNotes: true },
+  { id: 'prod-59', name: 'Rompope', category: 'Frappés', description: 'Frappé cremoso sabor rompope (leche vegetal +$10)', price: 55.0, status: 'DISPONIBLE', options: ['Leche normal', 'Leche de avena (+$10)', 'Leche de almendra (+$10)', 'Leche de coco (+$10)'], allowKitchenNotes: true },
+  { id: 'prod-60', name: 'Caramelo', category: 'Frappés', description: 'Frappé suave de caramelo (leche vegetal +$10)', price: 55.0, status: 'DISPONIBLE', options: ['Leche normal', 'Leche de avena (+$10)', 'Leche de almendra (+$10)', 'Leche de coco (+$10)'], allowKitchenNotes: true },
+  { id: 'prod-57', name: 'Chocorrol', category: 'Frappés', description: 'Frappé especial inspirado en Chocorrol (leche vegetal +$10)', price: 65.0, status: 'DISPONIBLE', options: ['Leche normal', 'Leche de avena (+$10)', 'Leche de almendra (+$10)', 'Leche de coco (+$10)'], allowKitchenNotes: true },
+  { id: 'prod-58', name: 'Gansito', category: 'Frappés', description: 'Frappé especial con fresa, chocolate y crema (leche vegetal +$10)', price: 65.0, status: 'DISPONIBLE', options: ['Leche normal', 'Leche de avena (+$10)', 'Leche de almendra (+$10)', 'Leche de coco (+$10)'], allowKitchenNotes: true },
+  { id: 'prod-52', name: 'Oreo', category: 'Frappés', description: 'Frappé con galleta Oreo triturada (leche vegetal +$10)', price: 65.0, status: 'DISPONIBLE', options: ['Leche normal', 'Leche de avena (+$10)', 'Leche de almendra (+$10)', 'Leche de coco (+$10)'], allowKitchenNotes: true },
+  { id: 'prod-53', name: 'Lotus', category: 'Frappés', description: 'Frappé cremoso de galleta Lotus Biscoff (leche vegetal +$10)', price: 65.0, status: 'DISPONIBLE', options: ['Leche normal', 'Leche de avena (+$10)', 'Leche de almendra (+$10)', 'Leche de coco (+$10)'], allowKitchenNotes: true },
+  { id: 'prod-54', name: 'Chips Ahoy', category: 'Frappés', description: 'Frappé con galleta Chips Ahoy (leche vegetal +$10)', price: 65.0, status: 'DISPONIBLE', options: ['Leche normal', 'Leche de avena (+$10)', 'Leche de almendra (+$10)', 'Leche de coco (+$10)'], allowKitchenNotes: true },
+  { id: 'prod-55', name: 'Ferrero', category: 'Frappés', description: 'Frappé de avellana y chocolate estilo Ferrero (leche vegetal +$10)', price: 65.0, status: 'DISPONIBLE', options: ['Leche normal', 'Leche de avena (+$10)', 'Leche de almendra (+$10)', 'Leche de coco (+$10)'], allowKitchenNotes: true },
 
-  // Frappé Picoso
-  { id: 'prod-61', name: 'Tamarindo-Pelón', category: 'Frappé Picoso', description: 'Frappé frutal picoso con tamarindo y chamoy', price: 85.0, status: 'DISPONIBLE', allowKitchenNotes: true },
-  { id: 'prod-62', name: 'Pica-Fresa', category: 'Frappé Picoso', description: 'Frappé de fresa enchilada con chamoy y chile', price: 85.0, status: 'DISPONIBLE', allowKitchenNotes: true },
-  { id: 'prod-63', name: 'Mango-Chamoy', category: 'Frappé Picoso', description: 'Frappé de mango natural con chamoy y chile en polvo', price: 85.0, status: 'DISPONIBLE', allowKitchenNotes: true },
+  // Otras Bebidas Frappeadas
+  { id: 'prod-61', name: 'Tamarindo', category: 'Otras Bebidas Frappeadas', description: 'Bebida frappeada de tamarindo con chamoy', price: 65.0, status: 'DISPONIBLE', allowKitchenNotes: true },
+  { id: 'prod-62', name: 'Pica Fresa', category: 'Otras Bebidas Frappeadas', description: 'Bebida frappeada de pica fresa con chamoy', price: 65.0, status: 'DISPONIBLE', allowKitchenNotes: true },
+  { id: 'prod-63', name: 'Mango-Chamoy', category: 'Otras Bebidas Frappeadas', description: 'Bebida frappeada de mango con chamoy', price: 65.0, status: 'DISPONIBLE', allowKitchenNotes: true },
 
-  // Sodas Italianas
-  { id: 'prod-64', name: 'Manzana Verde', category: 'Sodas Italianas', description: 'Soda italiana refrescante de manzana verde', price: 65.0, status: 'DISPONIBLE', allowKitchenNotes: false },
-  { id: 'prod-65', name: 'Fresa', category: 'Sodas Italianas', description: 'Soda italiana gasificada con jarabe de fresa', price: 65.0, status: 'DISPONIBLE', allowKitchenNotes: false },
-  { id: 'prod-66', name: 'Kiwi', category: 'Sodas Italianas', description: 'Soda italiana dulce-ácida de kiwi', price: 65.0, status: 'DISPONIBLE', allowKitchenNotes: false },
-  { id: 'prod-67', name: 'Maracuyá', category: 'Sodas Italianas', description: 'Soda italiana de fruta de la pasión', price: 65.0, status: 'DISPONIBLE', allowKitchenNotes: false },
+  // Holi Soda ($60 todas con perlas explosivas; extra de perlas +$10)
+  { id: 'prod-110', name: 'Mora Azul', category: 'Holi Soda', description: 'Soda de mora azul con perlas explosivas (extra de perlas +$10)', price: 60.0, status: 'DISPONIBLE', options: ['Con perlas explosivas', 'Con perlas + Extra perlas (+$10)'], allowKitchenNotes: false },
+  { id: 'prod-111', name: 'Mandarina', category: 'Holi Soda', description: 'Soda de mandarina con perlas explosivas (extra de perlas +$10)', price: 60.0, status: 'DISPONIBLE', options: ['Con perlas explosivas', 'Con perlas + Extra perlas (+$10)'], allowKitchenNotes: false },
+  { id: 'prod-66', name: 'Kiwi', category: 'Holi Soda', description: 'Soda de kiwi con perlas explosivas (extra de perlas +$10)', price: 60.0, status: 'DISPONIBLE', options: ['Con perlas explosivas', 'Con perlas + Extra perlas (+$10)'], allowKitchenNotes: false },
+  { id: 'prod-64', name: 'Manzana Verde', category: 'Holi Soda', description: 'Soda de manzana verde con perlas explosivas (extra de perlas +$10)', price: 60.0, status: 'DISPONIBLE', options: ['Con perlas explosivas', 'Con perlas + Extra perlas (+$10)'], allowKitchenNotes: false },
+  { id: 'prod-65', name: 'Fresa', category: 'Holi Soda', description: 'Soda de fresa con perlas explosivas (extra de perlas +$10)', price: 60.0, status: 'DISPONIBLE', options: ['Con perlas explosivas', 'Con perlas + Extra perlas (+$10)'], allowKitchenNotes: false },
+  { id: 'prod-112', name: 'Frutos Rojos', category: 'Holi Soda', description: 'Soda de frutos rojos con perlas explosivas (extra de perlas +$10)', price: 60.0, status: 'DISPONIBLE', options: ['Con perlas explosivas', 'Con perlas + Extra perlas (+$10)'], allowKitchenNotes: false },
 
   // Smoothies
   { id: 'prod-68', name: 'Tropical', category: 'Smoothies', description: 'Smoothie tropical refrescante (Agua o Leche)', price: 75.0, status: 'DISPONIBLE', options: ['Agua', 'Leche'], allowKitchenNotes: true },
@@ -212,14 +214,10 @@ export const INITIAL_MENU_ITEMS: MenuItem[] = [
   { id: 'prod-76', name: 'Fresa', category: 'Licuados', description: 'Licuado natural de fresa con leche', price: 65.0, status: 'DISPONIBLE', allowKitchenNotes: true },
   { id: 'prod-77', name: 'Manzana-Avena', category: 'Licuados', description: 'Licuado nutritivo de manzana con avena', price: 70.0, status: 'DISPONIBLE', allowKitchenNotes: true },
 
-  // Algo Fresco
-  { id: 'prod-78', name: 'Limonada', category: 'Algo Fresco', description: 'Limonada fresca preparada al momento (Natural o Mineral)', price: 50.0, status: 'DISPONIBLE', options: ['Natural', 'Mineral'], allowKitchenNotes: false },
-  { id: 'prod-79', name: 'Naranjada', category: 'Algo Fresco', description: 'Naranjada fresca (Natural o Mineral)', price: 55.0, status: 'DISPONIBLE', options: ['Natural', 'Mineral'], allowKitchenNotes: false },
-  { id: 'prod-80', name: 'Limonada Mineral Frutos Rojos', category: 'Algo Fresco', description: 'Limonada mineral con infusión de frutos rojos', price: 65.0, status: 'DISPONIBLE', allowKitchenNotes: false },
-  { id: 'prod-81', name: 'Limonada Mineral Pitahaya', category: 'Algo Fresco', description: 'Limonada mineral con pulpa de pitahaya', price: 65.0, status: 'DISPONIBLE', allowKitchenNotes: false },
-  { id: 'prod-82', name: 'Limonada Fresa Limón', category: 'Algo Fresco', description: 'Refrescante combinación de fresa y limón', price: 65.0, status: 'DISPONIBLE', allowKitchenNotes: false },
-  { id: 'prod-83', name: 'Limonada Frambuesa', category: 'Algo Fresco', description: 'Limonada fresca con toque de frambuesa', price: 65.0, status: 'DISPONIBLE', allowKitchenNotes: false },
-  { id: 'prod-84', name: 'Limonada Tropical', category: 'Algo Fresco', description: 'Limonada especial (Mango maracuyá o Hierbabuena)', price: 65.0, status: 'DISPONIBLE', options: ['Mango maracuyá', 'Hierbabuena'], allowKitchenNotes: false },
+  // Refresh
+  { id: 'prod-78', name: 'Limonada', category: 'Refresh', description: 'Limonada fresca (Natural $40 / Mineral $45)', price: 40.0, status: 'DISPONIBLE', options: ['Natural', 'Mineral (+$5)'], allowKitchenNotes: false },
+  { id: 'prod-79', name: 'Naranjada', category: 'Refresh', description: 'Naranjada fresca (Natural $40 / Mineral $45)', price: 40.0, status: 'DISPONIBLE', options: ['Natural', 'Mineral (+$5)'], allowKitchenNotes: false },
+  { id: 'prod-80', name: 'Limonada Mineral Frutos Rojos', category: 'Refresh', description: 'Limonada mineral con frutos rojos', price: 55.0, status: 'DISPONIBLE', allowKitchenNotes: false },
 
   // Coctelería
   { id: 'prod-85', name: 'Copa de Vino', category: 'Coctelería', description: 'Copa de vino tinto o blanco de la casa', price: 95.0, status: 'DISPONIBLE', allowKitchenNotes: false },

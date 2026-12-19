@@ -11,7 +11,7 @@ import {
   Wine,
 } from 'lucide-react';
 import { MenuItem } from '../../types';
-import { calculateDiscountedPrice } from '../../utils/formatters';
+import { calculateDiscountedPrice, extractOptionExtraPrice } from '../../utils/formatters';
 import { esProductoPersonalizable } from './PersonalizarPostreModal';
 
 interface CategoryOption {
@@ -39,15 +39,22 @@ const getCategoryIcon = (catKey: string) => {
     catKey.includes('fria') ||
     catKey.includes('frappe') ||
     catKey.includes('soda') ||
+    catKey.includes('holi') ||
     catKey.includes('smoothie') ||
     catKey.includes('skimo') ||
     catKey.includes('licuado') ||
     catKey.includes('fresco') ||
+    catKey.includes('refresh') ||
     catKey.includes('otro')
   ) {
     return <CupSoda className="w-3.5 h-3.5" />;
   }
-  if (catKey.includes('caliente') || catKey.includes('cafe') || catKey === 'te') {
+  if (
+    catKey.includes('caliente') ||
+    catKey.includes('cafe') ||
+    catKey === 'te' ||
+    catKey.includes('tisana')
+  ) {
     return <Coffee className="w-3.5 h-3.5" />;
   }
   if (catKey.includes('dulce') || catKey.includes('hotcake')) {
@@ -141,8 +148,14 @@ export const CatalogoProductos: React.FC<CatalogoProductosProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 max-h-[calc(100vh-310px)] overflow-y-auto pr-1">
           {filteredCatalog.map((product) => {
             const pct = product.discountPercent || 0;
-            const discountedPrice = calculateDiscountedPrice(product.price, pct);
             const personalizable = esProductoPersonalizable(product);
+            const selectedOption =
+              !personalizable && product.options && product.options.length > 0
+                ? selectedOptionsByProduct[product.id] || product.options[0]
+                : undefined;
+            const optionExtra = personalizable ? 0 : extractOptionExtraPrice(selectedOption);
+            const unitBasePrice = Number((product.price + optionExtra).toFixed(2));
+            const discountedPrice = calculateDiscountedPrice(unitBasePrice, pct);
 
             return (
               <div
@@ -165,7 +178,7 @@ export const CatalogoProductos: React.FC<CatalogoProductosProps> = ({
                       {pct > 0 ? (
                         <>
                           <span className="block text-[10px] line-through text-[#A8988D] font-bold">
-                            ${product.price.toFixed(2)}
+                            ${unitBasePrice.toFixed(2)}
                           </span>
                           <span className="font-black text-[#059669] text-sm">
                             ${discountedPrice.toFixed(2)}
@@ -173,7 +186,7 @@ export const CatalogoProductos: React.FC<CatalogoProductosProps> = ({
                         </>
                       ) : (
                         <span className="font-black text-[#8B4513] text-sm">
-                          ${product.price.toFixed(2)}
+                          ${unitBasePrice.toFixed(2)}
                         </span>
                       )}
                     </div>
