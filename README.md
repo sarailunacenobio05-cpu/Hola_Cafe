@@ -22,16 +22,7 @@ Aplicación web full-stack para la gestión integral de cafeterías y restaurant
 
 ---
 
-## Credenciales 
 
-| Rol | Correo Electrónico | Contraseña | Nivel de Acceso |
-| :--- | :--- | :--- | :--- |
-| **Administrador** | `admin@holacafe.com` | `HolaCafe#2026` | Acceso total, gestión de usuarios, catálogo, cortes y métricas |
-| **Mesero** | `gortiz@holacafe.com` | `HolaCafe#2026` | Comandero, asignación de mesas y atención de alertas |
-| **Cocinero** | `cocina@holacafe.com` | `HolaCafe#2026` | Pantalla de producción y marcado de platillos |
-
-
----
 
 ## Modelo Entidad-Relación (Base de Datos MySQL)
 
