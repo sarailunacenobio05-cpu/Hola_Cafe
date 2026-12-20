@@ -99,7 +99,7 @@ public class WebPushService {
         }
 
         List<PushSuscripcion> suscripciones = pushSuscripcionRepository.findByRolIn(
-                List.of("Mesero", "Administrador", "ROLE_MESERO", "ROLE_ADMINISTRADOR"));
+                List.of("Mesero", "ROLE_MESERO"));
         if (suscripciones.isEmpty()) return;
 
         CompletableFuture.runAsync(() -> enviarLote(suscripciones, titulo, mensaje, url, tag));

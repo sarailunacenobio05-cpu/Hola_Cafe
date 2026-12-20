@@ -11,13 +11,14 @@ import {
 import { CorteCajaItem } from '../models';
 import { showToast } from '../utils/alerts';
 
-const PRINT_POLL_MS = 1800;
+const PRINT_POLL_MS = 3000;
 
 export function usePrintStation(currentUser: User | null) {
   const [enabled, setEnabled] = useState<boolean>(() =>
     impresionService.isPrintStationEnabled(),
   );
   const processingIdsRef = useRef<Set<string>>(new Set());
+  const isCheckingRef = useRef<boolean>(false);
 
   useEffect(() => {
     const onToggle = (e: Event) => {
@@ -42,6 +43,8 @@ export function usePrintStation(currentUser: User | null) {
 
     const revisarCola = async () => {
       if (!activo || !authService.getToken()) return;
+      if (document.visibilityState === 'hidden' || isCheckingRef.current) return;
+      isCheckingRef.current = true;
       try {
         const pendientes = await impresionService.listarPendientes();
         if (!activo || pendientes.length === 0) return;
@@ -75,14 +78,24 @@ export function usePrintStation(currentUser: User | null) {
         }
       } catch {
         // Silenciar errores transitorios en polling
+      } finally {
+        isCheckingRef.current = false;
       }
     };
 
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        revisarCola();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
     revisarCola();
     const intervalId = window.setInterval(revisarCola, PRINT_POLL_MS);
     return () => {
       activo = false;
       window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
   }, [enabled, currentUser]);
 

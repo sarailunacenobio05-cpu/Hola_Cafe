@@ -150,9 +150,12 @@ interface AppContextType {
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const encolarCambioSyncRef = useRef<(clave: string, valor: unknown) => void>(() => {});
+  const encolarCambioSyncRef = useRef<
+    (clave: string, valor: unknown, inmediato?: boolean) => void
+  >(() => {});
   const encolarCambioSync = useCallback(
-    (clave: string, valor: unknown) => encolarCambioSyncRef.current(clave, valor),
+    (clave: string, valor: unknown, inmediato = false) =>
+      encolarCambioSyncRef.current(clave, valor, inmediato),
     [],
   );
 

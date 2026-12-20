@@ -173,7 +173,7 @@ export function useIotAlerts({
   }, [currentUser, setIotDevices, setTables]);
 
   useEffect(() => {
-    if (!currentUser || (currentUser.role !== 'Mesero' && currentUser.role !== 'Administrador')) {
+    if (!currentUser || currentUser.role !== 'Mesero') {
       return;
     }
 

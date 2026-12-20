@@ -47,6 +47,9 @@ export function useAdminCatalogs({
   }, [iotDevices, setTables]);
 
   const cargarDatosBackend = useCallback(async () => {
+    if (currentUserRef.current?.role === 'Cocinero') {
+      return;
+    }
     try {
       const descuentosGuardados = storageService.getJson<Record<string, number>>(
         STORAGE_KEYS.PRODUCT_DISCOUNTS,

@@ -7,7 +7,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Arrays;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/sync")
@@ -18,8 +21,16 @@ public class SyncController {
 
     @GetMapping
     public ResponseEntity<Map<String, Object>> obtenerEstado(
-            @RequestParam(defaultValue = "0") long sinceVersion) {
-        return ResponseEntity.ok(syncService.obtenerCambios(sinceVersion));
+            @RequestParam(defaultValue = "0") long sinceVersion,
+            @RequestParam(required = false) String keys) {
+        Set<String> keysFiltro = null;
+        if (keys != null && !keys.isBlank()) {
+            keysFiltro = Arrays.stream(keys.split(","))
+                    .map(String::trim)
+                    .filter(s -> !s.isEmpty())
+                    .collect(Collectors.toSet());
+        }
+        return ResponseEntity.ok(syncService.obtenerCambios(sinceVersion, keysFiltro));
     }
 
     @PutMapping

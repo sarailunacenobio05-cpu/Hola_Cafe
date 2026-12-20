@@ -10,6 +10,7 @@ import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -19,16 +20,24 @@ public class SyncService {
 
     @Transactional(readOnly = true)
     public Map<String, Object> obtenerCambios(long sinceVersion) {
+        return obtenerCambios(sinceVersion, null);
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> obtenerCambios(long sinceVersion, Set<String> keysFiltro) {
         Long maxVersion = estadoOperativoRepository.obtenerVersionMaxima();
         long max = (maxVersion != null) ? maxVersion : 0L;
 
+        boolean filtrarClaves = keysFiltro != null && !keysFiltro.isEmpty();
         Map<String, String> cambios = new HashMap<>();
         if (max > sinceVersion) {
             List<EstadoOperativo> filas = (sinceVersion <= 0)
                     ? estadoOperativoRepository.findAll()
                     : estadoOperativoRepository.findByVersionGreaterThan(sinceVersion);
             for (EstadoOperativo fila : filas) {
-                cambios.put(fila.getClave(), fila.getValor());
+                if (!filtrarClaves || keysFiltro.contains(fila.getClave())) {
+                    cambios.put(fila.getClave(), fila.getValor());
+                }
             }
         }
 

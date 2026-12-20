@@ -10,10 +10,12 @@ export interface SyncPushResponse {
 }
 
 export class SyncService extends ApiClient {
-  async obtenerCambios(sinceVersion: number): Promise<SyncPullResponse> {
-    return this.get<SyncPullResponse>('/sync', {
-      params: { sinceVersion },
-    });
+  async obtenerCambios(sinceVersion: number, keys?: string[]): Promise<SyncPullResponse> {
+    const params: Record<string, string | number> = { sinceVersion };
+    if (keys && keys.length > 0) {
+      params.keys = keys.join(',');
+    }
+    return this.get<SyncPullResponse>('/sync', { params });
   }
 
   async enviarCambios(cambios: Record<string, string>): Promise<SyncPushResponse> {

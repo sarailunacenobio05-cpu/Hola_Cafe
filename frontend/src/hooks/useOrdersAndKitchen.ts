@@ -8,7 +8,7 @@ import { calculateDiscountedPrice, formatMesaLabel, formatTimeShort } from '../u
 
 interface UseOrdersAndKitchenOptions {
   currentUser: User | null;
-  encolarCambioSync: (clave: string, valor: unknown) => void;
+  encolarCambioSync: (clave: string, valor: unknown, inmediato?: boolean) => void;
   setBarAlerts: React.Dispatch<React.SetStateAction<BarAlert[]>>;
   setMesasAtendidas: React.Dispatch<React.SetStateAction<Record<string, boolean>>>;
 }
@@ -83,7 +83,7 @@ export function useOrdersAndKitchen({
 
   useEffect(() => {
     storageService.setJson(STORAGE_KEYS.COCINA_TICKETS, CocinaTickets);
-    encolarCambioSync(SYNC_KEYS.COCINA_TICKETS, CocinaTickets);
+    encolarCambioSync(SYNC_KEYS.COCINA_TICKETS, CocinaTickets, true);
   }, [CocinaTickets, encolarCambioSync]);
 
   const generarSiguienteFolio = (mesasActuales: TableInfo[]): number => {

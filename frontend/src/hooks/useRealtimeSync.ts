@@ -1,9 +1,16 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { User } from '../types';
-import { POLLING_INTERVALS } from '../constants';
+import { POLLING_INTERVALS, SYNC_KEYS } from '../constants';
 import { authService, syncService } from '../services';
 
 const OFFLINE_RETRY_MS = 3000;
+const IMMEDIATE_FLUSH_MS = 20;
+const COCINA_SYNC_KEYS: string[] = [
+  SYNC_KEYS.COCINA_TICKETS,
+  SYNC_KEYS.TABLES,
+  SYNC_KEYS.BAR_ALERTS,
+  SYNC_KEYS.MESAS_ATENDIDAS,
+];
 
 interface UseRealtimeSyncOptions {
   currentUser: User | null;
@@ -18,6 +25,7 @@ export function useRealtimeSync({
 }: UseRealtimeSyncOptions) {
   const syncVersionRef = useRef<number>(0);
   const isFlushingRef = useRef<boolean>(false);
+  const isPullingRef = useRef<boolean>(false);
   const localMutationSeqRef = useRef<number>(0);
   const hasHydratedFromServerRef = useRef<boolean>(false);
   const pendingSyncChangesRef = useRef<Record<string, string>>({});
@@ -63,7 +71,7 @@ export function useRealtimeSync({
   }, []);
 
   const encolarCambioSync = useCallback(
-    (clave: string, valor: unknown) => {
+    (clave: string, valor: unknown, inmediato = false) => {
       if (!authService.getToken() || !hasHydratedFromServerRef.current) {
         return;
       }
@@ -80,9 +88,12 @@ export function useRealtimeSync({
         pendingSyncChangesRef.current[clave] = serialized;
 
         if (syncFlushTimerRef.current) clearTimeout(syncFlushTimerRef.current);
-        syncFlushTimerRef.current = setTimeout(() => {
-          flushPendingChanges();
-        }, POLLING_INTERVALS.SYNC_DEBOUNCE_MS);
+        syncFlushTimerRef.current = setTimeout(
+          () => {
+            flushPendingChanges();
+          },
+          inmediato ? IMMEDIATE_FLUSH_MS : POLLING_INTERVALS.SYNC_DEBOUNCE_MS,
+        );
       } catch {}
     },
     [flushPendingChanges],
@@ -116,9 +127,13 @@ export function useRealtimeSync({
     }
 
     let activo = true;
+    const esCocina = currentUser.role === 'Cocinero';
+    const syncKeysFiltro = esCocina ? COCINA_SYNC_KEYS : undefined;
 
     const consultarSync = async (inicial: boolean) => {
       if (!activo || !authService.getToken()) return;
+      if (!inicial && esCocina && document.visibilityState === 'hidden') return;
+      if (isPullingRef.current) return;
       if (
         !inicial &&
         (isFlushingRef.current || Object.keys(pendingSyncChangesRef.current).length > 0)
@@ -126,10 +141,11 @@ export function useRealtimeSync({
         return;
       }
 
+      isPullingRef.current = true;
       const seqAtStart = localMutationSeqRef.current;
       try {
         const since = inicial ? 0 : syncVersionRef.current;
-        const data = await syncService.obtenerCambios(since);
+        const data = await syncService.obtenerCambios(since, syncKeysFiltro);
         if (!activo) return;
 
         // Descarta respuestas obsoletas si hubo una mutación local mientras el GET estaba en vuelo
@@ -152,11 +168,22 @@ export function useRealtimeSync({
           syncVersionRef.current = data.maxVersion;
         }
       } catch {} finally {
+        isPullingRef.current = false;
         if (inicial && activo) {
           hasHydratedFromServerRef.current = true;
         }
       }
     };
+
+    const handleVisibilityChange = () => {
+      if (esCocina && document.visibilityState === 'visible') {
+        consultarSync(false);
+      }
+    };
+
+    if (esCocina) {
+      document.addEventListener('visibilitychange', handleVisibilityChange);
+    }
 
     consultarSync(true);
     const intervalId = window.setInterval(
@@ -166,6 +193,9 @@ export function useRealtimeSync({
     return () => {
       activo = false;
       window.clearInterval(intervalId);
+      if (esCocina) {
+        document.removeEventListener('visibilitychange', handleVisibilityChange);
+      }
     };
   }, [currentUser]);
 
