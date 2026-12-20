@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle, Info } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import {
   generarPasswordSugerida,
@@ -10,7 +10,20 @@ import {
 import { ModalShell } from '../ui/ModalShell';
 
 export const UsuarioModal: React.FC = () => {
-  const { isUsuarioModalOpen, cerrarAddUserModal, guardarUser } = useApp();
+  const {
+    isUsuarioModalOpen,
+    usuarioEditando,
+    currentUser,
+    cerrarAddUserModal,
+    guardarUser,
+  } = useApp();
+
+  const isEditing = Boolean(usuarioEditando);
+  const esCuentaPropia = Boolean(
+    usuarioEditando &&
+      (currentUser?.id === usuarioEditando.id ||
+        currentUser?.username?.toLowerCase() === usuarioEditando.username.toLowerCase()),
+  );
 
   const [name, setName] = useState('');
   const [nameError, setNameError] = useState('');
@@ -25,20 +38,29 @@ export const UsuarioModal: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    if (isUsuarioModalOpen) {
+    if (!isUsuarioModalOpen) return;
+    if (usuarioEditando) {
+      setName(usuarioEditando.name || '');
+      setUsername(usuarioEditando.username || '');
+      const rolNormalizado: 'Mesero' | 'Administrador' | 'Cocinero' =
+        usuarioEditando.role === 'Administrador' || usuarioEditando.role === 'Cocinero'
+          ? usuarioEditando.role
+          : 'Mesero';
+      setRole(rolNormalizado);
+    } else {
       setName('');
       setUsername('');
       setRole('Mesero');
-      setPassword('');
-      setConfirmPassword('');
-      setNameError('');
-      setUsernameError('');
-      setPasswordError('');
-      setConfirmError('');
-      setFormError('');
-      setIsSubmitting(false);
     }
-  }, [isUsuarioModalOpen]);
+    setPassword('');
+    setConfirmPassword('');
+    setNameError('');
+    setUsernameError('');
+    setPasswordError('');
+    setConfirmError('');
+    setFormError('');
+    setIsSubmitting(false);
+  }, [isUsuarioModalOpen, usuarioEditando]);
 
   const handleGeneratePassword = () => {
     const res = generarPasswordSugerida();
@@ -53,12 +75,16 @@ export const UsuarioModal: React.FC = () => {
     e.preventDefault();
     const errName = validarNombreCompleto(name);
     const errUser = validarCorreo(username);
-    const errPass = validarPassword(password);
-    const errConfirm = !confirmPassword
-      ? 'Confirma la contraseña.'
-      : password !== confirmPassword
-        ? 'Las contraseñas no coinciden.'
-        : '';
+
+    const quiereCambiarPassword = !isEditing || password.trim().length > 0 || confirmPassword.trim().length > 0;
+    const errPass = quiereCambiarPassword ? validarPassword(password) : '';
+    const errConfirm = quiereCambiarPassword
+      ? !confirmPassword
+        ? 'Confirma la contraseña.'
+        : password !== confirmPassword
+          ? 'Las contraseñas no coinciden.'
+          : ''
+      : '';
 
     setNameError(errName);
     setUsernameError(errUser);
@@ -79,8 +105,8 @@ export const UsuarioModal: React.FC = () => {
       await guardarUser({
         name: name.trim(),
         username: username.trim().toLowerCase(),
-        role,
-        password,
+        role: esCuentaPropia ? 'Administrador' : role,
+        password: quiereCambiarPassword ? password : undefined,
       });
     } finally {
       setIsSubmitting(false);
@@ -90,8 +116,12 @@ export const UsuarioModal: React.FC = () => {
   return (
     <ModalShell
       isOpen={isUsuarioModalOpen}
-      title="Alta de usuario"
-      subtitle="Registra al personal y asigna sus credenciales de acceso"
+      title={isEditing ? 'Editar usuario' : 'Alta de usuario'}
+      subtitle={
+        isEditing
+          ? 'Modifica el nombre, correo electrónico, rol o contraseña de la cuenta'
+          : 'Registra al personal y asigna sus credenciales de acceso'
+      }
       onClose={cerrarAddUserModal}
     >
       <form onSubmit={handleSubmit} noValidate className="p-5 overflow-y-auto space-y-4 text-xs flex-1">
@@ -164,22 +194,33 @@ export const UsuarioModal: React.FC = () => {
               <label className="block font-bold text-stone-700 mb-1">Rol *</label>
               <select
                 value={role}
+                disabled={esCuentaPropia}
                 onChange={(e) =>
                   setRole(e.target.value as 'Mesero' | 'Administrador' | 'Cocinero')
                 }
-                className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-stone-800 font-bold focus:outline-none focus:ring-2 focus:ring-amber-500/30"
+                className={`w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-stone-800 font-bold focus:outline-none focus:ring-2 focus:ring-amber-500/30 ${
+                  esCuentaPropia ? 'opacity-65 cursor-not-allowed bg-stone-100' : ''
+                }`}
               >
                 <option value="Mesero">Mesero</option>
                 <option value="Cocinero">Cocinero</option>
                 <option value="Administrador">Administrador</option>
               </select>
+              {esCuentaPropia && (
+                <span className="text-[10px] text-[#DF7B1B] font-semibold mt-1 inline-flex items-center gap-1">
+                  <Info className="w-3 h-3 shrink-0" />
+                  Tu cuenta activa mantiene el rol de Administrador.
+                </span>
+              )}
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label className="font-bold text-stone-700">Contraseña *</label>
+                <label className="font-bold text-stone-700">
+                  {isEditing ? 'Nueva contraseña (opcional)' : 'Contraseña *'}
+                </label>
                 <button
                   type="button"
                   onClick={handleGeneratePassword}
@@ -194,12 +235,18 @@ export const UsuarioModal: React.FC = () => {
                 onChange={(e) => {
                   const val = e.target.value;
                   setPassword(val);
-                  setPasswordError(validarPassword(val));
-                  if (confirmPassword) {
+                  if (!isEditing || val.trim().length > 0) {
+                    setPasswordError(validarPassword(val));
+                  } else {
+                    setPasswordError('');
+                  }
+                  if (confirmPassword || val) {
                     setConfirmError(val !== confirmPassword ? 'Las contraseñas no coinciden.' : '');
+                  } else {
+                    setConfirmError('');
                   }
                 }}
-                placeholder="Ej. Cafe2026!"
+                placeholder={isEditing ? 'Dejar vacío para conservar actual' : 'Ej. Cafe2026!'}
                 className={`w-full px-3 py-2 bg-stone-50 border rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/30 font-mono text-stone-800 ${
                   passwordError ? 'border-red-400 bg-red-50/40' : 'border-stone-200'
                 }`}
@@ -210,14 +257,16 @@ export const UsuarioModal: React.FC = () => {
                 </span>
               ) : (
                 <span className="text-[10px] text-stone-400 mt-0.5 block">
-                  Mín. 8 caracteres, 1 mayúscula, 1 número y 1 símbolo (!@#$).
+                  {isEditing
+                    ? 'Si la cambias: mín. 8 caracteres, 1 mayúscula, 1 número y 1 símbolo.'
+                    : 'Mín. 8 caracteres, 1 mayúscula, 1 número y 1 símbolo (!@#$).'}
                 </span>
               )}
             </div>
 
             <div>
               <label className="block font-bold text-stone-700 mb-1">
-                Confirmar contraseña *
+                {isEditing ? 'Confirmar nueva contraseña' : 'Confirmar contraseña *'}
               </label>
               <input
                 type="text"
@@ -225,7 +274,11 @@ export const UsuarioModal: React.FC = () => {
                 onChange={(e) => {
                   const val = e.target.value;
                   setConfirmPassword(val);
-                  setConfirmError(password !== val ? 'Las contraseñas no coinciden.' : '');
+                  if (!isEditing || password.trim().length > 0 || val.trim().length > 0) {
+                    setConfirmError(password !== val ? 'Las contraseñas no coinciden.' : '');
+                  } else {
+                    setConfirmError('');
+                  }
                 }}
                 placeholder="Repite la contraseña"
                 className={`w-full px-3 py-2 bg-stone-50 border rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/30 font-mono text-stone-800 ${
@@ -255,7 +308,7 @@ export const UsuarioModal: React.FC = () => {
             disabled={isSubmitting}
             className="px-5 py-2 bg-[#D97706] hover:bg-[#B45309] disabled:opacity-60 text-white rounded-xl text-xs font-bold transition-all shadow-md active:scale-98"
           >
-            {isSubmitting ? 'Guardando...' : 'Dar de alta'}
+            {isSubmitting ? 'Guardando...' : isEditing ? 'Guardar cambios' : 'Dar de alta'}
           </button>
         </div>
       </form>

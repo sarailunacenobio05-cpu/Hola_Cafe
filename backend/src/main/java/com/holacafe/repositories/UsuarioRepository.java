@@ -13,6 +13,8 @@ public interface UsuarioRepository extends JpaRepository<Usuario, String> {
 
     boolean existsByCorreo(String correo);
 
+    boolean existsByCorreoIgnoreCaseAndIdNot(String correo, String id);
+
     List<Usuario> findByEstado(String estado);
 
     List<Usuario> findByRolNombre(String nombreRol);

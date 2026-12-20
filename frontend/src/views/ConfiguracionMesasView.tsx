@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import Swal from 'sweetalert2';
 import {
-  CheckCircle2,
   Edit3,
   LayoutGrid,
   Plus,
@@ -19,27 +18,14 @@ import { escapeHtml, formatMesaLabel } from '../utils/formatters';
 
 const FILAS_POR_PAGINA = 10;
 
-type StatusFilter = 'Todas' | 'Disponibles' | 'En servicio' | 'Reservadas';
-
 const isEnServicio = (table: TableInfo) =>
   Boolean(table.currentOrder) ||
   (!Mesa.isStatusLibre(table.status) && table.status !== 'Reservada');
-
-const getStatusBadgeClass = (table: TableInfo) => {
-  if (table.status === 'Reservada') {
-    return 'bg-[#FEF3C7] text-[#B45309] border border-[#FDE68A]';
-  }
-  if (isEnServicio(table)) {
-    return 'bg-[#FFF7ED] text-[#C2410C] border border-[#FDBA74]';
-  }
-  return 'bg-[#E6F7F0] text-[#059669] border border-[#A7F3D0]';
-};
 
 export const ConfiguracionMesasView: React.FC = () => {
   const { tables, mostrarAddMesaModal, mostrarEditMesaModal, eliminarMesa } = useApp();
 
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('Todas');
   const [paginaActual, setPaginaActual] = useState(1);
 
   const sortedTables = useMemo(
@@ -51,38 +37,23 @@ export const ConfiguracionMesasView: React.FC = () => {
     () => sortedTables.reduce((sum, t) => sum + (t.capacity || 0), 0),
     [sortedTables],
   );
-  const enServicioCount = useMemo(
-    () => sortedTables.filter((t) => isEnServicio(t)).length,
+  const conBotonCount = useMemo(
+    () => sortedTables.filter((t) => Boolean(t.device)).length,
     [sortedTables],
-  );
-  const disponiblesCount = useMemo(
-    () => sortedTables.length - enServicioCount,
-    [sortedTables, enServicioCount],
   );
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return sortedTables.filter((mesa) => {
-      const matchSearch =
-        !q ||
+      if (!q) return true;
+      return (
         mesa.id.toLowerCase().includes(q) ||
         formatMesaLabel(mesa.id).toLowerCase().includes(q) ||
         String(mesa.number).includes(q) ||
-        (mesa.waiterName || '').toLowerCase().includes(q);
-
-      if (!matchSearch) return false;
-      if (statusFilter === 'Disponibles') {
-        return !isEnServicio(mesa) && mesa.status !== 'Reservada';
-      }
-      if (statusFilter === 'Reservadas') {
-        return mesa.status === 'Reservada';
-      }
-      if (statusFilter === 'En servicio') {
-        return isEnServicio(mesa);
-      }
-      return true;
+        (mesa.device?.id || '').toLowerCase().includes(q)
+      );
     });
-  }, [sortedTables, search, statusFilter]);
+  }, [sortedTables, search]);
 
   const totalPaginas = Math.max(1, Math.ceil(filtered.length / FILAS_POR_PAGINA));
   const safePage = Math.min(paginaActual, totalPaginas);
@@ -118,7 +89,7 @@ export const ConfiguracionMesasView: React.FC = () => {
             Gestión de mesas
           </h1>
           <p className="text-xs sm:text-sm text-[#786B63] mt-1 font-medium">
-            Agrega nuevas mesas al salón y configura su capacidad, estado y mesero asignado.
+            Agrega nuevas mesas al salón y configura su capacidad.
           </p>
         </div>
 
@@ -140,40 +111,38 @@ export const ConfiguracionMesasView: React.FC = () => {
             <LayoutGrid className="w-4 h-4 text-[#8C7D73]" />
           </div>
           <p className="text-2xl font-black text-[#1E110A] mt-2">{sortedTables.length}</p>
-          <span className="text-[11px] text-[#8C7D73] mt-1">
-            {totalCapacidad} lugares en total
-          </span>
+          <span className="text-[11px] text-[#8C7D73] mt-1">Activas en el salón</span>
         </div>
 
         <div className="bg-white p-4 rounded-2xl border border-[#E5DCD3] shadow-2xs flex flex-col justify-between">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-bold text-[#8C7D73] uppercase tracking-wider">
-              DISPONIBLES / RESERVADAS
+              CAPACIDAD TOTAL
             </span>
-            <CheckCircle2 className="w-4 h-4 text-[#059669]" />
+            <Users className="w-4 h-4 text-[#059669]" />
           </div>
-          <p className="text-2xl font-black text-[#059669] mt-2">{disponiblesCount}</p>
-          <span className="text-[11px] text-[#8C7D73] mt-1">Listas para recibir clientes</span>
+          <p className="text-2xl font-black text-[#059669] mt-2">{totalCapacidad}</p>
+          <span className="text-[11px] text-[#8C7D73] mt-1">Lugares disponibles</span>
         </div>
 
         <div className="bg-white p-4 rounded-2xl border border-[#E5DCD3] shadow-2xs flex flex-col justify-between">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-bold text-[#8C7D73] uppercase tracking-wider">
-              EN SERVICIO
+              BOTONES VINCULADOS
             </span>
-            <Users className="w-4 h-4 text-[#DF7B1B]" />
+            <Radio className="w-4 h-4 text-[#DF7B1B]" />
           </div>
-          <p className="text-2xl font-black text-[#DF7B1B] mt-2">{enServicioCount}</p>
-          <span className="text-[11px] text-[#8C7D73] mt-1">Con comanda o atención activa</span>
+          <p className="text-2xl font-black text-[#DF7B1B] mt-2">{conBotonCount}</p>
+          <span className="text-[11px] text-[#8C7D73] mt-1">Mesas con botón IoT</span>
         </div>
       </div>
 
-      <div className="bg-white p-4 rounded-2xl border border-[#E5DCD3] shadow-2xs flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+      <div className="bg-white p-4 rounded-2xl border border-[#E5DCD3] shadow-2xs flex items-center justify-between gap-3">
         <div className="relative flex-1 max-w-md">
           <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8C7D73]" />
           <input
             type="text"
-            placeholder="Buscar por número, código o mesero..."
+            placeholder="Buscar por número, código o botón..."
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
@@ -181,23 +150,6 @@ export const ConfiguracionMesasView: React.FC = () => {
             }}
             className="w-full pl-9 pr-3 py-2 bg-white border border-[#D5C7BA] rounded-xl text-xs font-semibold text-[#1E110A] focus:outline-none"
           />
-        </div>
-
-        <div className="flex items-center gap-1.5 text-xs">
-          <span className="text-[#8C7D73] font-semibold shrink-0">Estado:</span>
-          <select
-            value={statusFilter}
-            onChange={(e) => {
-              setStatusFilter(e.target.value as StatusFilter);
-              setPaginaActual(1);
-            }}
-            className="flex-1 sm:flex-none bg-white border border-[#D5C7BA] rounded-xl px-3 py-2 text-xs font-bold text-[#1E110A] focus:outline-none"
-          >
-            <option value="Todas">Todas</option>
-            <option value="Disponibles">Disponibles</option>
-            <option value="En servicio">En servicio</option>
-            <option value="Reservadas">Reservadas</option>
-          </select>
         </div>
       </div>
 
@@ -213,14 +165,14 @@ export const ConfiguracionMesasView: React.FC = () => {
         <div className="md:hidden divide-y divide-[#F5EFEB]">
           {elementosPaginados.length === 0 ? (
             <p className="py-10 px-4 text-center text-xs font-semibold text-[#8C7D73]">
-              No se encontraron mesas con estos filtros.
+              No se encontraron mesas con esta búsqueda.
             </p>
           ) : (
             elementosPaginados.map((mesa) => {
               const ocupada = isEnServicio(mesa);
               return (
                 <div key={mesa.id} className="p-4 space-y-3">
-                  <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5 min-w-0">
                       <span className="w-10 h-10 rounded-xl bg-[#FAF8F5] border border-[#E5DCD3] font-mono font-black text-[#7B3F00] text-xs flex items-center justify-center shrink-0">
                         {mesa.id}
@@ -234,19 +186,9 @@ export const ConfiguracionMesasView: React.FC = () => {
                         </p>
                       </div>
                     </div>
-                    <span
-                      className={`inline-block px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider shrink-0 ${getStatusBadgeClass(
-                        mesa,
-                      )}`}
-                    >
-                      {mesa.status}
-                    </span>
-                  </div>
 
-                  <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#6E5A4E] font-semibold">
-                    <span>Mesero: {mesa.waiterName || 'Sin asignar'}</span>
-                    <span className="inline-flex items-center gap-1">
-                      <Radio className="w-3 h-3 text-[#8C7D73]" />
+                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#6E5A4E] bg-[#FAF8F5] border border-[#E5DCD3] px-2.5 py-1 rounded-lg shrink-0">
+                      <Radio className="w-3 h-3 text-[#DF7B1B]" />
                       {mesa.device ? mesa.device.id : 'Sin botón'}
                     </span>
                   </div>
@@ -284,8 +226,6 @@ export const ConfiguracionMesasView: React.FC = () => {
               <tr>
                 <th className="py-3.5 px-6">MESA</th>
                 <th className="py-3.5 px-6">CAPACIDAD</th>
-                <th className="py-3.5 px-6">ESTADO</th>
-                <th className="py-3.5 px-6">MESERO</th>
                 <th className="py-3.5 px-6">BOTÓN IOT</th>
                 <th className="py-3.5 px-6 text-right">ACCIONES</th>
               </tr>
@@ -293,8 +233,8 @@ export const ConfiguracionMesasView: React.FC = () => {
             <tbody className="divide-y divide-[#F5EFEB] font-medium text-[#1E110A]">
               {elementosPaginados.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-10 text-center text-xs font-semibold text-[#8C7D73]">
-                    No se encontraron mesas con estos filtros.
+                  <td colSpan={4} className="py-10 text-center text-xs font-semibold text-[#8C7D73]">
+                    No se encontraron mesas con esta búsqueda.
                   </td>
                 </tr>
               ) : (
@@ -314,18 +254,6 @@ export const ConfiguracionMesasView: React.FC = () => {
                       </td>
                       <td className="py-4 px-6 font-bold text-[#1E110A]">
                         {mesa.capacity} {mesa.capacity === 1 ? 'persona' : 'personas'}
-                      </td>
-                      <td className="py-4 px-6">
-                        <span
-                          className={`inline-block px-2.5 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider ${getStatusBadgeClass(
-                            mesa,
-                          )}`}
-                        >
-                          {mesa.status}
-                        </span>
-                      </td>
-                      <td className="py-4 px-6 text-[#6E5A4E] font-semibold">
-                        {mesa.waiterName || 'Sin asignar'}
                       </td>
                       <td className="py-4 px-6">
                         {mesa.device ? (

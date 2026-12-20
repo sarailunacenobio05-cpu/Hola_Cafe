@@ -1,5 +1,4 @@
 import React, { useMemo, useState } from 'react';
-import Swal from 'sweetalert2';
 import { Blobatar } from '@blobatar/react';
 import { CalendarDays, Mail, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
@@ -9,7 +8,6 @@ import { User } from '../types';
 import { AdminLayout } from '../components/layout/AdminLayout';
 import { PaginationBar } from '../components/ui/PaginationBar';
 import { GoogleIcon } from '../components/ui/BrandIcons';
-import { escapeHtml } from '../utils/formatters';
 
 const FILAS_POR_PAGINA = 5;
 
@@ -24,8 +22,8 @@ export const ConfiguracionUsuariosView: React.FC = () => {
     users,
     currentUser,
     mostrarAddUserModal,
+    mostrarEditUserModal,
     mostrarConfirmBajaModal,
-    actualizarRolUsuario,
   } = useApp();
 
   const [search, setSearch] = useState('');
@@ -63,38 +61,6 @@ export const ConfiguracionUsuariosView: React.FC = () => {
     deps: [search, users],
   });
 
-  const handleEditarRol = async (user: User) => {
-    const res = await Swal.fire({
-      title: 'Cambiar rol de usuario',
-      html: `<p style="font-size:13px;color:#5C4E45;margin-bottom:8px;">Selecciona el nuevo rol para <strong>${escapeHtml(user.name)}</strong> (${escapeHtml(user.username)}).</p>`,
-      input: 'select',
-      inputOptions: {
-        Administrador: 'Administrador',
-        Mesero: 'Mesero',
-        Cocinero: 'Cocinero',
-      },
-      inputValue: user.role,
-      showCancelButton: true,
-      confirmButtonText: 'Guardar rol',
-      cancelButtonText: 'Cancelar',
-      confirmButtonColor: '#DF7B1B',
-      cancelButtonColor: '#786B63',
-      reverseButtons: true,
-      background: '#FFFFFF',
-      color: '#1E110A',
-      customClass: {
-        popup: 'rounded-2xl shadow-xl border border-[#EFE6DA]',
-        title: 'text-[#1E110A] font-extrabold text-xl',
-        confirmButton: 'rounded-xl px-5 py-2.5 font-bold',
-        cancelButton: 'rounded-xl px-5 py-2.5 font-bold',
-      },
-    });
-
-    if (res.isConfirmed && res.value && res.value !== user.role) {
-      await actualizarRolUsuario(user.id, res.value as User['role']);
-    }
-  };
-
   return (
     <AdminLayout sidebarSubTitle="USUARIOS" breadcrumbTitle="Configuración de usuarios">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -109,7 +75,9 @@ export const ConfiguracionUsuariosView: React.FC = () => {
 
         <div className="grid grid-cols-2 sm:inline-flex items-stretch sm:items-center bg-white border border-[#E5DCD3] rounded-2xl overflow-hidden w-full sm:w-auto self-start md:self-auto shadow-2xs divide-x divide-[#E5DCD3]">
           <div className="px-4 sm:px-5 py-2.5 sm:py-3 text-center sm:min-w-[120px]">
-            <span className="block text-[10px] sm:text-[11px] font-semibold text-[#8C7D73]">Usuarios activos</span>
+            <span className="block text-[10px] sm:text-[11px] font-semibold text-[#8C7D73]">
+              Usuarios activos
+            </span>
             <span className="text-lg sm:text-2xl font-black text-[#1E110A] leading-tight">
               {activosCount}
             </span>
@@ -202,22 +170,23 @@ export const ConfiguracionUsuariosView: React.FC = () => {
                     <CalendarDays className="w-3 h-3 text-[#A8988D]" />
                     <span>{user.registeredAt || '—'}</span>
                   </span>
+                  {esSesionActual && (
+                    <span className="px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-[#B45309] font-bold">
+                      Cuenta actual
+                    </span>
+                  )}
                 </div>
 
-                {esSesionActual ? (
-                  <span className="inline-flex items-center px-3 py-1 bg-[#FAF8F5] border border-[#E5DCD3] text-[#8C7D73] rounded-xl text-[11px] font-semibold">
-                    Tu cuenta actual
-                  </span>
-                ) : (
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => handleEditarRol(user)}
-                      className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#FAF8F5] hover:bg-amber-50 border border-[#D5C7BA] text-[#6E5A4E] text-xs font-bold"
-                    >
-                      <Pencil className="w-3.5 h-3.5" />
-                      <span>Cambiar rol</span>
-                    </button>
+                <div className={`grid gap-2 ${esSesionActual ? 'grid-cols-1' : 'grid-cols-2'}`}>
+                  <button
+                    type="button"
+                    onClick={() => mostrarEditUserModal(user)}
+                    className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-amber-50 border border-[#D5C7BA] hover:border-[#DF7B1B] text-[#231815] text-xs font-bold"
+                  >
+                    <Pencil className="w-3.5 h-3.5 text-[#7c6e65]" />
+                    <span>Editar</span>
+                  </button>
+                  {!esSesionActual && (
                     <button
                       type="button"
                       onClick={() => mostrarConfirmBajaModal(user)}
@@ -226,8 +195,8 @@ export const ConfiguracionUsuariosView: React.FC = () => {
                       <Trash2 className="w-3.5 h-3.5" />
                       <span>Eliminar</span>
                     </button>
-                  </div>
-                )}
+                  )}
+                </div>
               </div>
             );
           })}
@@ -258,7 +227,14 @@ export const ConfiguracionUsuariosView: React.FC = () => {
                         size={34}
                         className="w-8 h-8 rounded-full border border-[#D5C7BA] shrink-0"
                       />
-                      <p className="font-bold text-[#1E110A] text-xs">{user.name}</p>
+                      <div className="flex items-center gap-2">
+                        <p className="font-bold text-[#1E110A] text-xs">{user.name}</p>
+                        {esSesionActual && (
+                          <span className="px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-[10px] font-bold text-[#B45309]">
+                            Tú
+                          </span>
+                        )}
+                      </div>
                     </td>
                     <td className="py-4 px-6 font-mono text-[#6E5A4E]">{user.username}</td>
                     <td className="py-4 px-6">
@@ -281,45 +257,36 @@ export const ConfiguracionUsuariosView: React.FC = () => {
                       </span>
                     </td>
                     <td className="py-4 px-6">
-                      <div className="inline-flex items-center gap-2">
-                        <span
-                          className={`inline-block px-2.5 py-1 rounded-lg border text-[11px] font-extrabold tracking-wide ${getRoleBadgeClass(
-                            user.role,
-                          )}`}
+                      <span
+                        className={`inline-block px-2.5 py-1 rounded-lg border text-[11px] font-extrabold tracking-wide ${getRoleBadgeClass(
+                          user.role,
+                        )}`}
+                      >
+                        {user.role}
+                      </span>
+                    </td>
+                    <td className="py-4 px-6 text-right">
+                      <div className="inline-flex items-center justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => mostrarEditUserModal(user)}
+                          title={`Editar datos de ${user.name}`}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-[#D5C7BA] hover:border-[#e59819] hover:text-[#e59819] text-[#231815] rounded-xl text-xs font-semibold shadow-2xs transition-all"
                         >
-                          {user.role}
-                        </span>
+                          <Pencil className="w-3.5 h-3.5 text-[#7c6e65]" />
+                          <span>Editar</span>
+                        </button>
                         {!esSesionActual && (
                           <button
                             type="button"
-                            onClick={() => handleEditarRol(user)}
-                            title={`Cambiar rol de ${user.name}`}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#FAF8F5] hover:bg-amber-50 border border-[#D5C7BA] hover:border-[#DF7B1B] text-[#6E5A4E] hover:text-[#B45309] text-[11px] font-bold transition-colors"
+                            onClick={() => mostrarConfirmBajaModal(user)}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#FFF5F5] border border-[#FECACA] hover:bg-[#FEE2E2] text-[#DC2626] rounded-xl text-xs font-semibold shadow-2xs transition-all"
                           >
-                            <Pencil className="w-3 h-3" />
-                            <span>Editar</span>
+                            <Trash2 className="w-3.5 h-3.5" />
+                            <span>Eliminar</span>
                           </button>
                         )}
                       </div>
-                    </td>
-                    <td className="py-4 px-6 text-right">
-                      {esSesionActual ? (
-                        <span
-                          className="inline-flex items-center px-3 py-1.5 bg-[#FAF8F5] border border-[#E5DCD3] text-[#8C7D73] rounded-xl text-[11px] font-semibold"
-                          title="No puedes eliminar ni cambiar el rol de tu propia cuenta activa"
-                        >
-                          Actual
-                        </span>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => mostrarConfirmBajaModal(user)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#FFF5F5] border border-[#FECACA] hover:bg-[#FEE2E2] text-[#DC2626] rounded-xl text-xs font-semibold shadow-2xs transition-all"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                          <span>Eliminar</span>
-                        </button>
-                      )}
                     </td>
                   </tr>
                 );

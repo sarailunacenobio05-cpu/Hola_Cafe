@@ -69,7 +69,9 @@ public class MesaService {
         if (request.getEstado() != null && !request.getEstado().isBlank()) {
             mesa.setEstado(request.getEstado().trim());
         }
-        mesa.setMesero(resolverMesero(request.getMeseroId()));
+        if (request.getMeseroId() != null) {
+            mesa.setMesero(resolverMesero(request.getMeseroId()));
+        }
         return construirRespuestaMesa(mesaRepository.save(mesa));
     }
 

@@ -1,8 +1,10 @@
 package com.holacafe.controller;
 
+import com.holacafe.dto.ActualizarUsuarioRequest;
 import com.holacafe.dto.PagedResponse;
 import com.holacafe.dto.UsuarioResponse;
 import com.holacafe.service.UsuarioService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -42,6 +44,16 @@ public class UsuarioController {
         String correoAdmin = (authentication != null) ? authentication.getName() : null;
         usuarioService.eliminarUsuario(id, correoAdmin);
         return ResponseEntity.noContent().build();
+    }
+
+    @PutMapping("/{id}")
+    @PreAuthorize("hasAuthority('ROLE_ADMINISTRADOR')")
+    public ResponseEntity<UsuarioResponse> actualizarUsuario(
+            @PathVariable String id,
+            @Valid @RequestBody ActualizarUsuarioRequest request,
+            Authentication authentication) {
+        String correoAdmin = (authentication != null) ? authentication.getName() : null;
+        return ResponseEntity.ok(usuarioService.actualizarUsuario(id, request, correoAdmin));
     }
 
     @PatchMapping("/{id}/rol")

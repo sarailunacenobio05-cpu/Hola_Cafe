@@ -188,9 +188,44 @@ export function useAdminCatalogs({
 
   const guardarUser = async (
     userData: Partial<User> & { password?: string },
+    usuarioEditando: User | null,
     onSuccess: () => void,
+    onOwnEmailChanged?: () => void,
   ) => {
     try {
+      if (usuarioEditando) {
+        const payload = Usuario.toActualizacionPayload(userData);
+        const actualizado = await usuarioService.actualizar(usuarioEditando.id, payload);
+        const esCuentaPropia =
+          currentUserRef.current?.id === usuarioEditando.id ||
+          currentUserRef.current?.username?.toLowerCase() ===
+            usuarioEditando.username.toLowerCase();
+        const correoCambio =
+          esCuentaPropia &&
+          payload.correo.toLowerCase() !== usuarioEditando.username.toLowerCase();
+
+        setUsers((prev) => prev.map((u) => (u.id === usuarioEditando.id ? actualizado : u)));
+        onSuccess();
+
+        if (correoCambio) {
+          showToast({
+            icon: 'info',
+            title: 'Correo actualizado',
+            text: 'Vuelve a iniciar sesión con tu nuevo correo electrónico.',
+            timer: 3500,
+          });
+          onOwnEmailChanged?.();
+          return;
+        }
+
+        await cargarDatosBackend();
+        showToast({
+          icon: 'success',
+          title: `Usuario ${actualizado.name} actualizado`,
+        });
+        return;
+      }
+
       const payload = Usuario.toRegistroPayload(userData);
       await authService.registrarUsuario(payload);
       await cargarDatosBackend();
@@ -208,12 +243,15 @@ export function useAdminCatalogs({
       };
       const detalles =
         err?.errors || err?.validaciones || err?.response?.data?.validaciones;
+      const tituloError = usuarioEditando
+        ? 'No se pudo actualizar el usuario'
+        : 'No se pudo crear el usuario';
       if (detalles && Object.keys(detalles).length > 0) {
-        showValidationErrorsAlert('No se pudo crear el usuario', detalles);
+        showValidationErrorsAlert(tituloError, detalles);
       } else {
         showErrorAlert(
-          'No se pudo crear el usuario',
-          err?.message || err?.response?.data?.message || 'Error al registrar el usuario.',
+          tituloError,
+          err?.message || err?.response?.data?.message || 'Error al guardar el usuario.',
           '#DF7B1B',
         );
       }

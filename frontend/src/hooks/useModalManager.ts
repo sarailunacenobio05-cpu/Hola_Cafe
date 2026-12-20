@@ -17,6 +17,7 @@ export function useModalManager({
   const [isProductoModalOpen, setIsProductoModalOpen] = useState(false);
   const [productoEditando, setProductoEditando] = useState<MenuItem | null>(null);
   const [isUsuarioModalOpen, setIsUsuarioModalOpen] = useState(false);
+  const [usuarioEditando, setUsuarioEditando] = useState<User | null>(null);
   const [isBotonModalOpen, setIsBotonModalOpen] = useState(false);
   const [botonEditando, setBotonEditando] = useState<IoTDevice | null>(null);
   const [isMesaModalOpen, setIsMesaModalOpen] = useState(false);
@@ -85,8 +86,18 @@ export function useModalManager({
     setProductoAEliminar(null);
   };
 
-  const mostrarAddUserModal = () => setIsUsuarioModalOpen(true);
-  const cerrarAddUserModal = () => setIsUsuarioModalOpen(false);
+  const mostrarAddUserModal = () => {
+    setUsuarioEditando(null);
+    setIsUsuarioModalOpen(true);
+  };
+  const mostrarEditUserModal = (user: User) => {
+    setUsuarioEditando(user);
+    setIsUsuarioModalOpen(true);
+  };
+  const cerrarAddUserModal = () => {
+    setIsUsuarioModalOpen(false);
+    setUsuarioEditando(null);
+  };
 
   const mostrarConfirmBajaModal = (user: User) => {
     setUsuarioBaja(user);
@@ -133,6 +144,7 @@ export function useModalManager({
     isProductoModalOpen,
     productoEditando,
     isUsuarioModalOpen,
+    usuarioEditando,
     isBotonModalOpen,
     botonEditando,
     isMesaModalOpen,
@@ -149,6 +161,7 @@ export function useModalManager({
     mostrarConfirmEliminarModal,
     cerrarConfirmEliminarModal,
     mostrarAddUserModal,
+    mostrarEditUserModal,
     cerrarAddUserModal,
     mostrarConfirmBajaModal,
     cerrarConfirmBajaModal,

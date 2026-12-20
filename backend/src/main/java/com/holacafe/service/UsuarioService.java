@@ -1,5 +1,6 @@
 package com.holacafe.service;
 
+import com.holacafe.dto.ActualizarUsuarioRequest;
 import com.holacafe.dto.PagedResponse;
 import com.holacafe.dto.UsuarioResponse;
 import com.holacafe.exception.ResourceNotFoundException;
@@ -16,6 +17,7 @@ import com.holacafe.repositories.RolRepository;
 import com.holacafe.repositories.UsuarioRepository;
 import com.holacafe.util.PaginationHelper;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,6 +32,7 @@ public class UsuarioService {
     private final MesaRepository mesaRepository;
     private final OrdenComandaRepository ordenComandaRepository;
     private final CorteCajaRepository corteCajaRepository;
+    private final PasswordEncoder passwordEncoder;
     private final UsuarioMapper usuarioMapper;
 
     @Transactional(readOnly = true)
@@ -58,6 +61,45 @@ public class UsuarioService {
         desasignarMesas(id);
         reasignarHistorialSiExiste(id, correoAdminActual);
         usuarioRepository.delete(usuario);
+    }
+
+    @Transactional
+    public UsuarioResponse actualizarUsuario(
+            String id,
+            ActualizarUsuarioRequest request,
+            String correoAdminActual) {
+        Usuario usuario = buscarUsuarioPorId(id);
+
+        String correoLimpio = request.getCorreo().trim().toLowerCase();
+        if (usuarioRepository.existsByCorreoIgnoreCaseAndIdNot(correoLimpio, id)) {
+            throw new IllegalArgumentException(
+                    "Ya existe otro usuario registrado con el correo: " + correoLimpio);
+        }
+
+        if (correoAdminActual != null
+                && usuario.getCorreo().equalsIgnoreCase(correoAdminActual)
+                && !Integer.valueOf(1).equals(request.getRolId())) {
+            throw new IllegalArgumentException(
+                    "No puedes cambiar tu propio rol de administrador mientras tienes la sesión activa.");
+        }
+
+        Rol nuevoRol = rolRepository.findById(request.getRolId())
+                .orElseThrow(() -> new ResourceNotFoundException("Rol no encontrado con ID: " + request.getRolId()));
+
+        usuario.setNombre(request.getNombre().trim());
+        usuario.setCorreo(correoLimpio);
+        usuario.setRol(nuevoRol);
+
+        if (request.getPassword() != null && !request.getPassword().isBlank()) {
+            String nuevaPassword = request.getPassword().trim();
+            if (nuevaPassword.length() < 8) {
+                throw new IllegalArgumentException(
+                        "La nueva contraseña debe tener al menos 8 caracteres.");
+            }
+            usuario.setPasswordHash(passwordEncoder.encode(nuevaPassword));
+        }
+
+        return usuarioMapper.toResponse(usuarioRepository.save(usuario));
     }
 
     @Transactional

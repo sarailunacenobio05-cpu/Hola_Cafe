@@ -56,6 +56,7 @@ interface AppContextType {
   isProductoModalOpen: boolean;
   productoEditando: MenuItem | null;
   isUsuarioModalOpen: boolean;
+  usuarioEditando: User | null;
   isBotonModalOpen: boolean;
   botonEditando: IoTDevice | null;
   isMesaModalOpen: boolean;
@@ -126,6 +127,7 @@ interface AppContextType {
   actualizarDescuentoProducto: (productId: string, discountPercent: number) => void;
 
   mostrarAddUserModal: () => void;
+  mostrarEditUserModal: (user: User) => void;
   cerrarAddUserModal: () => void;
   guardarUser: (userData: Partial<User> & { password?: string }) => Promise<void>;
   actualizarRolUsuario: (userId: string, newRole: User['role']) => Promise<void>;
@@ -437,6 +439,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         isProductoModalOpen: modals.isProductoModalOpen,
         productoEditando: modals.productoEditando,
         isUsuarioModalOpen: modals.isUsuarioModalOpen,
+        usuarioEditando: modals.usuarioEditando,
         isBotonModalOpen: modals.isBotonModalOpen,
         botonEditando: modals.botonEditando,
         isMesaModalOpen: modals.isMesaModalOpen,
@@ -482,9 +485,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           catalogs.eliminarProducto(modals.productoAEliminar, modals.cerrarConfirmEliminarModal),
         actualizarDescuentoProducto: catalogs.actualizarDescuentoProducto,
         mostrarAddUserModal: modals.mostrarAddUserModal,
+        mostrarEditUserModal: modals.mostrarEditUserModal,
         cerrarAddUserModal: modals.cerrarAddUserModal,
         guardarUser: (userData) =>
-          catalogs.guardarUser(userData, modals.cerrarAddUserModal),
+          catalogs.guardarUser(
+            userData,
+            modals.usuarioEditando,
+            modals.cerrarAddUserModal,
+            auth.logout,
+          ),
         actualizarRolUsuario: catalogs.actualizarRolUsuario,
         mostrarConfirmBajaModal: modals.mostrarConfirmBajaModal,
         cerrarConfirmBajaModal: modals.cerrarConfirmBajaModal,

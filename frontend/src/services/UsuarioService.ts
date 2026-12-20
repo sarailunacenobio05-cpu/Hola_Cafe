@@ -1,5 +1,5 @@
 import { User } from '../types';
-import { Usuario, UsuarioApiDTO } from '../models';
+import { ActualizarUsuarioPayload, Usuario, UsuarioApiDTO } from '../models';
 import { ApiClient, PaginatedQueryParams, RespuestaPaginada } from './ApiClient';
 
 export class UsuarioService extends ApiClient {
@@ -19,6 +19,14 @@ export class UsuarioService extends ApiClient {
       localFallback,
       (dto) => Usuario.fromJson(dto),
     );
+  }
+
+  async actualizar(userId: string, payload: ActualizarUsuarioPayload): Promise<Usuario> {
+    const data = await this.put<UsuarioApiDTO>(
+      `/usuarios/${encodeURIComponent(userId)}`,
+      payload,
+    );
+    return Usuario.fromJson(data);
   }
 
   async actualizarRol(userId: string, rolId: number): Promise<Usuario> {

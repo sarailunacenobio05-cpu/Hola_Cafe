@@ -19,6 +19,13 @@ export interface RegistroUsuarioPayload {
   rolId: number;
 }
 
+export interface ActualizarUsuarioPayload {
+  nombre: string;
+  correo: string;
+  rolId: number;
+  password?: string;
+}
+
 export class Usuario implements User {
   id: string;
   name: string;
@@ -82,6 +89,21 @@ export class Usuario implements User {
       password: data.password || '',
       rolId: UI_ROLE_TO_ID[roleKey] ?? 2,
     };
+  }
+
+  static toActualizacionPayload(
+    data: Partial<User> & { password?: string },
+  ): ActualizarUsuarioPayload {
+    const roleKey = data.role || 'Mesero';
+    const payload: ActualizarUsuarioPayload = {
+      nombre: (data.name || '').trim(),
+      correo: (data.username || '').trim().toLowerCase(),
+      rolId: UI_ROLE_TO_ID[roleKey] ?? 2,
+    };
+    if (data.password && data.password.trim()) {
+      payload.password = data.password.trim();
+    }
+    return payload;
   }
 
   static roleToId(role: UserRole): number {

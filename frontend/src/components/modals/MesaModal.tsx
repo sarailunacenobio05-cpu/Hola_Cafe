@@ -1,7 +1,6 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Info, LayoutGrid, Users } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { LayoutGrid, Users } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { Mesa } from '../../models';
 import { formatTableCodeFromNumber } from '../../utils/formatters';
 import { ModalShell } from '../ui/ModalShell';
 
@@ -14,26 +13,12 @@ export const MesaModal: React.FC = () => {
     cerrarMesaModal,
     guardarMesa,
     tables,
-    users,
   } = useApp();
-
-  const meserosActivos = useMemo(
-    () => users.filter((u) => u.role === 'Mesero' && u.status === 'ACTIVO'),
-    [users],
-  );
-
-  const isEnServicio = Boolean(
-    mesaEditando &&
-      (Boolean(mesaEditando.currentOrder) ||
-        (!Mesa.isStatusLibre(mesaEditando.status) && mesaEditando.status !== 'Reservada')),
-  );
 
   const [numero, setNumero] = useState('1');
   const [numeroError, setNumeroError] = useState('');
   const [capacidad, setCapacidad] = useState('4');
   const [capacidadError, setCapacidadError] = useState('');
-  const [estado, setEstado] = useState('Limpia / Disponible');
-  const [meseroId, setMeseroId] = useState('');
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
@@ -41,14 +26,10 @@ export const MesaModal: React.FC = () => {
     if (mesaEditando) {
       setNumero(String(mesaEditando.number));
       setCapacidad(String(mesaEditando.capacity || 4));
-      setEstado(mesaEditando.status || 'Limpia / Disponible');
-      setMeseroId(mesaEditando.waiterId || '');
     } else {
       const maxNum = tables.reduce((max, t) => Math.max(max, t.number || 0), 0);
       setNumero(String(maxNum + 1));
       setCapacidad('4');
-      setEstado('Limpia / Disponible');
-      setMeseroId('');
     }
     setNumeroError('');
     setCapacidadError('');
@@ -93,8 +74,6 @@ export const MesaModal: React.FC = () => {
       await guardarMesa({
         numero: mesaEditando ? mesaEditando.number : parseInt(numero, 10),
         capacidad: parseInt(capacidad, 10),
-        estado: isEnServicio ? mesaEditando?.status : estado,
-        meseroId: meseroId.trim() || null,
       });
     } finally {
       setIsSaving(false);
@@ -114,7 +93,7 @@ export const MesaModal: React.FC = () => {
       title={mesaEditando ? `Editar ${mesaEditando.id}` : 'Agregar mesa'}
       subtitle={
         mesaEditando
-          ? 'Actualiza la capacidad, estado o mesero asignado.'
+          ? 'Actualiza la capacidad de personas de esta mesa.'
           : 'Crea una nueva mesa para el salón y el comandero.'
       }
       onClose={cerrarMesaModal}
@@ -227,51 +206,6 @@ export const MesaModal: React.FC = () => {
               </button>
             );
           })}
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label className="block font-bold text-stone-700 mb-1">Estado</label>
-            <select
-              value={isEnServicio ? mesaEditando?.status || estado : estado}
-              disabled={isEnServicio}
-              onChange={(e) => setEstado(e.target.value)}
-              className={`w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl focus:outline-none font-medium text-stone-800 ${
-                isEnServicio ? 'opacity-65 cursor-not-allowed bg-stone-100' : ''
-              }`}
-            >
-              {isEnServicio && mesaEditando ? (
-                <option value={mesaEditando.status}>{mesaEditando.status}</option>
-              ) : (
-                <>
-                  <option value="Limpia / Disponible">Limpia / Disponible</option>
-                  <option value="Reservada">Reservada</option>
-                </>
-              )}
-            </select>
-            {isEnServicio && (
-              <span className="text-[10px] text-[#DF7B1B] font-semibold mt-1 inline-flex items-center gap-1">
-                <Info className="w-3 h-3 shrink-0" />
-                Mesa en servicio; el estado cambia desde el comandero.
-              </span>
-            )}
-          </div>
-
-          <div>
-            <label className="block font-bold text-stone-700 mb-1">Mesero asignado (opcional)</label>
-            <select
-              value={meseroId}
-              onChange={(e) => setMeseroId(e.target.value)}
-              className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl focus:outline-none font-medium text-stone-800"
-            >
-              <option value="">Sin asignar</option>
-              {meserosActivos.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.name}
-                </option>
-              ))}
-            </select>
-          </div>
         </div>
 
         <div className="pt-4 border-t border-stone-100 flex items-center justify-between">
