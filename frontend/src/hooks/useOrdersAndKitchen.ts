@@ -138,6 +138,7 @@ export function useOrdersAndKitchen({
         const precioFinalUnitario = calculateDiscountedPrice(precioOriginal, pctDescuento);
 
         const newItems = [...order.items];
+        const ahoraMs = Date.now();
         if (existingIdx >= 0) {
           newItems[existingIdx] = {
             ...newItems[existingIdx],
@@ -145,10 +146,11 @@ export function useOrdersAndKitchen({
             originalPrice: precioOriginal,
             discountPercent: pctDescuento,
             quantity: newItems[existingIdx].quantity + 1,
+            updatedAt: ahoraMs,
           };
         } else {
           newItems.push({
-            id: `item-${Date.now()}-${Math.random().toString(36).substring(2, 5)}`,
+            id: `item-${ahoraMs}-${Math.random().toString(36).substring(2, 6)}`,
             menuItemId: item.id,
             name: item.name,
             price: precioFinalUnitario,
@@ -158,6 +160,7 @@ export function useOrdersAndKitchen({
             selectedOption,
             notes,
             enviadoACocina: false,
+            updatedAt: ahoraMs,
           });
         }
 
@@ -178,21 +181,31 @@ export function useOrdersAndKitchen({
     setTables((prev) =>
       prev.map((t) => {
         if (t.id !== tableId || !t.currentOrder) return t;
+        let wasRemoved = false;
         const newItems = t.currentOrder.items
           .map((item) => {
             if (item.id === itemId) {
               const newQty = item.quantity + delta;
-              return newQty > 0 ? { ...item, quantity: newQty } : null;
+              if (newQty <= 0) {
+                wasRemoved = true;
+                return null;
+              }
+              return { ...item, quantity: newQty, updatedAt: Date.now() };
             }
             return item;
           })
           .filter(Boolean) as OrderItem[];
+
+        const removedItemIds = wasRemoved
+          ? Array.from(new Set([...(t.currentOrder.removedItemIds || []), itemId]))
+          : t.currentOrder.removedItemIds;
 
         return {
           ...t,
           currentOrder: {
             ...t.currentOrder,
             items: newItems,
+            removedItemIds,
           },
         };
       }),
@@ -208,6 +221,7 @@ export function useOrdersAndKitchen({
           currentOrder: {
             ...t.currentOrder,
             items: t.currentOrder.items.filter((i) => i.id !== itemId),
+            removedItemIds: Array.from(new Set([...(t.currentOrder.removedItemIds || []), itemId])),
           },
         };
       }),
@@ -223,7 +237,9 @@ export function useOrdersAndKitchen({
           currentOrder: {
             ...t.currentOrder,
             items: t.currentOrder.items.map((i) =>
-              i.id === itemId ? { ...i, notes: notes?.trim() || undefined } : i,
+              i.id === itemId
+                ? { ...i, notes: notes?.trim() || undefined, updatedAt: Date.now() }
+                : i,
             ),
           },
         };
@@ -590,18 +606,23 @@ export function useOrdersAndKitchen({
             alertType: 'Llamada de cliente',
           };
         }
-        let removido = false;
+        let removedId: string | null = null;
         const nuevosItems = t.currentOrder.items.filter((it) => {
-          if (
-            !removido &&
+          if (removedId !== null) return true;
+          const matchById = Boolean(itemCancelado.orderItemId && it.id === itemCancelado.orderItemId);
+          const matchByName =
+            !itemCancelado.orderItemId &&
             it.name === itemCancelado.name &&
-            (it.selectedOption || '') === (itemCancelado.option || '')
-          ) {
-            removido = true;
+            (it.selectedOption || '') === (itemCancelado.option || '');
+          if (matchById || matchByName) {
+            removedId = it.id;
             return false;
           }
           return true;
         });
+        const removedItemIds = removedId
+          ? Array.from(new Set([...(t.currentOrder.removedItemIds || []), removedId]))
+          : t.currentOrder.removedItemIds;
         return {
           ...t,
           status: TABLE_STATUS.CANCELACION,
@@ -611,6 +632,7 @@ export function useOrdersAndKitchen({
             ...t.currentOrder,
             status: ORDER_STATUS.ABIERTA,
             items: nuevosItems,
+            removedItemIds,
           },
         };
       }),
@@ -646,6 +668,7 @@ export function useOrdersAndKitchen({
               guests: 0,
               hasAlert: false,
               alertType: undefined,
+              lastClosedOrderId: t.currentOrder?.id || t.lastClosedOrderId,
               currentOrder: undefined,
             },
       ),

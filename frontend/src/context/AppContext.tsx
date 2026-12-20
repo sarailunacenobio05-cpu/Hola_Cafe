@@ -274,6 +274,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const sync = useRealtimeSync({
     currentUser: auth.currentUser,
     onRemoteSync: (cambios) => {
+      let latestTablesForTickets = orders.tablesRef.current;
       if (cambios.tables) {
         const parsed = JSON.parse(cambios.tables);
         if (Array.isArray(parsed)) {
@@ -287,6 +288,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             }
             return t;
           });
+          latestTablesForTickets = mergeTablesMonotonic(orders.tablesRef.current, normalizadas);
           orders.setTables((prev) => {
             const merged = mergeTablesMonotonic(prev, normalizadas);
             return JSON.stringify(prev) === JSON.stringify(merged) ? prev : merged;
@@ -297,7 +299,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const parsed = JSON.parse(cambios.cocinaTickets);
         if (Array.isArray(parsed)) {
           orders.setCocinaTickets((prev) => {
-            const merged = mergeCocinaTicketsMonotonic(prev, parsed);
+            const merged = mergeCocinaTicketsMonotonic(prev, parsed, latestTablesForTickets);
             return JSON.stringify(prev) === JSON.stringify(merged) ? prev : merged;
           });
         }
@@ -358,7 +360,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           const parsed = JSON.parse(e.newValue);
           if (Array.isArray(parsed)) {
             orders.setCocinaTickets((prev) => {
-              const merged = mergeCocinaTicketsMonotonic(prev, parsed);
+              const merged = mergeCocinaTicketsMonotonic(prev, parsed, orders.tablesRef.current);
               return JSON.stringify(prev) === JSON.stringify(merged) ? prev : merged;
             });
           }

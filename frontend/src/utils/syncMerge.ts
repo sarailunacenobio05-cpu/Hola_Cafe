@@ -1,4 +1,4 @@
-import { CocinaTicket, OrderItem, TableInfo } from '../types';
+import { CocinaTicket, OrderItem, TableInfo, TableOrder } from '../types';
 import { TABLE_STATUS } from '../constants';
 
 const TICKET_STATUS_RANK: Record<CocinaTicket['status'], number> = {
@@ -9,35 +9,69 @@ const TICKET_STATUS_RANK: Record<CocinaTicket['status'], number> = {
 };
 
 function mergeOrderItemsMonotonic(
-  localItems: OrderItem[],
-  remoteItems: OrderItem[],
-): OrderItem[] {
+  localOrder: TableOrder,
+  remoteOrder: TableOrder,
+): { items: OrderItem[]; removedItemIds: string[] } {
+  const removedSet = new Set<string>([
+    ...(localOrder.removedItemIds || []),
+    ...(remoteOrder.removedItemIds || []),
+  ]);
+
   const localById = new Map<string, OrderItem>();
-  for (const li of localItems) {
+  for (const li of localOrder.items) {
     localById.set(li.id, li);
   }
 
-  return remoteItems.map((ri) => {
+  const seenIds = new Set<string>();
+  const merged: OrderItem[] = [];
+
+  for (const ri of remoteOrder.items) {
+    if (removedSet.has(ri.id)) continue;
+    seenIds.add(ri.id);
+
     const li = localById.get(ri.id);
-    if (!li) return ri;
+    if (!li) {
+      merged.push(ri);
+      continue;
+    }
 
     const enviadoACocina = Boolean(li.enviadoACocina || ri.enviadoACocina);
     const entregado = Boolean(li.entregado || ri.entregado);
     const listoEnCocina = entregado ? false : Boolean(li.listoEnCocina || ri.listoEnCocina);
 
-    return {
-      ...ri,
+    // Si el producto aún no se ha enviado a cocina, conserva la edición más reciente (cantidad/notas)
+    const preferLocalPending =
+      !enviadoACocina && (li.updatedAt || 0) > (ri.updatedAt || 0);
+    const base = preferLocalPending ? li : ri;
+
+    merged.push({
+      ...base,
       enviadoACocina,
       entregado,
       listoEnCocina,
-    };
-  });
+      updatedAt: Math.max(li.updatedAt || 0, ri.updatedAt || 0) || undefined,
+    });
+  }
+
+  // Preservar productos locales agregados/enviados que todavía no venían en la foto remota
+  // (ej. cocina marcó lista una bebida mientras el mesero agregaba o enviaba comida a la misma mesa)
+  for (const li of localOrder.items) {
+    if (seenIds.has(li.id) || removedSet.has(li.id)) continue;
+    merged.push(li);
+  }
+
+  return {
+    items: merged,
+    removedItemIds: Array.from(removedSet),
+  };
 }
 
 /**
- * Fusiona mesas de forma monotónica cuando ambas tienen la misma comanda activa (`currentOrder.id`).
- * Así, si el mesero ya marcó un producto como `entregado` y cocina envía una foto ligeramente
- * atrasada al marcar otro producto como `listo`, nunca se revierte lo ya entregado.
+ * Fusiona mesas de forma monotónica con tombstones (`removedItemIds` y `lastClosedOrderId`).
+ * - Si cocina o un segundo mesero envía una foto atrasada de la mesa, nunca se borran
+ *   platillos recién agregados ni comandas recién abiertas.
+ * - Si un producto se quitó/canceló o la mesa se cobró/liberó intencionalmente, los tombstones
+ *   impiden que reaparezca.
  */
 export function mergeTablesMonotonic(
   localTables: TableInfo[],
@@ -50,10 +84,40 @@ export function mergeTablesMonotonic(
 
   return remoteTables.map((rt) => {
     const lt = localById.get(rt.id);
-    if (!lt || !rt.currentOrder || !lt.currentOrder) return rt;
+    if (!lt) return rt;
+
+    // Mesa local tiene comanda abierta, pero la foto remota no la trae:
+    // solo aceptar el cierre si remoto registró explícitamente el cierre de esa misma comanda.
+    if (lt.currentOrder && !rt.currentOrder) {
+      if (rt.lastClosedOrderId && rt.lastClosedOrderId === lt.currentOrder.id) {
+        return rt;
+      }
+      return {
+        ...lt,
+        capacity: rt.capacity ?? lt.capacity,
+        device: rt.device ?? lt.device,
+      };
+    }
+
+    // Foto remota trae una comanda vieja que ya fue cobrada/cancelada localmente: no resucitarla.
+    if (!lt.currentOrder && rt.currentOrder) {
+      if (lt.lastClosedOrderId && lt.lastClosedOrderId === rt.currentOrder.id) {
+        return {
+          ...lt,
+          capacity: rt.capacity ?? lt.capacity,
+          device: rt.device ?? lt.device,
+        };
+      }
+      return rt;
+    }
+
+    if (!rt.currentOrder || !lt.currentOrder) return rt;
     if (rt.currentOrder.id !== lt.currentOrder.id) return rt;
 
-    const mergedItems = mergeOrderItemsMonotonic(lt.currentOrder.items, rt.currentOrder.items);
+    const { items: mergedItems, removedItemIds } = mergeOrderItemsMonotonic(
+      lt.currentOrder,
+      rt.currentOrder,
+    );
     const sentItems = mergedItems.filter((i) => Boolean(i.enviadoACocina));
     const hasReadyUndelivered = sentItems.some((i) => Boolean(i.listoEnCocina) && !i.entregado);
     const hasCookingUndelivered = sentItems.some((i) => !i.listoEnCocina && !i.entregado);
@@ -81,6 +145,11 @@ export function mergeTablesMonotonic(
       rt.status === TABLE_STATUS.ATENDIDO
     ) {
       nextStatus = TABLE_STATUS.EN_PREPARACION;
+    } else if (
+      hasCookingUndelivered &&
+      (rt.status === TABLE_STATUS.EN_CONSUMO || rt.status === TABLE_STATUS.TOMANDO_COMANDA)
+    ) {
+      nextStatus = TABLE_STATUS.EN_PREPARACION;
     }
 
     return {
@@ -91,25 +160,38 @@ export function mergeTablesMonotonic(
       currentOrder: {
         ...rt.currentOrder,
         items: mergedItems,
+        removedItemIds: removedItemIds.length > 0 ? removedItemIds : undefined,
       },
     };
   });
 }
 
 /**
- * Fusiona tickets de cocina de forma monotónica para que `completed`, `delivered` y el estado
- * (`Nuevas` -> `En preparación` -> `Listas` -> `Entregadas`) nunca retrocedan por sincronizaciones concurrentes.
+ * Fusiona tickets de cocina de forma monotónica:
+ * - Nunca retrocede `completed`, `delivered` ni el estado (`Nuevas` -> `En preparación` -> `Listas` -> `Entregadas`).
+ * - Preserva tickets locales recién enviados a cocina si otro dispositivo subió una foto atrasada,
+ *   siempre que sus platillos sigan vigentes en la comanda activa de la mesa.
  */
 export function mergeCocinaTicketsMonotonic(
   localTickets: CocinaTicket[],
   remoteTickets: CocinaTicket[],
+  activeTables?: TableInfo[],
 ): CocinaTicket[] {
   const localById = new Map<string, CocinaTicket>();
   for (const lk of localTickets) {
     localById.set(lk.id, lk);
   }
 
-  return remoteTickets.map((rk) => {
+  const tablesById = new Map<string, TableInfo>();
+  if (activeTables) {
+    for (const t of activeTables) {
+      tablesById.set(t.id, t);
+    }
+  }
+
+  const seenIds = new Set<string>();
+  const merged: CocinaTicket[] = remoteTickets.map((rk) => {
+    seenIds.add(rk.id);
     const lk = localById.get(rk.id);
     if (!lk) return rk;
 
@@ -145,4 +227,38 @@ export function mergeCocinaTicketsMonotonic(
       items: mergedItems,
     };
   });
+
+  // Conservar tickets locales recién enviados que aún no aparecían en la foto remota,
+  // siempre que la mesa siga abierta con esa comanda y los platillos no hayan sido cancelados.
+  if (activeTables) {
+    for (const lk of localTickets) {
+      if (seenIds.has(lk.id) || lk.status === 'Entregadas') continue;
+      const table = tablesById.get(lk.tableId);
+      const order = table?.currentOrder;
+      if (!order || order.folio !== lk.orderFolio) continue;
+
+      const removedIds = new Set(order.removedItemIds || []);
+      const survivingItems = lk.items.filter((ki) => {
+        if (ki.orderItemId) {
+          if (removedIds.has(ki.orderItemId)) return false;
+          return order.items.some((oi) => oi.id === ki.orderItemId && Boolean(oi.enviadoACocina));
+        }
+        return order.items.some(
+          (oi) =>
+            Boolean(oi.enviadoACocina) &&
+            oi.name === ki.name &&
+            (oi.selectedOption || '') === (ki.option || ''),
+        );
+      });
+
+      if (survivingItems.length > 0) {
+        merged.unshift({
+          ...lk,
+          items: survivingItems,
+        });
+      }
+    }
+  }
+
+  return merged;
 }

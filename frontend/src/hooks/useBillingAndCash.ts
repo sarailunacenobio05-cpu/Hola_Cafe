@@ -250,6 +250,7 @@ export function useBillingAndCash({
               guests: 0,
               hasAlert: false,
               alertType: undefined,
+              lastClosedOrderId: t.currentOrder?.id || t.lastClosedOrderId,
               currentOrder: undefined,
             },
       ),

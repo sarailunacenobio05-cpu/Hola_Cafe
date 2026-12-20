@@ -66,6 +66,7 @@ export interface OrderItem {
   enviadoACocina?: boolean;
   listoEnCocina?: boolean;
   entregado?: boolean;
+  updatedAt?: number;
 }
 
 export interface TableOrder {
@@ -84,6 +85,7 @@ export interface TableOrder {
   paymentMethod?: 'Terminal Bancaria' | 'Efectivo en Mesa' | 'Transferencia QR / CoDi';
   amountPaid?: number;
   change?: number;
+  removedItemIds?: string[];
 }
 
 export interface KitchenTicket {
@@ -133,6 +135,7 @@ export interface TableInfo {
   hasAlert: boolean;
   alertType?: 'Llamada de cliente' | 'Solicitud de cuenta' | 'Batería baja' | 'Pedido listo en cocina';
   currentOrder?: TableOrder;
+  lastClosedOrderId?: string;
   device?: IoTDevice;
 }
 
