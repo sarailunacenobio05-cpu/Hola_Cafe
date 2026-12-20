@@ -19,6 +19,8 @@ export function useModalManager({
   const [isUsuarioModalOpen, setIsUsuarioModalOpen] = useState(false);
   const [isBotonModalOpen, setIsBotonModalOpen] = useState(false);
   const [botonEditando, setBotonEditando] = useState<IoTDevice | null>(null);
+  const [isMesaModalOpen, setIsMesaModalOpen] = useState(false);
+  const [mesaEditando, setMesaEditando] = useState<TableInfo | null>(null);
   const [isConfirmBajaModalOpen, setIsConfirmBajaModalOpen] = useState(false);
   const [usuarioBaja, setUsuarioBaja] = useState<User | null>(null);
   const [isConfirmEliminarModalOpen, setIsConfirmEliminarModalOpen] = useState(false);
@@ -111,6 +113,21 @@ export function useModalManager({
     setBotonEditando(null);
   };
 
+  const mostrarAddMesaModal = () => {
+    setMesaEditando(null);
+    setIsMesaModalOpen(true);
+  };
+
+  const mostrarEditMesaModal = (mesa: TableInfo) => {
+    setMesaEditando(mesa);
+    setIsMesaModalOpen(true);
+  };
+
+  const cerrarMesaModal = () => {
+    setIsMesaModalOpen(false);
+    setMesaEditando(null);
+  };
+
   return {
     isCobroModalOpen,
     isProductoModalOpen,
@@ -118,6 +135,8 @@ export function useModalManager({
     isUsuarioModalOpen,
     isBotonModalOpen,
     botonEditando,
+    isMesaModalOpen,
+    mesaEditando,
     isConfirmBajaModalOpen,
     usuarioBaja,
     isConfirmEliminarModalOpen,
@@ -136,5 +155,8 @@ export function useModalManager({
     mostrarAddBotonModal,
     mostrarEditBotonModal,
     cerrarAddBotonModal,
+    mostrarAddMesaModal,
+    mostrarEditMesaModal,
+    cerrarMesaModal,
   };
 }

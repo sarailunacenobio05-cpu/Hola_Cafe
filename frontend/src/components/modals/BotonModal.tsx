@@ -17,15 +17,15 @@ export const BotonModal: React.FC = () => {
     if (botonEditando) {
       setId(botonEditando.id);
       setName(botonEditando.name);
-      setTableId(botonEditando.tableId || 'M01');
+      setTableId(botonEditando.tableId || tables[0]?.id || 'M01');
     } else {
       setId('BOT-M17');
       setName('Botón de terraza');
-      setTableId('M01');
+      setTableId(tables[0]?.id || 'M01');
     }
     setIdError('');
     setNameError('');
-  }, [botonEditando, isBotonModalOpen]);
+  }, [botonEditando, isBotonModalOpen, tables]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();

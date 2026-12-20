@@ -5,6 +5,7 @@ import {
   BotonApiDTO,
   BotonIoT,
   GuardarBotonPayload,
+  GuardarMesaPayload,
   Mesa,
   MesaApiDTO,
 } from '../models';
@@ -28,6 +29,17 @@ export class MesaService extends ApiClient {
     await this.patch(`/mesas/${encodeURIComponent(tableId)}/estado`, null, {
       params: { estado },
     });
+  }
+
+  async guardarMesa(payload: GuardarMesaPayload, editingId?: string): Promise<MesaApiDTO> {
+    if (editingId) {
+      return this.put<MesaApiDTO>(`/mesas/${encodeURIComponent(editingId)}`, payload);
+    }
+    return this.post<MesaApiDTO>('/mesas', payload);
+  }
+
+  async eliminarMesa(mesaId: string): Promise<void> {
+    await this.delete(`/mesas/${encodeURIComponent(mesaId)}`);
   }
 
   async listarBotones(): Promise<BotonIoT[]> {

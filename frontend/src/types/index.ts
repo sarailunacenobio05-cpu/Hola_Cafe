@@ -147,5 +147,6 @@ export type ActiveView =
   | 'config-menu'
   | 'config-descuentos'
   | 'config-usuarios'
+  | 'config-mesas'
   | 'botones-aviso'
   | 'estadisticas';

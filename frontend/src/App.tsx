@@ -11,6 +11,7 @@ import { RevisionTicketsView } from './views/RevisionTicketsView';
 import { ConfiguracionMenuView } from './views/ConfiguracionMenuView';
 import { ConfiguracionDescuentosView } from './views/ConfiguracionDescuentosView';
 import { ConfiguracionUsuariosView } from './views/ConfiguracionUsuariosView';
+import { ConfiguracionMesasView } from './views/ConfiguracionMesasView';
 import { BotonesAvisoView } from './views/BotonesAvisoView';
 import { EstadisticasView } from './views/EstadisticasView';
 import { ProtegerRuta } from './routes/ProtegerRuta';
@@ -19,6 +20,7 @@ import { CobroRapidoModal } from './components/modals/CobroRapidoModal';
 import { ProductoModal } from './components/modals/ProductoModal';
 import { UsuarioModal } from './components/modals/UsuarioModal';
 import { BotonModal } from './components/modals/BotonModal';
+import { MesaModal } from './components/modals/MesaModal';
 import { ConfirmarBajaModal } from './components/modals/ConfirmarBajaModal';
 import { ConfirmarEliminarModal } from './components/modals/ConfirmarEliminarModal';
 import { useApp } from './context/AppContext';
@@ -100,6 +102,14 @@ export const App: React.FC = () => {
           }
         />
         <Route
+          path={ROUTES.ADMIN_MESAS}
+          element={
+            <ProtegerRuta rolesPermitidos={[USER_ROLES.ADMIN]}>
+              <ConfiguracionMesasView />
+            </ProtegerRuta>
+          }
+        />
+        <Route
           path={ROUTES.ADMIN_BOTONES}
           element={
             <ProtegerRuta rolesPermitidos={[USER_ROLES.ADMIN]}>
@@ -123,6 +133,7 @@ export const App: React.FC = () => {
       <ProductoModal />
       <UsuarioModal />
       <BotonModal />
+      <MesaModal />
       <ConfirmarBajaModal />
       <ConfirmarEliminarModal />
     </div>

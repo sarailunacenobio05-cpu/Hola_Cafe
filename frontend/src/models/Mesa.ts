@@ -7,7 +7,15 @@ export interface MesaApiDTO {
   numero: number;
   capacidad: number;
   estado?: string;
+  meseroId?: string;
   meseroNombre?: string;
+}
+
+export interface GuardarMesaPayload {
+  numero: number;
+  capacidad: number;
+  estado?: string;
+  meseroId?: string | null;
 }
 
 export class Mesa implements TableInfo {
@@ -50,9 +58,14 @@ export class Mesa implements TableInfo {
   }
 
   static fromJson(dto: MesaApiDTO, prevTable?: TableInfo, preserveLocalStatus = false): Mesa {
-    const tableId = formatTableCodeFromNumber(dto.numero);
+    const tableId = dto.id || formatTableCodeFromNumber(dto.numero);
+    const hasLiveService =
+      preserveLocalStatus &&
+      (Boolean(prevTable?.currentOrder) ||
+        (Boolean(prevTable?.status) && !Mesa.isStatusLibre(prevTable?.status)));
+
     const resolvedStatus = (
-      preserveLocalStatus && prevTable?.status
+      hasLiveService && prevTable?.status
         ? prevTable.status
         : dto.estado || 'Limpia / Disponible'
     ) as TableStatus;
@@ -63,9 +76,11 @@ export class Mesa implements TableInfo {
       number: dto.numero,
       capacity: dto.capacidad,
       status: resolvedStatus,
-      guests: prevTable?.guests || 0,
-      waiterId: prevTable?.waiterId || '',
-      waiterName: prevTable?.waiterName || dto.meseroNombre || '',
+      guests: hasLiveService ? prevTable?.guests || 0 : 0,
+      waiterId: hasLiveService ? prevTable?.waiterId || dto.meseroId || '' : dto.meseroId || '',
+      waiterName: hasLiveService
+        ? prevTable?.waiterName || dto.meseroNombre || ''
+        : dto.meseroNombre || '',
       hasAlert: prevTable?.hasAlert ?? false,
       alertType: prevTable?.alertType,
       currentOrder: prevTable?.currentOrder,

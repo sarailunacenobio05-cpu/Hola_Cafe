@@ -9,7 +9,13 @@ import java.util.Optional;
 
 @Repository
 public interface MesaRepository extends JpaRepository<Mesa, String> {
+    List<Mesa> findAllByOrderByNumeroAsc();
+
     Optional<Mesa> findByNumero(Integer numero);
+
+    boolean existsByNumero(Integer numero);
+
+    boolean existsByNumeroAndIdNot(Integer numero, String id);
 
     List<Mesa> findByEstado(String estado);
 

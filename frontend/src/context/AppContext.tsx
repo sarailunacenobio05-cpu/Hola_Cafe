@@ -14,6 +14,7 @@ import {
   BarAlert,
   CorteCajaItem,
   FolioSequencer,
+  GuardarMesaPayload,
   TicketRegistrado,
   esAlertaParaMesero,
 } from '../models';
@@ -57,6 +58,8 @@ interface AppContextType {
   isUsuarioModalOpen: boolean;
   isBotonModalOpen: boolean;
   botonEditando: IoTDevice | null;
+  isMesaModalOpen: boolean;
+  mesaEditando: TableInfo | null;
   isConfirmBajaModalOpen: boolean;
   usuarioBaja: User | null;
   isConfirmEliminarModalOpen: boolean;
@@ -136,6 +139,12 @@ interface AppContextType {
   cerrarAddBotonModal: () => void;
   guardarBoton: (botonData: Partial<IoTDevice>) => Promise<void>;
   eliminarBoton: (botonId: string) => Promise<void>;
+
+  mostrarAddMesaModal: () => void;
+  mostrarEditMesaModal: (mesa: TableInfo) => void;
+  cerrarMesaModal: () => void;
+  guardarMesa: (mesaData: GuardarMesaPayload) => Promise<void>;
+  eliminarMesa: (mesaId: string) => Promise<void>;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -425,6 +434,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         isUsuarioModalOpen: modals.isUsuarioModalOpen,
         isBotonModalOpen: modals.isBotonModalOpen,
         botonEditando: modals.botonEditando,
+        isMesaModalOpen: modals.isMesaModalOpen,
+        mesaEditando: modals.mesaEditando,
         isConfirmBajaModalOpen: modals.isConfirmBajaModalOpen,
         usuarioBaja: modals.usuarioBaja,
         isConfirmEliminarModalOpen: modals.isConfirmEliminarModalOpen,
@@ -481,6 +492,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         guardarBoton: (botonData) =>
           catalogs.guardarBoton(botonData, modals.botonEditando, modals.cerrarAddBotonModal),
         eliminarBoton: catalogs.eliminarBoton,
+        mostrarAddMesaModal: modals.mostrarAddMesaModal,
+        mostrarEditMesaModal: modals.mostrarEditMesaModal,
+        cerrarMesaModal: modals.cerrarMesaModal,
+        guardarMesa: (mesaData) =>
+          catalogs.guardarMesa(mesaData, modals.mesaEditando, modals.cerrarMesaModal),
+        eliminarMesa: catalogs.eliminarMesa,
       }}
     >
       {children}

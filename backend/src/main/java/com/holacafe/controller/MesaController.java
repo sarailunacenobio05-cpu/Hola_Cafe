@@ -3,6 +3,7 @@ package com.holacafe.controller;
 import com.holacafe.dto.AlertaResponse;
 import com.holacafe.dto.BotonResponse;
 import com.holacafe.dto.GuardarBotonRequest;
+import com.holacafe.dto.GuardarMesaRequest;
 import com.holacafe.dto.IoTEventoRequest;
 import com.holacafe.dto.MesaResponse;
 import com.holacafe.dto.PagedResponse;
@@ -31,6 +32,27 @@ public class MesaController {
     @PreAuthorize("hasAnyAuthority('ROLE_ADMINISTRADOR', 'ROLE_MESERO')")
     public ResponseEntity<List<MesaResponse>> listarMesas() {
         return ResponseEntity.ok(mesaService.listarTodas());
+    }
+
+    @PostMapping
+    @PreAuthorize("hasAuthority('ROLE_ADMINISTRADOR')")
+    public ResponseEntity<MesaResponse> crearMesa(@Valid @RequestBody GuardarMesaRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(mesaService.crearMesa(request));
+    }
+
+    @PutMapping("/{id}")
+    @PreAuthorize("hasAuthority('ROLE_ADMINISTRADOR')")
+    public ResponseEntity<MesaResponse> actualizarMesa(
+            @PathVariable String id,
+            @Valid @RequestBody GuardarMesaRequest request) {
+        return ResponseEntity.ok(mesaService.actualizarMesa(id, request));
+    }
+
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasAuthority('ROLE_ADMINISTRADOR')")
+    public ResponseEntity<Void> eliminarMesa(@PathVariable String id) {
+        mesaService.eliminarMesa(id);
+        return ResponseEntity.noContent().build();
     }
 
     @PatchMapping("/{id}/estado")

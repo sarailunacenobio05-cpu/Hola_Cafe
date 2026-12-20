@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { CashClosingRecord, IoTDevice, MenuItem, TableInfo, User } from '../types';
 import { INITIAL_IOT_DEVICES, INITIAL_MENU_ITEMS, INITIAL_USERS } from '../data/mockData';
 import { STORAGE_KEYS, SYNC_KEYS } from '../constants';
-import { BotonIoT, Mesa, Usuario } from '../models';
+import { BotonIoT, GuardarMesaPayload, Mesa, Usuario } from '../models';
 import {
   authService,
   corteCajaService,
@@ -69,11 +69,13 @@ export function useAdminCatalogs({
           const rawMesas = await mesaService.listarMesasRaw();
           if (rawMesas.length > 0) {
             setTables((prev) =>
-              rawMesas.map((dto) => {
-                const tableId = formatTableCodeFromNumber(dto.numero);
-                const prevTable = prev.find((t) => t.id === tableId || t.id === dto.id);
-                return Mesa.fromJson(dto, prevTable, tieneEstadoGuardado);
-              }),
+              rawMesas
+                .map((dto) => {
+                  const tableId = dto.id || formatTableCodeFromNumber(dto.numero);
+                  const prevTable = prev.find((t) => t.id === tableId || t.id === dto.id);
+                  return Mesa.fromJson(dto, prevTable, tieneEstadoGuardado);
+                })
+                .sort((a, b) => a.number - b.number),
             );
           }
         } catch { }
@@ -308,6 +310,66 @@ export function useAdminCatalogs({
     }
   };
 
+  const guardarMesa = async (
+    mesaData: GuardarMesaPayload,
+    mesaEditando: TableInfo | null,
+    onSuccess: () => void,
+  ) => {
+    try {
+      await mesaService.guardarMesa(mesaData, mesaEditando?.id);
+      await cargarDatosBackend();
+      const version = String(Date.now());
+      storageService.setString(STORAGE_KEYS.MENU_UPDATED, version);
+      encolarCambioSync(SYNC_KEYS.MENU_VERSION, version);
+      onSuccess();
+      showToast({
+        icon: 'success',
+        title: mesaEditando ? 'Mesa actualizada' : 'Mesa agregada',
+        timer: 2200,
+      });
+    } catch (error) {
+      const err = error as {
+        message?: string;
+        errors?: Record<string, string>;
+        validaciones?: Record<string, string>;
+        response?: { data?: { message?: string; validaciones?: Record<string, string> } };
+      };
+      const detalles =
+        err?.errors || err?.validaciones || err?.response?.data?.validaciones;
+      if (detalles && Object.keys(detalles).length > 0) {
+        showValidationErrorsAlert('No se pudo guardar la mesa', detalles);
+      } else {
+        showErrorAlert(
+          'No se pudo guardar la mesa',
+          err?.message || err?.response?.data?.message || 'Ocurrió un error al guardar la mesa.',
+          '#DF7B1B',
+        );
+      }
+    }
+  };
+
+  const eliminarMesa = async (mesaId: string) => {
+    try {
+      await mesaService.eliminarMesa(mesaId);
+      setTables((prev) => prev.filter((t) => t.id !== mesaId));
+      await cargarDatosBackend();
+      const version = String(Date.now());
+      storageService.setString(STORAGE_KEYS.MENU_UPDATED, version);
+      encolarCambioSync(SYNC_KEYS.MENU_VERSION, version);
+      showToast({
+        icon: 'success',
+        title: `Mesa ${mesaId} eliminada`,
+        timer: 2200,
+      });
+    } catch (error) {
+      const err = error as { message?: string; response?: { data?: { message?: string } } };
+      showErrorAlert(
+        'No se pudo eliminar la mesa',
+        err?.message || err?.response?.data?.message || 'No se pudo eliminar la mesa.',
+      );
+    }
+  };
+
   return {
     menuItems,
     setMenuItems,
@@ -325,5 +387,7 @@ export function useAdminCatalogs({
     reactivarUser,
     guardarBoton,
     eliminarBoton,
+    guardarMesa,
+    eliminarMesa,
   };
 }

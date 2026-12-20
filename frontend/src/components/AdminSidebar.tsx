@@ -3,6 +3,7 @@ import { useApp } from '../context/AppContext';
 import { ActiveView } from '../types';
 import { Logo } from './Logo';
 import {
+  LayoutGrid,
   Radio,
   Store,
   Users,
@@ -30,6 +31,11 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
   const { activeView, setActiveView, logout } = useApp();
 
   const navItems: { view: ActiveView; label: string; icon: React.ReactNode }[] = [
+    {
+      view: 'config-mesas',
+      label: 'Mesas',
+      icon: <LayoutGrid className="w-4 h-4" />
+    },
     {
       view: 'botones-aviso',
       label: 'Botones de Aviso',
@@ -70,6 +76,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
   const getSubTitleText = () => {
     if (currentSubTitle) return currentSubTitle;
     switch (activeView) {
+      case 'config-mesas': return 'MESAS';
       case 'botones-aviso': return 'BOTONES DE AVISO';
       case 'caja': return 'CAJA';
       case 'revision-tickets': return 'REVISIÓN DE TICKETS';
