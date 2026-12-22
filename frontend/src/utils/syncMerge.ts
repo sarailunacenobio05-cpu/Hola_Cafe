@@ -196,9 +196,33 @@ export function mergeCocinaTicketsMonotonic(
   const merged: CocinaTicket[] = remoteTickets.map((rk) => {
     seenIds.add(rk.id);
     const lk = localById.get(rk.id);
-    if (!lk) return rk;
+    const activeTableOrder = tablesById.get(rk.tableId)?.currentOrder;
+    const tableRemovedIds =
+      activeTableOrder && activeTableOrder.folio === rk.orderFolio
+        ? new Set(activeTableOrder.removedItemIds || [])
+        : null;
 
-    const mergedItems = rk.items.map((ri, idx) => {
+    const filterRemovedIfActive = (
+      items: CocinaTicket['items'],
+      status: CocinaTicket['status'],
+      cancelled?: boolean,
+    ) => {
+      if (status === 'Entregadas' || cancelled || !tableRemovedIds || tableRemovedIds.size === 0) {
+        return items;
+      }
+      return items.filter((it) => !(it.orderItemId && tableRemovedIds.has(it.orderItemId)));
+    };
+
+    if (!lk) {
+      const cleanedItems = filterRemovedIfActive(rk.items, rk.status, rk.cancelled);
+      if (rk.status !== 'Entregadas' && cleanedItems.length === 0 && rk.items.length > 0) {
+        return { ...rk, status: 'Entregadas', cancelled: true };
+      }
+      return { ...rk, items: cleanedItems };
+    }
+
+    const isCancelled = Boolean(rk.cancelled || lk.cancelled);
+    const mergedItemsRaw = rk.items.map((ri, idx) => {
       const li =
         (ri.orderItemId ? lk.items.find((x) => x.orderItemId === ri.orderItemId) : undefined) ??
         lk.items[idx];
@@ -213,11 +237,25 @@ export function mergeCocinaTicketsMonotonic(
       };
     });
 
+    const baseStatus =
+      TICKET_STATUS_RANK[lk.status] > TICKET_STATUS_RANK[rk.status] ? lk.status : rk.status;
+    const mergedItems = filterRemovedIfActive(mergedItemsRaw, baseStatus, isCancelled);
+
+    if (baseStatus !== 'Entregadas' && mergedItems.length === 0 && mergedItemsRaw.length > 0) {
+      return {
+        ...rk,
+        status: 'Entregadas',
+        closedAt: rk.closedAt || lk.closedAt,
+        fechaClave: rk.fechaClave || lk.fechaClave,
+        cancelled: true,
+        items: mergedItemsRaw,
+      };
+    }
+
     const allDelivered = mergedItems.length > 0 && mergedItems.every((i) => Boolean(i.delivered));
     const allCompleted = mergedItems.length > 0 && mergedItems.every((i) => Boolean(i.completed));
 
-    let nextStatus =
-      TICKET_STATUS_RANK[lk.status] > TICKET_STATUS_RANK[rk.status] ? lk.status : rk.status;
+    let nextStatus = baseStatus;
     if (allDelivered) {
       nextStatus = 'Entregadas';
     } else if (allCompleted && TICKET_STATUS_RANK[nextStatus] < TICKET_STATUS_RANK['Listas']) {
@@ -229,7 +267,7 @@ export function mergeCocinaTicketsMonotonic(
       status: nextStatus,
       closedAt: rk.closedAt || lk.closedAt,
       fechaClave: rk.fechaClave || lk.fechaClave,
-      cancelled: Boolean(rk.cancelled || lk.cancelled),
+      cancelled: isCancelled,
       items: mergedItems,
     };
   });

@@ -253,7 +253,9 @@ export function useOrdersAndKitchen({
         categoria: 'mesero-eliminado',
         mesa: formatMesaLabel(tableId),
         folio: mesaActual?.currentOrder ? `#${mesaActual.currentOrder.folio}` : undefined,
-        titulo: 'Producto eliminado de comanda',
+        titulo: itemPrevio.enviadoACocina
+          ? 'Producto cancelado en cocina (por mesero)'
+          : 'Producto eliminado de comanda',
         detalle: `${itemPrevio.quantity}× ${itemPrevio.name}${opcionTxt} (${formatMXN(monto)})`,
         montoAfectado: monto,
       });
@@ -262,16 +264,83 @@ export function useOrdersAndKitchen({
     setTables((prev) =>
       prev.map((t) => {
         if (t.id !== tableId || !t.currentOrder) return t;
+        const remainingItems = t.currentOrder.items.filter((i) => i.id !== itemId);
+        const remainingReady = remainingItems.some(
+          (i) => Boolean(i.listoEnCocina) && !i.entregado,
+        );
+        const remainingInKitchen = remainingItems.some(
+          (i) => Boolean(i.enviadoACocina) && !i.entregado,
+        );
+        const hasDelivered = remainingItems.some((i) => Boolean(i.entregado));
+
+        let nextStatus = t.status;
+        if (itemPrevio?.enviadoACocina && !remainingInKitchen) {
+          nextStatus = hasDelivered ? TABLE_STATUS.EN_CONSUMO : TABLE_STATUS.TOMANDO_COMANDA;
+        }
+
         return {
           ...t,
+          status: nextStatus,
+          hasAlert:
+            !remainingReady && t.alertType === 'Pedido listo en cocina' ? false : t.hasAlert,
+          alertType:
+            !remainingReady && t.alertType === 'Pedido listo en cocina' ? undefined : t.alertType,
           currentOrder: {
             ...t.currentOrder,
-            items: t.currentOrder.items.filter((i) => i.id !== itemId),
+            items: remainingItems,
             removedItemIds: Array.from(new Set([...(t.currentOrder.removedItemIds || []), itemId])),
           },
         };
       }),
     );
+
+    if (itemPrevio?.enviadoACocina) {
+      const horaCierre = formatTime24h();
+      setCocinaTickets((prev) =>
+        prev
+          .map((k) => {
+            if (k.tableId !== tableId || k.status === 'Entregadas') return k;
+            let removed = false;
+            const remainingKitchenItems = k.items.filter((ki) => {
+              if (removed || ki.delivered) return true;
+              const matchById = Boolean(ki.orderItemId && ki.orderItemId === itemId);
+              const matchByName =
+                !ki.orderItemId &&
+                ki.name === itemPrevio.name &&
+                (ki.option || '') === (itemPrevio.selectedOption || '');
+              if (matchById || matchByName) {
+                removed = true;
+                return false;
+              }
+              return true;
+            });
+
+            if (!removed) return k;
+            if (remainingKitchenItems.length === 0) {
+              return {
+                ...k,
+                status: 'Entregadas' as const,
+                closedAt: horaCierre,
+                cancelled: true,
+              };
+            }
+            const allDelivered = remainingKitchenItems.every((ki) => Boolean(ki.delivered));
+            const allCompleted = remainingKitchenItems.every((ki) => Boolean(ki.completed));
+            const nextStatus: CocinaTicket['status'] = allDelivered
+              ? 'Entregadas'
+              : allCompleted
+                ? 'Listas'
+                : k.status;
+            return {
+              ...k,
+              items: remainingKitchenItems,
+              status: nextStatus,
+              closedAt: allDelivered ? horaCierre : k.closedAt,
+            };
+          })
+          .slice(0, MAX_COCINA_HISTORY),
+      );
+    }
   };
 
   const actualizarNotaItemOrder = (tableId: string, itemId: string, notes?: string) => {

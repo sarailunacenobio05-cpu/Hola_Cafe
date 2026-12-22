@@ -160,6 +160,36 @@ export const ComanderoView: React.FC = () => {
     });
   };
 
+  const handleCancelarItemEnviado = async (item: OrderItem) => {
+    const opcionTxt = item.selectedOption ? ` (${item.selectedOption})` : '';
+    const res = await Swal.fire({
+      imageUrl: manitaCancelarMesaImg,
+      imageWidth: 120,
+      imageHeight: 120,
+      imageAlt: 'Cancelar producto',
+      title: '¿Cancelar producto en cocina?',
+      text: `Se cancelará ${item.quantity}× ${item.name}${opcionTxt} de la Mesa ${numeroMesaFormateado} y se retirará de cocina.`,
+      showCancelButton: true,
+      confirmButtonText: 'Sí, cancelar producto',
+      cancelButtonText: 'Volver',
+      confirmButtonColor: '#DC2626',
+      cancelButtonColor: '#786B63',
+      reverseButtons: true,
+      background: '#FFFFFF',
+      color: '#1E110A',
+      customClass: {
+        popup: 'rounded-2xl shadow-xl border border-[#EFE6DA]',
+        image: 'mx-auto mb-2 object-contain',
+        title: 'text-[#1E110A] font-extrabold text-xl',
+        confirmButton: 'rounded-xl px-5 py-2.5 font-bold',
+        cancelButton: 'rounded-xl px-5 py-2.5 font-bold',
+      },
+    });
+    if (res.isConfirmed) {
+      eliminarItemFromOrder(currentTableId, item.id);
+    }
+  };
+
   const handleCancelarMesa = async () => {
     const res = await Swal.fire({
       imageUrl: manitaCancelarMesaImg,
@@ -249,6 +279,7 @@ export const ComanderoView: React.FC = () => {
           totalArticulos={totalArticulos}
           onMarcarAtendida={() => marcarMesaAtendida(currentTableId)}
           onMarcarItemEntregado={(itemId) => marcarItemEntregadoEnMesa(currentTableId, itemId)}
+          onCancelarItemEnviado={handleCancelarItemEnviado}
           onUpdateQuantity={(itemId, delta) =>
             actualizarItemQuantity(currentTableId, itemId, delta)
           }

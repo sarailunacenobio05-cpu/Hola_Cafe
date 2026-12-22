@@ -30,6 +30,7 @@ interface PanelComandaActivaProps {
   totalArticulos: number;
   onMarcarAtendida: () => void;
   onMarcarItemEntregado: (itemId: string) => void;
+  onCancelarItemEnviado?: (item: OrderItem) => void;
   onUpdateQuantity: (itemId: string, delta: number) => void;
   onEditNote: (item: OrderItem) => void;
   onRemoveItem: (itemId: string) => void;
@@ -53,6 +54,7 @@ export const PanelComandaActiva: React.FC<PanelComandaActivaProps> = ({
   totalArticulos,
   onMarcarAtendida,
   onMarcarItemEntregado,
+  onCancelarItemEnviado,
   onUpdateQuantity,
   onEditNote,
   onRemoveItem,
@@ -65,39 +67,36 @@ export const PanelComandaActiva: React.FC<PanelComandaActivaProps> = ({
 
   return (
     <aside
-      className={`w-full lg:w-[380px] bg-white rounded-2xl shadow-sm flex flex-col justify-between overflow-hidden shrink-0 transition-all ${
-        mesaConAlerta
+      className={`w-full lg:w-[380px] bg-white rounded-2xl shadow-sm flex flex-col justify-between overflow-hidden shrink-0 transition-all ${mesaConAlerta
           ? esCancelacionCocina
             ? 'border-2 border-[#D97706] ring-2 ring-[#FDE68A]'
             : esPedidoListo
               ? 'border-2 border-[#059669] ring-2 ring-[#A7F3D0]'
               : 'border-2 border-[#D32F2F] ring-2 ring-[#FECACA]'
           : 'border border-[#E5DCD3]'
-      }`}
+        }`}
     >
       <div>
         <div
-          className={`text-white p-4 transition-colors ${
-            mesaConAlerta
+          className={`text-white p-4 transition-colors ${mesaConAlerta
               ? esCancelacionCocina
                 ? 'bg-[#D97706]'
                 : esPedidoListo
                   ? 'bg-[#059669]'
                   : 'bg-[#B71C1C]'
               : 'bg-[#7B3F00]'
-          }`}
+            }`}
         >
           <div className="flex items-center justify-between pb-1">
             <span
-              className={`text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded ${
-                mesaConAlerta
+              className={`text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded ${mesaConAlerta
                   ? esCancelacionCocina
                     ? 'bg-white text-[#B45309]'
                     : esPedidoListo
                       ? 'bg-white text-[#047857]'
                       : 'bg-white text-[#B71C1C]'
                   : 'text-amber-300 bg-[#5E2F00]'
-              }`}
+                }`}
             >
               MESA {numeroMesaFormateado}
             </span>
@@ -133,13 +132,12 @@ export const PanelComandaActiva: React.FC<PanelComandaActivaProps> = ({
               <button
                 type="button"
                 onClick={onMarcarAtendida}
-                className={`px-2.5 py-1 rounded-lg bg-white text-[10px] font-black transition-colors shrink-0 ${
-                  esCancelacionCocina
+                className={`px-2.5 py-1 rounded-lg bg-white text-[10px] font-black transition-colors shrink-0 ${esCancelacionCocina
                     ? 'text-[#B45309] hover:bg-amber-50'
                     : esPedidoListo
                       ? 'text-[#047857] hover:bg-emerald-50'
                       : 'text-[#B71C1C] hover:bg-rose-50'
-                }`}
+                  }`}
               >
                 {esCancelacionCocina ? 'Enterado' : esPedidoListo ? 'Entregar' : 'Atender'}
               </button>
@@ -269,11 +267,10 @@ export const PanelComandaActiva: React.FC<PanelComandaActivaProps> = ({
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex items-start gap-2 min-w-0">
                             <span
-                              className={`w-5 h-5 rounded font-black text-xs flex items-center justify-center shrink-0 mt-0.5 ${
-                                item.listoEnCocina
+                              className={`w-5 h-5 rounded font-black text-xs flex items-center justify-center shrink-0 mt-0.5 ${item.listoEnCocina
                                   ? 'bg-[#059669] text-white'
                                   : 'bg-amber-100 text-[#B45309]'
-                              }`}
+                                }`}
                             >
                               {item.quantity}
                             </span>
@@ -312,18 +309,29 @@ export const PanelComandaActiva: React.FC<PanelComandaActivaProps> = ({
                             </span>
                           )}
 
-                          <button
-                            type="button"
-                            onClick={() => onMarcarItemEntregado(item.id)}
-                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-black transition-colors ${
-                              item.listoEnCocina
-                                ? 'bg-[#059669] hover:bg-[#047857] text-white shadow-2xs'
-                                : 'bg-white hover:bg-emerald-50 text-[#6E5A4E] hover:text-[#047857] border border-[#D5C7BA]'
-                            }`}
-                          >
-                            <Check className="w-3 h-3" />
-                            <span>Entregado</span>
-                          </button>
+                          {item.listoEnCocina ? (
+                            <button
+                              type="button"
+                              onClick={() => onMarcarItemEntregado(item.id)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-black transition-colors bg-[#059669] hover:bg-[#047857] text-white shadow-2xs"
+                            >
+                              <Check className="w-3 h-3" />
+                              <span>Entregado</span>
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onCancelarItemEnviado
+                                  ? onCancelarItemEnviado(item)
+                                  : onRemoveItem(item.id)
+                              }
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-black transition-colors bg-white hover:bg-red-50 text-[#DC2626] hover:text-[#B91C1C] border border-red-200"
+                            >
+                              <X className="w-3 h-3" />
+                              <span>Cancelar</span>
+                            </button>
+                          )}
                         </div>
                       </div>
                     ))}
@@ -400,11 +408,10 @@ export const PanelComandaActiva: React.FC<PanelComandaActivaProps> = ({
             type="button"
             disabled={itemsPendientes.length === 0}
             onClick={onEnviarACocina}
-            className={`py-3 rounded-xl font-black text-xs shadow-md transition-all flex items-center justify-center gap-1.5 active:scale-98 ${
-              itemsPendientes.length === 0 && (itemsEnviados.length > 0 || itemsEntregados.length > 0)
+            className={`py-3 rounded-xl font-black text-xs shadow-md transition-all flex items-center justify-center gap-1.5 active:scale-98 ${itemsPendientes.length === 0 && (itemsEnviados.length > 0 || itemsEntregados.length > 0)
                 ? 'bg-[#E6F7F0] text-[#059669] border border-[#A7F3D0] cursor-not-allowed shadow-none'
                 : 'bg-[#9E5416] hover:bg-[#86440E] disabled:opacity-50 text-white'
-            }`}
+              }`}
           >
             {itemsPendientes.length === 0 && (itemsEnviados.length > 0 || itemsEntregados.length > 0) ? (
               <>
