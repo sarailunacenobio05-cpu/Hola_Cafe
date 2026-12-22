@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
+import { productoService } from '../../services';
 import { MenuItem } from '../../types';
 import { validarPrecio, validarRequerido } from '../../utils/validaciones';
 import {
@@ -17,20 +18,27 @@ import { Plus, Sparkles } from 'lucide-react';
 
 const PRODUCT_CATEGORIES = [
   'Alimentos Salados',
-  'Postres, Crepas y Waffles',
+  'Hamburguesas',
+  'Hot-Dogs',
+  'Ensaladas',
+  'Crepas y Waffles',
+  'Crepas Saladas',
+  'Postres',
   'Mini Hotcakes',
-  'Aperitivos',
-  'Hola Cafesito',
+  'Café',
   'Té',
+  'Infusión Fría',
   'Tisanas',
   'Frappés',
-  'Otras Bebidas Frappeadas',
-  'Holi Soda',
+  'Frappés Especiales',
+  'Chamoyadas',
+  'Sodas Italianas',
   'Smoothies',
   'Skimos',
   'Licuados',
   'Refresh',
   'Coctelería',
+  'Cervezas',
   'Refrescos',
 ];
 
@@ -43,20 +51,30 @@ export const ProductoModal: React.FC = () => {
     menuItems,
   } = useApp();
 
+  const [categoriasApi, setCategoriasApi] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (!isProductoModalOpen) return;
+    productoService
+      .listarCategorias()
+      .then((lista) => setCategoriasApi(lista.map((c) => (c.nombre || '').trim()).filter(Boolean)))
+      .catch(() => {});
+  }, [isProductoModalOpen]);
+
   const availableCategories = useMemo(
     () =>
       Array.from(
         new Set([
-          ...PRODUCT_CATEGORIES,
+          ...(categoriasApi.length > 0 ? categoriasApi : PRODUCT_CATEGORIES),
           ...menuItems.map((m) => (m.category || '').trim()).filter(Boolean),
         ]),
       ),
-    [menuItems],
+    [categoriasApi, menuItems],
   );
 
   const [name, setName] = useState('');
   const [nameError, setNameError] = useState('');
-  const [category, setCategory] = useState('Hola Cafesito');
+  const [category, setCategory] = useState('Café');
   const [description, setDescription] = useState('');
   const [descriptionError, setDescriptionError] = useState('');
   const [price, setPrice] = useState('70.00');
@@ -85,7 +103,7 @@ export const ProductoModal: React.FC = () => {
   };
 
   useEffect(() => {
-    const defaultCategory = availableCategories[0] || 'Hola Cafesito';
+    const defaultCategory = availableCategories[0] || 'Café';
     if (productoEditando) {
       const cat = productoEditando.category || defaultCategory;
       const opts = productoEditando.options || [];

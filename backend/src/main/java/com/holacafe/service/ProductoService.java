@@ -1,6 +1,7 @@
 package com.holacafe.service;
 
 import com.holacafe.dto.CategoriaResponse;
+import com.holacafe.dto.GuardarCategoriaRequest;
 import com.holacafe.dto.GuardarProductoRequest;
 import com.holacafe.dto.PagedResponse;
 import com.holacafe.dto.ProductoResponse;
@@ -68,6 +69,46 @@ public class ProductoService {
         return categoriaMenuRepository.findAll().stream()
                 .map(productoMapper::toCategoriaResponse)
                 .toList();
+    }
+
+    @Transactional
+    public CategoriaResponse crearCategoria(GuardarCategoriaRequest request) {
+        String nombreLimpio = request.getNombre().trim();
+        if (categoriaMenuRepository.findByNombreIgnoreCase(nombreLimpio).isPresent()) {
+            throw new IllegalArgumentException("Ya existe una categoría con el nombre: " + nombreLimpio);
+        }
+        CategoriaMenu nueva = new CategoriaMenu();
+        nueva.setNombre(nombreLimpio);
+        nueva.setDescripcion(request.getDescripcion() != null ? request.getDescripcion().trim() : null);
+        return productoMapper.toCategoriaResponse(categoriaMenuRepository.save(nueva));
+    }
+
+    @Transactional
+    public CategoriaResponse actualizarCategoria(Integer id, GuardarCategoriaRequest request) {
+        CategoriaMenu categoria = categoriaMenuRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Categoría no encontrada con ID: " + id));
+        String nombreLimpio = request.getNombre().trim();
+        categoriaMenuRepository.findByNombreIgnoreCase(nombreLimpio)
+                .filter(existente -> !existente.getId().equals(id))
+                .ifPresent(existente -> {
+                    throw new IllegalArgumentException("Ya existe otra categoría con el nombre: " + nombreLimpio);
+                });
+        categoria.setNombre(nombreLimpio);
+        categoria.setDescripcion(request.getDescripcion() != null ? request.getDescripcion().trim() : null);
+        return productoMapper.toCategoriaResponse(categoriaMenuRepository.save(categoria));
+    }
+
+    @Transactional
+    public void eliminarCategoria(Integer id) {
+        CategoriaMenu categoria = categoriaMenuRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Categoría no encontrada con ID: " + id));
+        List<ProductoMenu> asociados = productoMenuRepository.findByCategoriaId(id);
+        if (!asociados.isEmpty()) {
+            throw new IllegalArgumentException(
+                    "No se puede eliminar la categoría porque tiene " + asociados.size() + " producto(s) asociado(s)."
+            );
+        }
+        categoriaMenuRepository.delete(categoria);
     }
 
     @Transactional

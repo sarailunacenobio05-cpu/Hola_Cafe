@@ -1,12 +1,13 @@
-import React, { useMemo, useState } from 'react';
-import { Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Layers, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { STORAGE_KEYS } from '../constants';
 import { usePaginatedList } from '../hooks';
-import { productoService, storageService } from '../services';
+import { CategoriaApiDTO, productoService, storageService } from '../services';
 import { MenuItem } from '../types';
 import { AdminLayout } from '../components/layout/AdminLayout';
 import { PaginationBar } from '../components/ui/PaginationBar';
+import { CategoriasModal } from '../components/modals/CategoriasModal';
 
 const ITEMS_PER_PAGE = 10;
 
@@ -21,13 +22,33 @@ export const ConfiguracionMenuView: React.FC = () => {
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('Todas');
   const [statusFilter, setStatusFilter] = useState('Todos');
+  const [categoriasApi, setCategoriasApi] = useState<CategoriaApiDTO[]>([]);
+  const [isCategoriasModalOpen, setIsCategoriasModalOpen] = useState(false);
+
+  const cargarCategorias = useCallback(async () => {
+    try {
+      const lista = await productoService.listarCategorias();
+      setCategoriasApi(lista);
+    } catch {
+      // Silenciar error si aún no hay conexión
+    }
+  }, []);
+
+  useEffect(() => {
+    cargarCategorias();
+  }, [cargarCategorias]);
 
   const categories = useMemo(
     () => [
       'Todas',
-      ...Array.from(new Set(menuItems.map((m) => (m.category || '').trim()).filter(Boolean))),
+      ...Array.from(
+        new Set([
+          ...categoriasApi.map((c) => (c.nombre || '').trim()).filter(Boolean),
+          ...menuItems.map((m) => (m.category || '').trim()).filter(Boolean),
+        ]),
+      ),
     ],
-    [menuItems],
+    [categoriasApi, menuItems],
   );
 
   const filtered = useMemo(
@@ -162,13 +183,24 @@ export const ConfiguracionMenuView: React.FC = () => {
           </div>
         </div>
 
-        <button
-          onClick={mostrarAddProductModal}
-          className="w-full md:w-auto px-5 py-2.5 bg-[#DF7B1B] hover:bg-[#C96910] text-white rounded-xl text-xs font-black transition-all shadow-md flex items-center justify-center gap-1.5 shrink-0"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Nuevo producto</span>
-        </button>
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full md:w-auto shrink-0">
+          <button
+            type="button"
+            onClick={() => setIsCategoriasModalOpen(true)}
+            className="w-full sm:w-auto px-4 py-2.5 bg-[#FAF8F5] hover:bg-amber-50 border border-[#D5C7BA] hover:border-[#DF7B1B] text-[#1E110A] rounded-xl text-xs font-black transition-all shadow-2xs flex items-center justify-center gap-1.5 shrink-0"
+          >
+            <Layers className="w-4 h-4 text-[#8B4513]" />
+            <span>Categorías</span>
+          </button>
+
+          <button
+            onClick={mostrarAddProductModal}
+            className="w-full sm:w-auto px-5 py-2.5 bg-[#DF7B1B] hover:bg-[#C96910] text-white rounded-xl text-xs font-black transition-all shadow-md flex items-center justify-center gap-1.5 shrink-0"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Nuevo producto</span>
+          </button>
+        </div>
       </div>
 
       <div className="bg-white rounded-2xl border border-[#E5DCD3] shadow-sm overflow-hidden">
@@ -309,6 +341,12 @@ export const ConfiguracionMenuView: React.FC = () => {
           onPageChange={setCurrentPage}
         />
       </div>
+
+      <CategoriasModal
+        isOpen={isCategoriasModalOpen}
+        onClose={() => setIsCategoriasModalOpen(false)}
+        onChanged={cargarCategorias}
+      />
     </AdminLayout>
   );
 };

@@ -1,6 +1,7 @@
 package com.holacafe.controller;
 
 import com.holacafe.dto.CategoriaResponse;
+import com.holacafe.dto.GuardarCategoriaRequest;
 import com.holacafe.dto.GuardarProductoRequest;
 import com.holacafe.dto.PagedResponse;
 import com.holacafe.dto.ProductoResponse;
@@ -52,6 +53,27 @@ public class ProductoController {
     @GetMapping("/categorias")
     public ResponseEntity<List<CategoriaResponse>> listarCategorias() {
         return ResponseEntity.ok(productoService.listarCategorias());
+    }
+
+    @PostMapping("/categorias")
+    @PreAuthorize("hasAuthority('ROLE_ADMINISTRADOR')")
+    public ResponseEntity<CategoriaResponse> crearCategoria(@Valid @RequestBody GuardarCategoriaRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(productoService.crearCategoria(request));
+    }
+
+    @PutMapping("/categorias/{id}")
+    @PreAuthorize("hasAuthority('ROLE_ADMINISTRADOR')")
+    public ResponseEntity<CategoriaResponse> actualizarCategoria(
+            @PathVariable Integer id,
+            @Valid @RequestBody GuardarCategoriaRequest request) {
+        return ResponseEntity.ok(productoService.actualizarCategoria(id, request));
+    }
+
+    @DeleteMapping("/categorias/{id}")
+    @PreAuthorize("hasAuthority('ROLE_ADMINISTRADOR')")
+    public ResponseEntity<Void> eliminarCategoria(@PathVariable Integer id) {
+        productoService.eliminarCategoria(id);
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping
