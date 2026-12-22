@@ -4,20 +4,32 @@ import { INITIAL_KITCHEN_TICKETS, INITIAL_TABLES } from '../data/mockData';
 import { ORDER_STATUS, STORAGE_KEYS, SYNC_KEYS, TABLE_STATUS } from '../constants';
 import { BarAlert, FolioSequencer } from '../models';
 import { mesaService, pushService, storageService } from '../services';
-import { calculateDiscountedPrice, formatMesaLabel, formatTimeShort } from '../utils/formatters';
+import {
+  calculateDiscountedPrice,
+  formatMesaLabel,
+  formatMXN,
+  formatTime24h,
+  formatTimeShort,
+  toLocalDateKey,
+} from '../utils/formatters';
+import type { RegistrarEventoParams } from './useActivityLog';
 
 interface UseOrdersAndKitchenOptions {
   currentUser: User | null;
   encolarCambioSync: (clave: string, valor: unknown, inmediato?: boolean) => void;
   setBarAlerts: React.Dispatch<React.SetStateAction<BarAlert[]>>;
   setMesasAtendidas: React.Dispatch<React.SetStateAction<Record<string, boolean>>>;
+  registrarEventoBitacora?: (params: RegistrarEventoParams) => void;
 }
+
+const MAX_COCINA_HISTORY = 200;
 
 export function useOrdersAndKitchen({
   currentUser,
   encolarCambioSync,
   setBarAlerts,
   setMesasAtendidas,
+  registrarEventoBitacora,
 }: UseOrdersAndKitchenOptions) {
   const [activeTableId, setActiveTableIdState] = useState<string | null>(() =>
     storageService.getString(STORAGE_KEYS.ACTIVE_TABLE_ID, 'M01') || 'M01',
@@ -178,6 +190,25 @@ export function useOrdersAndKitchen({
   };
 
   const actualizarItemQuantity = (tableId: string, itemId: string, delta: number) => {
+    const mesaActual = tablesRef.current.find((t) => t.id === tableId);
+    const itemPrevio = mesaActual?.currentOrder?.items.find((i) => i.id === itemId);
+    if (itemPrevio && delta < 0) {
+      const nuevaCant = itemPrevio.quantity + delta;
+      const opcionTxt = itemPrevio.selectedOption ? ` (${itemPrevio.selectedOption})` : '';
+      const monto = Math.abs(delta) * itemPrevio.price;
+      registrarEventoBitacora?.({
+        categoria: 'mesero-eliminado',
+        mesa: formatMesaLabel(tableId),
+        folio: mesaActual?.currentOrder ? `#${mesaActual.currentOrder.folio}` : undefined,
+        titulo: nuevaCant <= 0 ? 'Producto eliminado de comanda' : 'Cantidad reducida en comanda',
+        detalle:
+          nuevaCant <= 0
+            ? `${itemPrevio.quantity}× ${itemPrevio.name}${opcionTxt} (${formatMXN(itemPrevio.quantity * itemPrevio.price)})`
+            : `Se descontó ${Math.abs(delta)}× ${itemPrevio.name}${opcionTxt} (quedó en ${nuevaCant})`,
+        montoAfectado: monto,
+      });
+    }
+
     setTables((prev) =>
       prev.map((t) => {
         if (t.id !== tableId || !t.currentOrder) return t;
@@ -213,6 +244,21 @@ export function useOrdersAndKitchen({
   };
 
   const eliminarItemFromOrder = (tableId: string, itemId: string) => {
+    const mesaActual = tablesRef.current.find((t) => t.id === tableId);
+    const itemPrevio = mesaActual?.currentOrder?.items.find((i) => i.id === itemId);
+    if (itemPrevio) {
+      const opcionTxt = itemPrevio.selectedOption ? ` (${itemPrevio.selectedOption})` : '';
+      const monto = itemPrevio.quantity * itemPrevio.price;
+      registrarEventoBitacora?.({
+        categoria: 'mesero-eliminado',
+        mesa: formatMesaLabel(tableId),
+        folio: mesaActual?.currentOrder ? `#${mesaActual.currentOrder.folio}` : undefined,
+        titulo: 'Producto eliminado de comanda',
+        detalle: `${itemPrevio.quantity}× ${itemPrevio.name}${opcionTxt} (${formatMXN(monto)})`,
+        montoAfectado: monto,
+      });
+    }
+
     setTables((prev) =>
       prev.map((t) => {
         if (t.id !== tableId || !t.currentOrder) return t;
@@ -264,6 +310,7 @@ export function useOrdersAndKitchen({
       waiterId: meseroIdEnvio,
       waiterName: meseroNombreEnvio,
       createdAt: formatTimeShort(),
+      fechaClave: toLocalDateKey(),
       elapsedMinutes: 1,
       status: 'Nuevas',
       allergies: itemsPendientes.some((i) => i.notes?.toLowerCase().includes('alergia'))
@@ -280,7 +327,20 @@ export function useOrdersAndKitchen({
       })),
     };
 
-    setCocinaTickets((prev) => [ticketNuevoCocina, ...prev]);
+    const resumenEnvio = itemsPendientes
+      .map((i) => `${i.quantity}× ${i.name}${i.selectedOption ? ` (${i.selectedOption})` : ''}`)
+      .join(', ');
+    const montoEnvio = itemsPendientes.reduce((s, i) => s + i.price * i.quantity, 0);
+    registrarEventoBitacora?.({
+      categoria: 'mesero-comanda',
+      mesa: formatMesaLabel(tableId),
+      folio: `#${table.currentOrder.folio}`,
+      titulo: 'Pedido enviado a cocina',
+      detalle: resumenEnvio,
+      montoAfectado: montoEnvio,
+    });
+
+    setCocinaTickets((prev) => [ticketNuevoCocina, ...prev].slice(0, MAX_COCINA_HISTORY));
 
     setTables((prev) =>
       prev.map((t) => {
@@ -341,8 +401,27 @@ export function useOrdersAndKitchen({
       }),
     );
 
-    if (ticket && newStatus === 'Listas') {
+    if (ticket && newStatus === 'En preparación') {
+      const detalle = ticket.items.map((i) => `${i.quantity}× ${i.name}`).join(', ');
+      registrarEventoBitacora?.({
+        categoria: 'cocina-estado',
+        origen: 'Cocina',
+        mesa: formatMesaLabel(ticket.tableId),
+        folio: `#${ticket.orderFolio}`,
+        titulo: 'Cocina inició preparación',
+        detalle,
+      });
+    } else if (ticket && newStatus === 'Listas') {
       const mesaLabel = formatMesaLabel(ticket.tableId);
+      const detalle = ticket.items.map((i) => `${i.quantity}× ${i.name}`).join(', ');
+      registrarEventoBitacora?.({
+        categoria: 'cocina-estado',
+        origen: 'Cocina',
+        mesa: mesaLabel,
+        folio: `#${ticket.orderFolio}`,
+        titulo: 'Pedido completo listo en cocina',
+        detalle,
+      });
       const pendientes = ticket.items.filter((i) => !i.completed);
       const listaParaMensaje = pendientes.length > 0 ? pendientes : ticket.items;
       const resumenPlatillos = listaParaMensaje
@@ -452,6 +531,15 @@ export function useOrdersAndKitchen({
       waiterName: ticket.waiterName,
     };
 
+    registrarEventoBitacora?.({
+      categoria: 'cocina-estado',
+      origen: 'Cocina',
+      mesa: mesaLabel,
+      folio: `#${ticket.orderFolio}`,
+      titulo: todosListos ? 'Pedido completo listo en cocina' : 'Producto listo en cocina',
+      detalle: `${itemListo.quantity}× ${itemListo.name}${itemListo.option ? ` (${itemListo.option})` : ''}`,
+    });
+
     setBarAlerts((prev) => [nuevaAlertaCocina, ...prev]);
     setMesasAtendidas((prev) => ({ ...prev, [ticket.tableId]: false }));
     pushService.notificarMeseros(
@@ -493,6 +581,16 @@ export function useOrdersAndKitchen({
     const table = tablesRef.current.find((t) => t.id === tableId);
     const targetItem = table?.currentOrder?.items.find((i) => i.id === orderItemId);
     if (!targetItem || targetItem.entregado) return;
+
+    registrarEventoBitacora?.({
+      categoria: 'mesero-entrega',
+      mesa: formatMesaLabel(tableId),
+      folio: table?.currentOrder ? `#${table.currentOrder.folio}` : undefined,
+      titulo: 'Producto entregado en mesa',
+      detalle: `${targetItem.quantity}× ${targetItem.name}${
+        targetItem.selectedOption ? ` (${targetItem.selectedOption})` : ''
+      }`,
+    });
 
     const remainingReady = (table?.currentOrder?.items || []).some(
       (i) => i.id !== orderItemId && Boolean(i.listoEnCocina) && !i.entregado,
@@ -554,6 +652,7 @@ export function useOrdersAndKitchen({
           ...k,
           items: updatedItems,
           status: allDelivered ? 'Entregadas' : allCompleted ? 'Listas' : k.status,
+          closedAt: allDelivered ? formatTime24h() : k.closedAt,
         };
       }),
     );
@@ -658,6 +757,26 @@ export function useOrdersAndKitchen({
   };
 
   const liberarMesaDirectamente = (tableId: string) => {
+    const mesaCancelada = tablesRef.current.find((t) => t.id === tableId);
+    const itemsCancelados = mesaCancelada?.currentOrder?.items || [];
+    const totalCancelado = itemsCancelados.reduce((s, i) => s + i.price * i.quantity, 0);
+    const resumenCancelado =
+      itemsCancelados.length > 0
+        ? itemsCancelados
+            .map((i) => `${i.quantity}× ${i.name}${i.selectedOption ? ` (${i.selectedOption})` : ''}`)
+            .join(', ')
+        : 'Mesa sin productos cargados';
+
+    registrarEventoBitacora?.({
+      categoria: 'mesero-cancelacion',
+      mesa: formatMesaLabel(tableId),
+      folio: mesaCancelada?.currentOrder ? `#${mesaCancelada.currentOrder.folio}` : undefined,
+      titulo: 'Mesa cancelada',
+      detalle: `${resumenCancelado} · Total cancelado: ${formatMXN(totalCancelado)}`,
+      montoAfectado: totalCancelado,
+    });
+
+    const horaCierre = formatTime24h();
     setTables((prev) =>
       prev.map((t) =>
         t.id !== tableId
@@ -674,7 +793,21 @@ export function useOrdersAndKitchen({
       ),
     );
     setBarAlerts((prev) => prev.filter((a) => a.tableId !== tableId));
-    setCocinaTickets((prev) => prev.filter((k) => k.tableId !== tableId));
+    setCocinaTickets((prev) =>
+      prev
+        .map((k) =>
+          k.tableId === tableId && k.status !== 'Entregadas'
+            ? {
+                ...k,
+                status: 'Entregadas' as const,
+                closedAt: horaCierre,
+                cancelled: true,
+                items: k.items.map((it) => ({ ...it, completed: true, delivered: true })),
+              }
+            : k,
+        )
+        .slice(0, MAX_COCINA_HISTORY),
+    );
     mesaService.cambiarEstado(tableId, TABLE_STATUS.DISPONIBLE).catch(() => {});
   };
 

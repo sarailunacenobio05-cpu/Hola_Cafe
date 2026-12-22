@@ -105,6 +105,9 @@ export interface KitchenTicket {
   }[];
   allergies: string[];
   createdAt: string;
+  fechaClave?: string;
+  closedAt?: string;
+  cancelled?: boolean;
   elapsedMinutes: number;
   status: 'Nuevas' | 'En preparación' | 'Listas' | 'Entregadas';
 }
@@ -139,6 +142,30 @@ export interface TableInfo {
   device?: IoTDevice;
 }
 
+export type ActivityLogCategory =
+  | 'mesero-eliminado'
+  | 'mesero-cancelacion'
+  | 'mesero-comanda'
+  | 'mesero-entrega'
+  | 'cocina-estado'
+  | 'caja-cobro';
+
+export interface ActivityLogEntry {
+  id: string;
+  fechaClave: string;
+  fecha: string;
+  hora: string;
+  timestamp: number;
+  categoria: ActivityLogCategory;
+  origen: 'Mesero' | 'Cocina' | 'Administrador';
+  usuario: string;
+  mesa?: string;
+  folio?: string;
+  titulo: string;
+  detalle: string;
+  montoAfectado?: number;
+}
+
 export type ActiveView = 
   | 'login'
   | 'recuperar-password'
@@ -147,6 +174,7 @@ export type ActiveView =
   | 'cocina'
   | 'caja'
   | 'revision-tickets'
+  | 'actividad'
   | 'config-menu'
   | 'config-descuentos'
   | 'config-usuarios'

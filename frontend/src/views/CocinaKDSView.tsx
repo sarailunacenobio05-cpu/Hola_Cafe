@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import Swal from 'sweetalert2';
-import { Bell, LogOut, Printer } from 'lucide-react';
+import { Bell, LogOut, Printer, Search } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { KdsDish, KdsFilter, KdsOrder, TicketCocina } from '../models';
 import { impresionService, PRINT_STATION_EVENT } from '../services';
@@ -9,7 +9,6 @@ import { UsuarioPerfilNavbar } from '../components/UsuarioPerfilNavbar';
 import { KdsOrderCard } from '../components/cocina/KdsOrderCard';
 import logoImg from '../img/logo.png';
 import manitaPedidoListoImg from '../img/ManitaPedidoListo.jpg';
-import manitaNoIngredientesImg from '../img/ManitaNoIngredientes.jpg';
 import { escapeHtml } from '../utils/formatters';
 
 export const CocinaKDSView = () => {
@@ -18,9 +17,9 @@ export const CocinaKDSView = () => {
     CocinaTickets,
     actualizarCocinaTicketStatus,
     marcarItemCocinaListo,
-    cancelarProductoDesdeCocina,
   } = useApp();
   const [filter, setFilter] = useState<KdsFilter>('all');
+  const [historySearch, setHistorySearch] = useState('');
   const [estacionImpresionActiva, setEstacionImpresionActiva] = useState<boolean>(() =>
     impresionService.isPrintStationEnabled(),
   );
@@ -48,7 +47,7 @@ export const CocinaKDSView = () => {
     });
   };
 
-  const orders = useMemo(
+  const activeOrders = useMemo(
     () =>
       CocinaTickets.filter((ticket) => ticket.status !== 'Entregadas').map((ticket) =>
         TicketCocina.fromJson(ticket).toKdsOrder(),
@@ -56,20 +55,40 @@ export const CocinaKDSView = () => {
     [CocinaTickets],
   );
 
-  const counts = useMemo(
-    () => ({
-      all: orders.length,
-      new: orders.filter((order) => order.status === 'new').length,
-      preparing: orders.filter((order) => order.status === 'preparing').length,
-      ready: orders.filter((order) => order.status === 'ready').length,
-    }),
-    [orders],
+  const historyOrders = useMemo(
+    () =>
+      CocinaTickets.filter((ticket) => ticket.status === 'Entregadas').map((ticket) =>
+        TicketCocina.fromJson(ticket).toKdsOrder(),
+      ),
+    [CocinaTickets],
   );
 
-  const visibleOrders = orders.filter((order) => {
-    if (filter === 'all') return true;
-    return order.status === filter;
-  });
+  const counts = useMemo(
+    () => ({
+      all: activeOrders.length,
+      new: activeOrders.filter((order) => order.status === 'new').length,
+      preparing: activeOrders.filter((order) => order.status === 'preparing').length,
+      ready: activeOrders.filter((order) => order.status === 'ready').length,
+      history: historyOrders.length,
+    }),
+    [activeOrders, historyOrders],
+  );
+
+  const visibleOrders = useMemo(() => {
+    if (filter === 'history') {
+      const q = historySearch.trim().toLowerCase();
+      if (!q) return historyOrders;
+      return historyOrders.filter(
+        (order) =>
+          order.table.toLowerCase().includes(q) ||
+          order.number.toLowerCase().includes(q) ||
+          order.waiter.toLowerCase().includes(q) ||
+          order.dishes.some((d) => d.name.toLowerCase().includes(q)),
+      );
+    }
+    if (filter === 'all') return activeOrders;
+    return activeOrders.filter((order) => order.status === filter);
+  }, [filter, historySearch, historyOrders, activeOrders]);
 
   const advanceOrder = (order: KdsOrder) => {
     if (order.status === 'new') {
@@ -125,66 +144,12 @@ export const CocinaKDSView = () => {
     });
   };
 
-  const handleCancelDish = async (order: KdsOrder, dish: KdsDish) => {
-    const result = await Swal.fire({
-      imageUrl: manitaNoIngredientesImg,
-      imageWidth: 135,
-      imageHeight: 135,
-      imageAlt: 'Manita sin ingredientes',
-      title: 'Quitar producto del pedido',
-      html: `<p style="font-size:13px;color:#5C4E45;">Se eliminará <strong>${dish.quantity}× ${escapeHtml(dish.name)}</strong> de la comanda de <strong>${escapeHtml(order.table)}</strong> y se notificará al mesero para que avise al comensal.</p>`,
-      input: 'text',
-      inputLabel: 'Motivo (opcional)',
-      inputValue: 'Falta de ingredientes',
-      inputPlaceholder: 'Ej. Falta de ingredientes, producto agotado...',
-      showCancelButton: true,
-      confirmButtonText: 'Eliminar y avisar al mesero',
-      cancelButtonText: 'Cancelar',
-      confirmButtonColor: '#DC2626',
-      cancelButtonColor: '#786B63',
-      reverseButtons: true,
-      background: '#FFFFFF',
-      color: '#1E110A',
-      customClass: {
-        popup: 'rounded-2xl shadow-xl border border-[#EFE6DA]',
-        image: 'mx-auto mb-2 object-contain',
-        title: 'text-[#1E110A] font-extrabold text-xl',
-        confirmButton: 'rounded-xl px-5 py-2.5 font-bold',
-        cancelButton: 'rounded-xl px-5 py-2.5 font-bold',
-      },
-    });
-
-    if (result.isConfirmed) {
-      cancelarProductoDesdeCocina(order.id, dish.index, result.value);
-      Swal.fire({
-        toast: true,
-        position: 'top-end',
-        html: `
-          <div style="display:flex;align-items:center;gap:12px;text-align:left;">
-            <img src="${manitaNoIngredientesImg}" alt="Sin ingredientes" style="width:48px;height:48px;object-fit:contain;border-radius:10px;flex-shrink:0;" />
-            <div style="min-width:0;">
-              <div style="font-size:13px;font-weight:800;color:#92400E;line-height:1.25;">Producto retirado · ${escapeHtml(order.table)}</div>
-              <div style="font-size:11.5px;color:#5C4E45;margin-top:2px;line-height:1.35;">Se notificó a ${escapeHtml(order.waiter)} para avisar al comensal.</div>
-            </div>
-          </div>
-        `,
-        showConfirmButton: false,
-        timer: 3200,
-        timerProgressBar: true,
-        background: '#FFFFFF',
-        customClass: {
-          popup: 'rounded-2xl shadow-xl border border-[#FDE68A] !p-3 !w-auto !max-w-sm',
-          htmlContainer: '!m-0 !p-0',
-        },
-      });
-    }
-  };
-
   const tabs: { id: KdsFilter; label: string; count: number }[] = [
     { id: 'all', label: 'Todas', count: counts.all },
     { id: 'new', label: 'Nuevas', count: counts.new },
     { id: 'preparing', label: 'En preparación', count: counts.preparing },
     { id: 'ready', label: 'Listas', count: counts.ready },
+    { id: 'history', label: 'Historial', count: counts.history },
   ];
 
   return (
@@ -272,18 +237,35 @@ export const CocinaKDSView = () => {
           ))}
         </div>
 
+        {filter === 'history' && (
+          <div className="mb-4 max-w-md relative">
+            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8C7D73]" />
+            <input
+              type="text"
+              value={historySearch}
+              onChange={(e) => setHistorySearch(e.target.value)}
+              placeholder="Buscar en historial por mesa, folio, mesero o platillo..."
+              className="w-full pl-9 pr-3 py-2.5 bg-white border border-[#D5C7BA] rounded-xl text-xs font-semibold text-[#1E110A] focus:outline-none focus:border-[#DF7B1B]"
+            />
+          </div>
+        )}
+
         <section className="kds-orders-grid" aria-live="polite">
           {visibleOrders.map((order) => (
             <KdsOrderCard
               key={order.id}
               order={order}
+              readOnly={filter === 'history'}
               onAdvance={advanceOrder}
               onMarkDishReady={handleMarkDishReady}
-              onCancelDish={handleCancelDish}
             />
           ))}
           {visibleOrders.length === 0 && (
-            <p className="kds-empty-state">No hay comandas en este estado.</p>
+            <p className="kds-empty-state">
+              {filter === 'history'
+                ? 'Aún no hay pedidos en el historial de cocina.'
+                : 'No hay comandas en este estado.'}
+            </p>
           )}
         </section>
       </main>

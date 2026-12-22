@@ -7,3 +7,4 @@ export * from './useAdminCatalogs';
 export * from './useModalManager';
 export * from './usePaginatedList';
 export * from './usePrintStation';
+export * from './useActivityLog';

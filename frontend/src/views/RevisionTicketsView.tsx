@@ -4,13 +4,14 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  ClipboardCheck,
   Download,
   ReceiptText,
   Search,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { FONDO_CAJA_BASE, MAX_EFECTIVO_CONTADO, STORAGE_KEYS } from '../constants';
-import { getMontoParaCorte } from '../models';
+import { getMontoParaCorte, TicketRegistrado } from '../models';
 import { impresionService, storageService, ticketPrintService } from '../services';
 import { AdminLayout } from '../components/layout/AdminLayout';
 import {
@@ -22,7 +23,15 @@ import { ArqueoCajaPanel } from '../components/tickets/ArqueoCajaPanel';
 import { formatMXN, toLocalDateKey } from '../utils/formatters';
 import { showToast } from '../utils/alerts';
 
-type FiltroTickets = 'todos' | 'pendientes' | 'revisados' | MetodoPagoTicket | 'cancelados';
+type ModoVista = 'todos-tickets' | 'por-corte';
+type FiltroTickets =
+  | 'todos'
+  | 'pendientes'
+  | 'revisados'
+  | 'sin-corte'
+  | 'con-corte'
+  | MetodoPagoTicket
+  | 'cancelados';
 
 interface RevisionDia {
   revisados: string[];
@@ -35,10 +44,54 @@ const desdeClaveFecha = (clave: string) => {
   return new Date(y, m - 1, d);
 };
 
+const formatFechaDesdeClave = (clave?: string) => {
+  if (!clave) return '';
+  const d = desdeClaveFecha(clave);
+  if (Number.isNaN(d.getTime())) return clave;
+  return d.toLocaleDateString('es-MX', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  });
+};
+
+const mapTicketItem = (t: TicketRegistrado): TicketDiaItem => {
+  const subtotal = Number(t.subtotal || 0);
+  const descuento = Number(t.descuento || 0);
+  const propina = Number(t.propina || 0);
+  const montoCorte = getMontoParaCorte(t);
+  const redondeoCalculado = Number(
+    Math.max(0, montoCorte - Math.max(0, subtotal - descuento)).toFixed(2),
+  );
+  const redondeo =
+    typeof t.redondeo === 'number' ? Number(t.redondeo.toFixed(2)) : redondeoCalculado;
+  return {
+    id: t.id,
+    folio: t.folio,
+    hora: t.hora,
+    fechaCorta: formatFechaDesdeClave(t.fechaClave),
+    corteId: t.corteId,
+    pago: t.pago,
+    estado: t.estado,
+    mesa: t.mesa,
+    mesero: t.mesero,
+    personas: t.personas,
+    lineas: t.lineas,
+    subtotal,
+    descuento,
+    propina,
+    redondeo,
+    total: t.total,
+    montoCorte,
+  };
+};
+
 export const RevisionTicketsView: React.FC = () => {
   const { agregarAdminNotificacion, ticketsRegistrados, cortesCaja } = useApp();
 
+  const [modoVista, setModoVista] = useState<ModoVista>('todos-tickets');
   const [fecha, setFecha] = useState(() => toLocalDateKey(new Date()));
+  const [todasLasFechas, setTodasLasFechas] = useState(false);
   const [corteSeleccionadoId, setCorteSeleccionadoId] = useState<string>('todos');
   const [busqueda, setBusqueda] = useState('');
   const [filtro, setFiltro] = useState<FiltroTickets>('todos');
@@ -56,7 +109,13 @@ export const RevisionTicketsView: React.FC = () => {
     [cortesCaja, fecha],
   );
 
-  const tickets: TicketDiaItem[] = useMemo(() => {
+  const ticketsTodosModo: TicketDiaItem[] = useMemo(() => {
+    return ticketsRegistrados
+      .filter((t) => (todasLasFechas ? true : t.fechaClave === fecha))
+      .map(mapTicketItem);
+  }, [ticketsRegistrados, fecha, todasLasFechas]);
+
+  const ticketsPorCorteModo: TicketDiaItem[] = useMemo(() => {
     return ticketsRegistrados
       .filter(
         (t) =>
@@ -64,35 +123,10 @@ export const RevisionTicketsView: React.FC = () => {
           Boolean(t.corteId) &&
           (corteSeleccionadoId === 'todos' || t.corteId === corteSeleccionadoId),
       )
-      .map((t) => {
-        const subtotal = Number(t.subtotal || 0);
-        const descuento = Number(t.descuento || 0);
-        const propina = Number(t.propina || 0);
-        const montoCorte = getMontoParaCorte(t);
-        const redondeoCalculado = Number(
-          Math.max(0, montoCorte - Math.max(0, subtotal - descuento)).toFixed(2),
-        );
-        const redondeo =
-          typeof t.redondeo === 'number' ? Number(t.redondeo.toFixed(2)) : redondeoCalculado;
-        return {
-          id: t.id,
-          folio: t.folio,
-          hora: t.hora,
-          pago: t.pago,
-          estado: t.estado,
-          mesa: t.mesa,
-          mesero: t.mesero,
-          personas: t.personas,
-          lineas: t.lineas,
-          subtotal,
-          descuento,
-          propina,
-          redondeo,
-          total: t.total,
-          montoCorte,
-        };
-      });
+      .map(mapTicketItem);
   }, [ticketsRegistrados, fecha, corteSeleccionadoId]);
+
+  const tickets = modoVista === 'todos-tickets' ? ticketsTodosModo : ticketsPorCorteModo;
 
   const revisionDia: RevisionDia = revisiones[fecha] ?? {
     revisados: [],
@@ -105,7 +139,7 @@ export const RevisionTicketsView: React.FC = () => {
     setCorteSeleccionadoId('todos');
     setBusqueda('');
     setFiltro('todos');
-  }, [fecha]);
+  }, [fecha, modoVista]);
 
   useEffect(() => {
     if (!tickets.some((t) => t.id === seleccionadoId)) {
@@ -146,8 +180,9 @@ export const RevisionTicketsView: React.FC = () => {
   const cuentaEfectivo = pagados.filter((t) => t.pago === 'Efectivo').length;
   const numRevisados = tickets.filter((t) => revisados.has(t.id)).length;
   const pendientes = tickets.length - numRevisados;
+  const sinCorteCount = ticketsTodosModo.filter((t) => !t.corteId).length;
 
-  const hayCorteRegistrado = cortesDelDia.length > 0 && tickets.length > 0;
+  const hayCorteRegistrado = cortesDelDia.length > 0 && ticketsPorCorteModo.length > 0;
   const efectivoEsperado = hayCorteRegistrado ? FONDO_CAJA_BASE + totalEfectivo : 0;
   const contadoNum = parseFloat(revisionDia.efectivoContado.replace(/[^0-9.]/g, ''));
   const hayContado = hayCorteRegistrado && !Number.isNaN(contadoNum);
@@ -185,6 +220,10 @@ export const RevisionTicketsView: React.FC = () => {
         return !revisados.has(t.id);
       case 'revisados':
         return revisados.has(t.id);
+      case 'sin-corte':
+        return !t.corteId;
+      case 'con-corte':
+        return Boolean(t.corteId);
       case 'cancelados':
         return t.estado === 'Cancelado';
       case 'Efectivo':
@@ -217,14 +256,31 @@ export const RevisionTicketsView: React.FC = () => {
     setFecha(nueva);
   };
 
-  const exportarCorte = () => {
+  const exportarCsv = () => {
     const filas = [
-      ['Folio', 'Hora', 'Mesa', 'Mesero', 'Pago', 'Estado', 'Subtotal', 'Descuento', 'Redondeo', 'Propina (no corte)', 'Total Corte', 'Revisado'],
+      [
+        'Folio',
+        'Fecha',
+        'Hora',
+        'Mesa',
+        'Mesero',
+        'Corte',
+        'Pago',
+        'Estado',
+        'Subtotal',
+        'Descuento',
+        'Redondeo',
+        'Propina (no corte)',
+        'Total Corte',
+        'Revisado',
+      ],
       ...tickets.map((t) => [
         t.folio,
+        t.fechaCorta || fechaCorta,
         t.hora,
         t.mesa,
         t.mesero,
+        t.corteId || 'Sin corte',
         t.pago,
         t.estado,
         t.subtotal.toFixed(2),
@@ -235,10 +291,24 @@ export const RevisionTicketsView: React.FC = () => {
         revisados.has(t.id) ? 'Sí' : 'No',
       ]),
       [],
-      ['Efectivo (sin propina)', '', '', '', '', '', '', '', '', '', totalEfectivo.toFixed(2)],
-      ['Tarjeta (sin propina)', '', '', '', '', '', '', '', '', '', totalTarjeta.toFixed(2)],
-      ['Transferencia (sin propina)', '', '', '', '', '', '', '', '', '', totalTransferencia.toFixed(2)],
-      ['Venta neta corte', '', '', '', '', '', '', '', '', '', ventaNeta.toFixed(2)],
+      ['Efectivo (sin propina)', '', '', '', '', '', '', '', '', '', '', '', totalEfectivo.toFixed(2)],
+      ['Tarjeta (sin propina)', '', '', '', '', '', '', '', '', '', '', '', totalTarjeta.toFixed(2)],
+      [
+        'Transferencia (sin propina)',
+        '',
+        '',
+        '',
+        '',
+        '',
+        '',
+        '',
+        '',
+        '',
+        '',
+        '',
+        totalTransferencia.toFixed(2),
+      ],
+      ['Venta neta', '', '', '', '', '', '', '', '', '', '', '', ventaNeta.toFixed(2)],
     ];
     const csv =
       '\uFEFF' +
@@ -246,7 +316,10 @@ export const RevisionTicketsView: React.FC = () => {
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
     const a = document.createElement('a');
     a.href = url;
-    a.download = `corte-${fecha}.csv`;
+    a.download =
+      modoVista === 'todos-tickets'
+        ? `tickets-${todasLasFechas ? 'todos' : fecha}.csv`
+        : `corte-${fecha}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -256,7 +329,7 @@ export const RevisionTicketsView: React.FC = () => {
     agregarAdminNotificacion({
       tipo: 'corte',
       titulo: `Corte ${numCorte} verificado`,
-      mensaje: `${tickets.length} tickets revisados · Venta neta ${formatMXN(ventaNeta)}${
+      mensaje: `${ticketsPorCorteModo.length} tickets revisados · Venta neta ${formatMXN(ventaNeta)}${
         diferencia !== 0
           ? ` · Diferencia ${diferencia > 0 ? '+' : ''}${formatMXN(diferencia)}`
           : ''
@@ -271,12 +344,12 @@ export const RevisionTicketsView: React.FC = () => {
   };
 
   const puedeFinalizar =
-    tickets.length > 0 && pendientes === 0 && hayContado && !revisionDia.finalizado;
+    ticketsPorCorteModo.length > 0 && pendientes === 0 && hayContado && !revisionDia.finalizado;
 
   const mensajeFinal = revisionDia.finalizado
     ? 'La revisión de este corte ya fue finalizada.'
-    : tickets.length === 0
-      ? 'No hay tickets registrados para este día.'
+    : ticketsPorCorteModo.length === 0
+      ? 'No hay tickets incluidos en cortes para este día.'
       : pendientes > 0
         ? `Revisa los ${pendientes} ticket${pendientes === 1 ? '' : 's'} pendiente${pendientes === 1 ? '' : 's'} y aclara el faltante antes de finalizar.`
         : !hayContado
@@ -291,20 +364,50 @@ export const RevisionTicketsView: React.FC = () => {
       <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl lg:text-3xl font-black text-[#1E110A] tracking-tight">
-            Corte de caja detallado
+            {modoVista === 'todos-tickets' ? 'Todos los tickets' : 'Corte de caja detallado'}
           </h1>
           <p className="text-xs sm:text-sm text-[#786B63] mt-1 font-medium">
-            Revisa las ventas del día y corrobora cada ticket antes de cerrar.
+            {modoVista === 'todos-tickets'
+              ? 'Consulta en tiempo real todos los tickets generados, con o sin corte de caja.'
+              : 'Revisa las ventas del corte y corrobora cada ticket antes de cerrar.'}
           </p>
         </div>
         <button
           type="button"
-          onClick={exportarCorte}
+          onClick={exportarCsv}
           disabled={tickets.length === 0}
           className="self-start px-4 py-2.5 bg-white border border-[#D5C7BA] hover:bg-stone-50 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-2xs transition-colors disabled:opacity-50"
         >
           <Download className="w-3.5 h-3.5" />
-          Exportar corte
+          {modoVista === 'todos-tickets' ? 'Exportar tickets' : 'Exportar corte'}
+        </button>
+      </div>
+
+      {/* Selector de modo: Todos los tickets (sin corte) vs Revisión por corte */}
+      <div className="inline-flex flex-wrap gap-1.5 p-1 bg-white border border-[#E5DCD3] rounded-2xl shadow-2xs self-start">
+        <button
+          type="button"
+          onClick={() => setModoVista('todos-tickets')}
+          className={`px-4 py-2 rounded-xl text-xs font-black inline-flex items-center gap-2 transition-all ${
+            modoVista === 'todos-tickets'
+              ? 'bg-[#7B3F00] text-white shadow-xs'
+              : 'text-[#6E5A4E] hover:text-[#1E110A] hover:bg-[#FAF8F5]'
+          }`}
+        >
+          <ReceiptText className="w-4 h-4" />
+          <span>Todos los tickets ({ticketsTodosModo.length})</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setModoVista('por-corte')}
+          className={`px-4 py-2 rounded-xl text-xs font-black inline-flex items-center gap-2 transition-all ${
+            modoVista === 'por-corte'
+              ? 'bg-[#7B3F00] text-white shadow-xs'
+              : 'text-[#6E5A4E] hover:text-[#1E110A] hover:bg-[#FAF8F5]'
+          }`}
+        >
+          <ClipboardCheck className="w-4 h-4" />
+          <span>Revisión por corte de caja ({ticketsPorCorteModo.length})</span>
         </button>
       </div>
 
@@ -314,21 +417,23 @@ export const RevisionTicketsView: React.FC = () => {
             <label className="block text-[11px] font-semibold text-[#8C7D73] mb-1.5">
               Día a consultar
             </label>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <label className="relative flex items-center gap-2 px-3 py-2 border border-[#D5C7BA] rounded-xl bg-[#FAF8F5] text-xs font-bold cursor-pointer focus-within:border-[#DF7B1B]">
                 <CalendarDays className="w-4 h-4 text-[#DF7B1B]" />
                 <input
                   type="date"
                   value={fecha}
+                  disabled={modoVista === 'todos-tickets' && todasLasFechas}
                   max={toLocalDateKey(new Date())}
                   onChange={(e) => e.target.value && setFecha(e.target.value)}
-                  className="bg-transparent outline-none text-[#1E110A] font-bold cursor-pointer"
+                  className="bg-transparent outline-none text-[#1E110A] font-bold cursor-pointer disabled:opacity-50"
                 />
               </label>
               <button
                 type="button"
+                disabled={modoVista === 'todos-tickets' && todasLasFechas}
                 onClick={() => moverDia(-1)}
-                className="w-8 h-8 rounded-lg border border-[#E5DCD3] bg-white hover:bg-stone-50 flex items-center justify-center"
+                className="w-8 h-8 rounded-lg border border-[#E5DCD3] bg-white hover:bg-stone-50 flex items-center justify-center disabled:opacity-40"
                 title="Día anterior"
               >
                 <ChevronLeft className="w-4 h-4" />
@@ -336,81 +441,112 @@ export const RevisionTicketsView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => moverDia(1)}
-                disabled={esHoy}
+                disabled={esHoy || (modoVista === 'todos-tickets' && todasLasFechas)}
                 className="w-8 h-8 rounded-lg border border-[#E5DCD3] bg-white hover:bg-stone-50 flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed"
                 title="Día siguiente"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
+              {modoVista === 'todos-tickets' && (
+                <button
+                  type="button"
+                  onClick={() => setTodasLasFechas((v) => !v)}
+                  className={`px-3 py-2 rounded-xl border text-xs font-bold transition-colors ${
+                    todasLasFechas
+                      ? 'bg-[#DF7B1B] border-[#DF7B1B] text-white'
+                      : 'bg-white border-[#D5C7BA] text-[#6E5A4E] hover:bg-[#FAF8F5]'
+                  }`}
+                >
+                  {todasLasFechas ? 'Mostrando todas las fechas' : 'Ver todas las fechas'}
+                </button>
+              )}
             </div>
           </div>
 
-          <div className="pb-0.5">
-            {cortesDelDia.length > 0 ? (
-              <>
-                <p className="text-sm font-black">
-                  {diaSemanaCap} · Corte realizado a las{' '}
-                  {(corteSeleccionadoId === 'todos'
-                    ? cortesDelDia[0]?.horaCorte
-                    : cortesDelDia.find((c) => c.id === corteSeleccionadoId)?.horaCorte) ||
-                    cortesDelDia[0]?.fecha}{' '}
-                  h
-                </p>
-                <p className="text-[11px] text-[#8C7D73]">
-                  {corteSeleccionadoId === 'todos'
-                    ? `${cortesDelDia.length === 1 ? `Corte ${cortesDelDia[0].id}` : `${cortesDelDia.length} cortes en el día`} · Encargado: ${cortesDelDia[0].mesero}`
-                    : (() => {
-                        const c = cortesDelDia.find((x) => x.id === corteSeleccionadoId);
-                        return c ? `Corte ${c.id} · Encargado: ${c.mesero}` : `Corte ${numCorte}`;
-                      })()}
-                </p>
-              </>
-            ) : (
-              <>
-                <p className="text-sm font-black">{diaSemanaCap}</p>
-                <p className="text-[11px] text-[#8C7D73]">
-                  Sin cortes realizados aún en esta fecha · Realiza un corte desde Caja
-                </p>
-              </>
-            )}
-          </div>
+          {modoVista === 'por-corte' ? (
+            <>
+              <div className="pb-0.5">
+                {cortesDelDia.length > 0 ? (
+                  <>
+                    <p className="text-sm font-black">
+                      {diaSemanaCap} · Corte realizado a las{' '}
+                      {(corteSeleccionadoId === 'todos'
+                        ? cortesDelDia[0]?.horaCorte
+                        : cortesDelDia.find((c) => c.id === corteSeleccionadoId)?.horaCorte) ||
+                        cortesDelDia[0]?.fecha}{' '}
+                      h
+                    </p>
+                    <p className="text-[11px] text-[#8C7D73]">
+                      {corteSeleccionadoId === 'todos'
+                        ? `${cortesDelDia.length === 1 ? `Corte ${cortesDelDia[0].id}` : `${cortesDelDia.length} cortes en el día`} · Encargado: ${cortesDelDia[0].mesero}`
+                        : (() => {
+                            const c = cortesDelDia.find((x) => x.id === corteSeleccionadoId);
+                            return c ? `Corte ${c.id} · Encargado: ${c.mesero}` : `Corte ${numCorte}`;
+                          })()}
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p className="text-sm font-black">{diaSemanaCap}</p>
+                    <p className="text-[11px] text-[#8C7D73]">
+                      Sin cortes realizados aún en esta fecha · Usa &ldquo;Todos los tickets&rdquo;
+                      para verlos antes del corte
+                    </p>
+                  </>
+                )}
+              </div>
 
-          {cortesDelDia.length > 1 && (
-            <div>
-              <label className="block text-[11px] font-semibold text-[#8C7D73] mb-1.5">
-                Corte del día
-              </label>
-              <select
-                value={corteSeleccionadoId}
-                onChange={(e) => setCorteSeleccionadoId(e.target.value)}
-                className="px-3 py-2 border border-[#D5C7BA] rounded-xl bg-[#FAF8F5] text-xs font-bold text-[#1E110A] outline-none"
-              >
-                <option value="todos">Todos los cortes ({cortesDelDia.length})</option>
-                {cortesDelDia.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    Corte {c.id} · {c.horaCorte || c.fecha} ({c.mesero})
-                  </option>
-                ))}
-              </select>
+              {cortesDelDia.length > 1 && (
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#8C7D73] mb-1.5">
+                    Corte del día
+                  </label>
+                  <select
+                    value={corteSeleccionadoId}
+                    onChange={(e) => setCorteSeleccionadoId(e.target.value)}
+                    className="px-3 py-2 border border-[#D5C7BA] rounded-xl bg-[#FAF8F5] text-xs font-bold text-[#1E110A] outline-none"
+                  >
+                    <option value="todos">Todos los cortes ({cortesDelDia.length})</option>
+                    {cortesDelDia.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        Corte {c.id} · {c.horaCorte || c.fecha} ({c.mesero})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="pb-0.5">
+              <p className="text-sm font-black">
+                {todasLasFechas ? 'Historial completo de tickets' : `${diaSemanaCap} · ${fechaCorta}`}
+              </p>
+              <p className="text-[11px] text-[#8C7D73]">
+                {sinCorteCount > 0
+                  ? `${sinCorteCount} ticket(s) pendientes de corte · ${ticketsTodosModo.length - sinCorteCount} ya en corte`
+                  : 'Todos los tickets mostrados ya tienen corte asignado'}
+              </p>
             </div>
           )}
         </div>
 
-        <span
-          className={`text-[11px] font-bold px-3 py-1.5 rounded-lg border ${
-            revisionDia.finalizado
-              ? 'bg-[#E3F4EA] border-[#B7E1C8] text-[#16794A]'
-              : 'bg-[#FFF4E5] border-[#F6D3A6] text-[#B45309]'
-          }`}
-        >
-          {revisionDia.finalizado ? 'Corte verificado' : 'Corte por verificar'}
-        </span>
+        {modoVista === 'por-corte' && (
+          <span
+            className={`text-[11px] font-bold px-3 py-1.5 rounded-lg border ${
+              revisionDia.finalizado
+                ? 'bg-[#E3F4EA] border-[#B7E1C8] text-[#16794A]'
+                : 'bg-[#FFF4E5] border-[#F6D3A6] text-[#B45309]'
+            }`}
+          >
+            {revisionDia.finalizado ? 'Corte verificado' : 'Corte por verificar'}
+          </span>
+        )}
       </section>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
         <div className="bg-white border border-[#E5DCD3] rounded-2xl px-5 py-4 shadow-2xs">
           <span className="block text-[11px] font-semibold text-[#8C7D73]">
-            Venta neta del día
+            {modoVista === 'todos-tickets' ? 'Venta neta acumulada' : 'Venta neta del corte'}
           </span>
           <span className="block text-2xl font-black leading-tight mt-1">
             {formatMXN(ventaNeta)}
@@ -428,25 +564,45 @@ export const RevisionTicketsView: React.FC = () => {
               : 'Sin cancelaciones'}
           </span>
         </div>
-        <div className="bg-white border border-[#E5DCD3] rounded-2xl px-5 py-4 shadow-2xs">
-          <span className="block text-[11px] font-semibold text-[#8C7D73]">
-            Tickets revisados
-          </span>
-          <span className="block text-2xl font-black leading-tight mt-1">
-            {numRevisados} de {tickets.length}
-          </span>
-          <span className={`text-[11px] ${pendientes > 0 ? 'text-[#B45309]' : 'text-[#16794A]'}`}>
-            {pendientes > 0 ? `${pendientes} pendientes de revisión` : 'Todos revisados'}
-          </span>
-        </div>
+        {modoVista === 'todos-tickets' ? (
+          <div className="bg-white border border-[#E5DCD3] rounded-2xl px-5 py-4 shadow-2xs">
+            <span className="block text-[11px] font-semibold text-[#8C7D73]">
+              Pendientes de corte
+            </span>
+            <span className="block text-2xl font-black leading-tight mt-1 text-[#DF7B1B]">
+              {sinCorteCount}
+            </span>
+            <span className="text-[11px] text-[#8C7D73]">
+              {ticketsTodosModo.length - sinCorteCount} ya incluidos en corte
+            </span>
+          </div>
+        ) : (
+          <div className="bg-white border border-[#E5DCD3] rounded-2xl px-5 py-4 shadow-2xs">
+            <span className="block text-[11px] font-semibold text-[#8C7D73]">
+              Tickets revisados
+            </span>
+            <span className="block text-2xl font-black leading-tight mt-1">
+              {numRevisados} de {tickets.length}
+            </span>
+            <span className={`text-[11px] ${pendientes > 0 ? 'text-[#B45309]' : 'text-[#16794A]'}`}>
+              {pendientes > 0 ? `${pendientes} pendientes de revisión` : 'Todos revisados'}
+            </span>
+          </div>
+        )}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-[1.55fr_1fr] gap-5 items-start">
         <section className="bg-white border border-[#E5DCD3] rounded-2xl shadow-2xs overflow-hidden">
           <div className="px-5 pt-5 pb-3 flex items-start justify-between gap-3">
             <div>
-              <h2 className="text-base font-black">Tickets del día</h2>
-              <p className="text-[11px] text-[#8C7D73]">Todos los tickets del {fechaCorta}</p>
+              <h2 className="text-base font-black">
+                {modoVista === 'todos-tickets' ? 'Listado general de tickets' : 'Tickets del corte'}
+              </h2>
+              <p className="text-[11px] text-[#8C7D73]">
+                {modoVista === 'todos-tickets' && todasLasFechas
+                  ? 'Todos los tickets registrados (con y sin corte)'
+                  : `Tickets del ${fechaCorta}`}
+              </p>
             </div>
             <span className="text-[11px] font-bold text-[#8C7D73] bg-[#FAF8F5] border border-[#E5DCD3] px-2.5 py-1 rounded-lg">
               {tickets.length} tickets
@@ -469,16 +625,27 @@ export const RevisionTicketsView: React.FC = () => {
               className="border border-[#D5C7BA] rounded-xl px-3 py-2 bg-white text-xs font-semibold outline-none focus:border-[#DF7B1B] cursor-pointer"
             >
               <option value="todos">Todos los tickets</option>
-              <option value="pendientes">Pendientes</option>
-              <option value="revisados">Revisados</option>
+              {modoVista === 'todos-tickets' ? (
+                <>
+                  <option value="sin-corte">Sin corte aún</option>
+                  <option value="con-corte">Ya con corte</option>
+                </>
+              ) : (
+                <>
+                  <option value="pendientes">Pendientes</option>
+                  <option value="revisados">Revisados</option>
+                </>
+              )}
               <option value="Efectivo">Efectivo</option>
               <option value="Tarjeta">Tarjeta</option>
               <option value="Transferencia">Transferencia</option>
               <option value="cancelados">Cancelados</option>
             </select>
-            <span className="text-[11px] text-[#8C7D73] font-semibold px-1">
-              {numRevisados} revisados
-            </span>
+            {modoVista === 'por-corte' && (
+              <span className="text-[11px] text-[#8C7D73] font-semibold px-1">
+                {numRevisados} revisados
+              </span>
+            )}
           </div>
 
           {/* Vista móvil en tarjetas */}
@@ -494,22 +661,24 @@ export const RevisionTicketsView: React.FC = () => {
                     activo ? 'bg-[#FFF4E5] border-l-[3px] border-[#DF7B1B]' : 'hover:bg-amber-50/30'
                   }`}
                 >
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      alternarRevisado(t.id);
-                    }}
-                    disabled={revisionDia.finalizado}
-                    aria-label={revisado ? 'Marcar como pendiente' : 'Marcar como revisado'}
-                    className={`w-5 h-5 rounded flex items-center justify-center border shrink-0 transition-colors disabled:cursor-not-allowed ${
-                      revisado
-                        ? 'bg-[#7B3F00] border-[#7B3F00] text-white'
-                        : 'bg-white border-[#BFAF9F]'
-                    }`}
-                  >
-                    {revisado && <Check className="w-3.5 h-3.5" strokeWidth={3} />}
-                  </button>
+                  {modoVista === 'por-corte' && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        alternarRevisado(t.id);
+                      }}
+                      disabled={revisionDia.finalizado}
+                      aria-label={revisado ? 'Marcar como pendiente' : 'Marcar como revisado'}
+                      className={`w-5 h-5 rounded flex items-center justify-center border shrink-0 transition-colors disabled:cursor-not-allowed ${
+                        revisado
+                          ? 'bg-[#7B3F00] border-[#7B3F00] text-white'
+                          : 'bg-white border-[#BFAF9F]'
+                      }`}
+                    >
+                      {revisado && <Check className="w-3.5 h-3.5" strokeWidth={3} />}
+                    </button>
+                  )}
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-bold text-xs text-[#1E110A] truncate">
@@ -523,13 +692,31 @@ export const RevisionTicketsView: React.FC = () => {
                         {formatMXN(t.montoCorte)}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between gap-2 mt-1">
+                    <div className="flex flex-wrap items-center justify-between gap-2 mt-1">
                       <span className="text-[11px] text-[#786B63] truncate">
+                        {todasLasFechas && t.fechaCorta ? `${t.fechaCorta} · ` : ''}
                         {t.hora} · {t.pago}
                       </span>
-                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${badgeEstado(t)}`}>
-                        {t.estado}
-                      </span>
+                      <div className="flex items-center gap-1.5">
+                        {modoVista === 'todos-tickets' && (
+                          <span
+                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                              t.corteId
+                                ? 'bg-[#FAF8F5] text-[#6E5A4E] border border-[#E5DCD3]'
+                                : 'bg-[#FFF4E5] text-[#B45309] border border-[#F6D3A6]'
+                            }`}
+                          >
+                            {t.corteId ? `Corte ${t.corteId}` : 'Sin corte'}
+                          </span>
+                        )}
+                        <span
+                          className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${badgeEstado(
+                            t,
+                          )}`}
+                        >
+                          {t.estado}
+                        </span>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -538,7 +725,7 @@ export const RevisionTicketsView: React.FC = () => {
             {ticketsFiltrados.length === 0 && (
               <p className="py-10 px-4 text-center text-xs text-[#8C7D73]">
                 {tickets.length === 0
-                  ? 'Sin tickets registrados para esta fecha.'
+                  ? 'Sin tickets registrados para esta vista.'
                   : 'Ningún ticket coincide con los filtros actuales.'}
               </p>
             )}
@@ -548,11 +735,14 @@ export const RevisionTicketsView: React.FC = () => {
             <table className="w-full text-left text-xs">
               <thead className="bg-[#FAF8F5] text-[#8C7D73] font-bold border-y border-[#E5DCD3] uppercase tracking-wider text-[10px]">
                 <tr>
-                  <th className="py-3 pl-5 pr-2">Rev.</th>
-                  <th className="py-3 px-2">Ticket</th>
+                  {modoVista === 'por-corte' && <th className="py-3 pl-5 pr-2">Rev.</th>}
+                  <th className={`py-3 ${modoVista === 'por-corte' ? 'px-2' : 'pl-5 pr-2'}`}>
+                    Ticket
+                  </th>
                   <th className="py-3 px-2">Mesa</th>
-                  <th className="py-3 px-2">Hora</th>
+                  <th className="py-3 px-2">{todasLasFechas ? 'Fecha / Hora' : 'Hora'}</th>
                   <th className="py-3 px-2">Pago</th>
+                  {modoVista === 'todos-tickets' && <th className="py-3 px-2">Corte</th>}
                   <th className="py-3 px-2 text-right">Total</th>
                   <th className="py-3 px-3">Estado</th>
                   <th className="py-3 pr-4" />
@@ -570,34 +760,61 @@ export const RevisionTicketsView: React.FC = () => {
                         activo ? 'bg-[#FFF4E5]' : 'hover:bg-amber-50/30'
                       }`}
                     >
-                      <td
-                        className={`py-3 pl-5 pr-2 ${
-                          activo ? 'border-l-[3px] border-[#DF7B1B] pl-[17px]' : ''
-                        }`}
-                      >
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            alternarRevisado(t.id);
-                          }}
-                          disabled={revisionDia.finalizado}
-                          aria-label={
-                            revisado ? 'Marcar como pendiente' : 'Marcar como revisado'
-                          }
-                          className={`w-4 h-4 rounded flex items-center justify-center border transition-colors disabled:cursor-not-allowed ${
-                            revisado
-                              ? 'bg-[#7B3F00] border-[#7B3F00] text-white'
-                              : 'bg-white border-[#BFAF9F] hover:border-[#7B3F00]'
+                      {modoVista === 'por-corte' && (
+                        <td
+                          className={`py-3 pl-5 pr-2 ${
+                            activo ? 'border-l-[3px] border-[#DF7B1B] pl-[17px]' : ''
                           }`}
                         >
-                          {revisado && <Check className="w-3 h-3" strokeWidth={3} />}
-                        </button>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              alternarRevisado(t.id);
+                            }}
+                            disabled={revisionDia.finalizado}
+                            aria-label={
+                              revisado ? 'Marcar como pendiente' : 'Marcar como revisado'
+                            }
+                            className={`w-4 h-4 rounded flex items-center justify-center border transition-colors disabled:cursor-not-allowed ${
+                              revisado
+                                ? 'bg-[#7B3F00] border-[#7B3F00] text-white'
+                                : 'bg-white border-[#BFAF9F] hover:border-[#7B3F00]'
+                            }`}
+                          >
+                            {revisado && <Check className="w-3 h-3" strokeWidth={3} />}
+                          </button>
+                        </td>
+                      )}
+                      <td
+                        className={`py-3 font-bold ${
+                          modoVista === 'por-corte'
+                            ? 'px-2'
+                            : activo
+                              ? 'border-l-[3px] border-[#DF7B1B] pl-[17px] pr-2'
+                              : 'pl-5 pr-2'
+                        }`}
+                      >
+                        {t.folio}
                       </td>
-                      <td className="py-3 px-2 font-bold">{t.folio}</td>
                       <td className="py-3 px-2 font-bold text-[#7B3F00]">{t.mesa}</td>
-                      <td className="py-3 px-2 text-[#786B63]">{t.hora}</td>
+                      <td className="py-3 px-2 text-[#786B63]">
+                        {todasLasFechas && t.fechaCorta ? `${t.fechaCorta} · ${t.hora}` : t.hora}
+                      </td>
                       <td className="py-3 px-2 text-[#786B63]">{t.pago}</td>
+                      {modoVista === 'todos-tickets' && (
+                        <td className="py-3 px-2">
+                          <span
+                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                              t.corteId
+                                ? 'bg-[#FAF8F5] text-[#6E5A4E] border border-[#E5DCD3]'
+                                : 'bg-[#FFF4E5] text-[#B45309] border border-[#F6D3A6]'
+                            }`}
+                          >
+                            {t.corteId ? `Corte ${t.corteId}` : 'Sin corte'}
+                          </span>
+                        </td>
+                      )}
                       <td
                         className={`py-3 px-2 text-right font-black ${
                           t.estado === 'Cancelado' ? 'line-through text-[#A8988D]' : ''
@@ -628,7 +845,7 @@ export const RevisionTicketsView: React.FC = () => {
                   <tr>
                     <td colSpan={8} className="py-10 text-center text-[#8C7D73]">
                       {tickets.length === 0
-                        ? 'No se generaron tickets este día.'
+                        ? 'No se generaron tickets para esta selección.'
                         : 'Ningún ticket coincide con el filtro.'}
                     </td>
                   </tr>
@@ -649,14 +866,15 @@ export const RevisionTicketsView: React.FC = () => {
           {seleccionado ? (
             <TicketDetallePanel
               ticket={seleccionado}
-              fechaCorta={fechaCorta}
+              fechaCorta={seleccionado.fechaCorta || fechaCorta}
               revisado={revisados.has(seleccionado.id)}
               bloqueado={revisionDia.finalizado}
+              showReviewButton={modoVista === 'por-corte'}
               onAlternar={() => alternarRevisado(seleccionado.id)}
               onImprimir={async () => {
                 const payload = {
                   ...seleccionado,
-                  fechaCorta,
+                  fechaCorta: seleccionado.fechaCorta || fechaCorta,
                 };
                 if (impresionService.isPrintStationEnabled()) {
                   ticketPrintService.printRevisionTicket(payload);
@@ -685,22 +903,24 @@ export const RevisionTicketsView: React.FC = () => {
         </section>
       </div>
 
-      <ArqueoCajaPanel
-        totalEfectivo={totalEfectivo}
-        totalTarjeta={totalTarjeta}
-        totalTransferencia={totalTransferencia}
-        cuentaEfectivo={cuentaEfectivo}
-        hayCorteRegistrado={hayCorteRegistrado}
-        efectivoEsperado={efectivoEsperado}
-        efectivoContado={revisionDia.efectivoContado}
-        hayContado={hayContado}
-        diferencia={diferencia}
-        finalizado={revisionDia.finalizado}
-        puedeFinalizar={puedeFinalizar}
-        mensajeFinal={mensajeFinal}
-        onChangeEfectivoContado={handleEfectivoContadoChange}
-        onFinalizarRevision={finalizarRevision}
-      />
+      {modoVista === 'por-corte' && (
+        <ArqueoCajaPanel
+          totalEfectivo={totalEfectivo}
+          totalTarjeta={totalTarjeta}
+          totalTransferencia={totalTransferencia}
+          cuentaEfectivo={cuentaEfectivo}
+          hayCorteRegistrado={hayCorteRegistrado}
+          efectivoEsperado={efectivoEsperado}
+          efectivoContado={revisionDia.efectivoContado}
+          hayContado={hayContado}
+          diferencia={diferencia}
+          finalizado={revisionDia.finalizado}
+          puedeFinalizar={puedeFinalizar}
+          mensajeFinal={mensajeFinal}
+          onChangeEfectivoContado={handleEfectivoContadoChange}
+          onFinalizarRevision={finalizarRevision}
+        />
+      )}
     </AdminLayout>
   );
 };

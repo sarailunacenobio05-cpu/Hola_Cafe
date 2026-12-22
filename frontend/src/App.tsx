@@ -8,6 +8,7 @@ import { ComanderoView } from './views/ComanderoView';
 import { CocinaKDSView } from './views/CocinaKDSView';
 import { CajaView } from './views/CajaView';
 import { RevisionTicketsView } from './views/RevisionTicketsView';
+import { ActividadBitacoraView } from './views/ActividadBitacoraView';
 import { ConfiguracionMenuView } from './views/ConfiguracionMenuView';
 import { ConfiguracionDescuentosView } from './views/ConfiguracionDescuentosView';
 import { ConfiguracionUsuariosView } from './views/ConfiguracionUsuariosView';
@@ -74,6 +75,14 @@ export const App: React.FC = () => {
           element={
             <ProtegerRuta rolesPermitidos={[USER_ROLES.ADMIN]}>
               <RevisionTicketsView />
+            </ProtegerRuta>
+          }
+        />
+        <Route
+          path={ROUTES.ADMIN_ACTIVIDAD}
+          element={
+            <ProtegerRuta rolesPermitidos={[USER_ROLES.ADMIN]}>
+              <ActividadBitacoraView />
             </ProtegerRuta>
           }
         />

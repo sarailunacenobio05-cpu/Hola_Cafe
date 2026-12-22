@@ -10,6 +10,8 @@ export interface TicketDiaItem {
   id: string;
   folio: string;
   hora: string;
+  fechaCorta?: string;
+  corteId?: string;
   pago: MetodoPagoTicket;
   estado: EstadoTicket;
   mesa: string;
@@ -30,6 +32,7 @@ interface TicketDetallePanelProps {
   revisado: boolean;
   bloqueado: boolean;
   badgeClase: string;
+  showReviewButton?: boolean;
   onAlternar: () => void;
   onImprimir: () => void;
 }
@@ -40,6 +43,7 @@ export const TicketDetallePanel: React.FC<TicketDetallePanelProps> = ({
   revisado,
   bloqueado,
   badgeClase,
+  showReviewButton = true,
   onAlternar,
   onImprimir,
 }) => {
@@ -66,7 +70,8 @@ export const TicketDetallePanel: React.FC<TicketDetallePanelProps> = ({
             {ticket.folio}
           </h3>
           <p className="text-[11px] text-[#8C7D73] mt-0.5">
-            {fechaCorta} · {ticket.hora} h
+            {ticket.fechaCorta || fechaCorta} · {ticket.hora} h
+            {ticket.corteId ? ` · Corte ${ticket.corteId}` : ' · Sin corte de caja'}
           </p>
         </div>
         <span className={`text-[10px] font-bold px-2.5 py-1 rounded-full ${badgeClase}`}>
@@ -158,19 +163,21 @@ export const TicketDetallePanel: React.FC<TicketDetallePanelProps> = ({
         )}
       </div>
 
-      <button
-        type="button"
-        onClick={onAlternar}
-        disabled={bloqueado}
-        className={`w-full py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 border transition-colors disabled:cursor-not-allowed ${
-          revisado
-            ? 'bg-[#E3F4EA] border-[#B7E1C8] text-[#16794A] hover:bg-[#D6EFE0]'
-            : 'bg-[#7B3F00] border-[#7B3F00] text-white hover:bg-[#683500]'
-        }`}
-      >
-        <Check className="w-4 h-4" />
-        {revisado ? 'Ticket revisado' : 'Marcar como revisado'}
-      </button>
+      {showReviewButton && (
+        <button
+          type="button"
+          onClick={onAlternar}
+          disabled={bloqueado}
+          className={`w-full py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 border transition-colors disabled:cursor-not-allowed ${
+            revisado
+              ? 'bg-[#E3F4EA] border-[#B7E1C8] text-[#16794A] hover:bg-[#D6EFE0]'
+              : 'bg-[#7B3F00] border-[#7B3F00] text-white hover:bg-[#683500]'
+          }`}
+        >
+          <Check className="w-4 h-4" />
+          {revisado ? 'Ticket revisado' : 'Marcar como revisado'}
+        </button>
+      )}
     </div>
   );
 };

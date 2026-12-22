@@ -3,6 +3,7 @@ import { useApp } from '../context/AppContext';
 import { ActiveView } from '../types';
 import { Logo } from './Logo';
 import {
+  ClipboardList,
   LayoutGrid,
   Radio,
   Store,
@@ -52,6 +53,11 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
       icon: <ReceiptText className="w-4 h-4" />
     },
     {
+      view: 'actividad',
+      label: 'Actividad y cocina',
+      icon: <ClipboardList className="w-4 h-4" />
+    },
+    {
       view: 'config-usuarios',
       label: 'Usuarios',
       icon: <Users className="w-4 h-4" />
@@ -80,6 +86,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
       case 'botones-aviso': return 'BOTONES DE AVISO';
       case 'caja': return 'CAJA';
       case 'revision-tickets': return 'REVISIÓN DE TICKETS';
+      case 'actividad': return 'ACTIVIDAD Y COCINA';
       case 'config-usuarios': return 'USUARIOS';
       case 'config-menu': return 'MENÚ';
       case 'config-descuentos': return 'DESCUENTOS';

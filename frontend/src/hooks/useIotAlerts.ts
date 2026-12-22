@@ -8,7 +8,7 @@ import {
   showKitchenAlertToast,
   showToast,
 } from '../utils/alerts';
-import { formatMesaLabel, formatTimeShort } from '../utils/formatters';
+import { formatMesaLabel, formatTime24h, formatTimeShort } from '../utils/formatters';
 
 interface UseIotAlertsOptions {
   currentUser: User | null;
@@ -305,6 +305,7 @@ export function useIotAlerts({
             return {
               ...k,
               status: 'Entregadas',
+              closedAt: k.closedAt || formatTime24h(),
               items: k.items.map((it) => ({ ...it, completed: true, delivered: true })),
             };
           }
@@ -388,6 +389,7 @@ export function useIotAlerts({
           return {
             ...k,
             status: 'Entregadas',
+            closedAt: k.closedAt || formatTime24h(),
             items: k.items.map((it) => ({ ...it, completed: true, delivered: true })),
           };
         }

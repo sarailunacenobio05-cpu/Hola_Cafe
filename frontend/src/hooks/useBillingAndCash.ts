@@ -16,10 +16,12 @@ import { storageService } from '../services';
 import {
   formatDecimal,
   formatMesaLabel,
+  formatMXN,
   formatTime24h,
   formatTimeShort,
   toLocalDateKey,
 } from '../utils/formatters';
+import type { RegistrarEventoParams } from './useActivityLog';
 
 interface UseBillingAndCashOptions {
   currentUser: User | null;
@@ -30,6 +32,7 @@ interface UseBillingAndCashOptions {
   setCocinaTickets: React.Dispatch<React.SetStateAction<any[]>>;
   encolarCambioSync: (clave: string, valor: unknown) => void;
   cerrarCobroModal: () => void;
+  registrarEventoBitacora?: (params: RegistrarEventoParams) => void;
 }
 
 export function useBillingAndCash({
@@ -41,6 +44,7 @@ export function useBillingAndCash({
   setCocinaTickets,
   encolarCambioSync,
   cerrarCobroModal,
+  registrarEventoBitacora,
 }: UseBillingAndCashOptions) {
   const [cashClosings, setCashClosings] = useState<CashClosingRecord[]>(INITIAL_CASH_CLOSINGS);
 
@@ -238,8 +242,28 @@ export function useBillingAndCash({
     customTipAmount?: number,
     redondeoAmount = 0,
   ) => {
-    registrarTicketCobro(tableId, discount, tipPercent, method, customTipAmount, redondeoAmount);
+    const ticketCobrado = registrarTicketCobro(
+      tableId,
+      discount,
+      tipPercent,
+      method,
+      customTipAmount,
+      redondeoAmount,
+    );
 
+    if (ticketCobrado) {
+      const totalArt = ticketCobrado.lineas.reduce((s, l) => s + l.cantidad, 0);
+      registrarEventoBitacora?.({
+        categoria: 'caja-cobro',
+        mesa: formatMesaLabel(tableId),
+        folio: ticketCobrado.folio,
+        titulo: 'Cuenta cobrada',
+        detalle: `${ticketCobrado.pago} · ${totalArt} art. · Total ${formatMXN(ticketCobrado.total)}`,
+        montoAfectado: ticketCobrado.total,
+      });
+    }
+
+    const horaCierre = formatTime24h();
     setTables((prev) =>
       prev.map((t) =>
         t.id !== tableId
@@ -257,7 +281,24 @@ export function useBillingAndCash({
     );
 
     setBarAlerts((prev) => prev.filter((a) => a.tableId !== tableId));
-    setCocinaTickets((prev) => prev.filter((k) => k.tableId !== tableId));
+    setCocinaTickets((prev) =>
+      prev
+        .map((k) =>
+          k.tableId === tableId && k.status !== 'Entregadas'
+            ? {
+                ...k,
+                status: 'Entregadas',
+                closedAt: horaCierre,
+                items: (k.items || []).map((it: any) => ({
+                  ...it,
+                  completed: true,
+                  delivered: true,
+                })),
+              }
+            : k,
+        )
+        .slice(0, 200),
+    );
     cerrarCobroModal();
   };
 

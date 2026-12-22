@@ -1,5 +1,8 @@
-import { CocinaTicket, OrderItem, TableInfo, TableOrder } from '../types';
+import { ActivityLogEntry, CocinaTicket, OrderItem, TableInfo, TableOrder } from '../types';
 import { TABLE_STATUS } from '../constants';
+
+const MAX_COCINA_TICKETS = 200;
+const MAX_ACTIVITY_LOGS = 300;
 
 const TICKET_STATUS_RANK: Record<CocinaTicket['status'], number> = {
   Nuevas: 0,
@@ -224,41 +227,69 @@ export function mergeCocinaTicketsMonotonic(
     return {
       ...rk,
       status: nextStatus,
+      closedAt: rk.closedAt || lk.closedAt,
+      fechaClave: rk.fechaClave || lk.fechaClave,
+      cancelled: Boolean(rk.cancelled || lk.cancelled),
       items: mergedItems,
     };
   });
 
   // Conservar tickets locales recién enviados que aún no aparecían en la foto remota,
-  // siempre que la mesa siga abierta con esa comanda y los platillos no hayan sido cancelados.
-  if (activeTables) {
-    for (const lk of localTickets) {
-      if (seenIds.has(lk.id) || lk.status === 'Entregadas') continue;
-      const table = tablesById.get(lk.tableId);
-      const order = table?.currentOrder;
-      if (!order || order.folio !== lk.orderFolio) continue;
+  // y también conservar tickets históricos ('Entregadas') para no perder historial de cocina.
+  for (const lk of localTickets) {
+    if (seenIds.has(lk.id)) continue;
 
-      const removedIds = new Set(order.removedItemIds || []);
-      const survivingItems = lk.items.filter((ki) => {
-        if (ki.orderItemId) {
-          if (removedIds.has(ki.orderItemId)) return false;
-          return order.items.some((oi) => oi.id === ki.orderItemId && Boolean(oi.enviadoACocina));
-        }
-        return order.items.some(
-          (oi) =>
-            Boolean(oi.enviadoACocina) &&
-            oi.name === ki.name &&
-            (oi.selectedOption || '') === (ki.option || ''),
-        );
-      });
+    if (lk.status === 'Entregadas') {
+      merged.push(lk);
+      continue;
+    }
 
-      if (survivingItems.length > 0) {
-        merged.unshift({
-          ...lk,
-          items: survivingItems,
-        });
+    if (!activeTables) continue;
+    const table = tablesById.get(lk.tableId);
+    const order = table?.currentOrder;
+    if (!order || order.folio !== lk.orderFolio) continue;
+
+    const removedIds = new Set(order.removedItemIds || []);
+    const survivingItems = lk.items.filter((ki) => {
+      if (ki.orderItemId) {
+        if (removedIds.has(ki.orderItemId)) return false;
+        return order.items.some((oi) => oi.id === ki.orderItemId && Boolean(oi.enviadoACocina));
       }
+      return order.items.some(
+        (oi) =>
+          Boolean(oi.enviadoACocina) &&
+          oi.name === ki.name &&
+          (oi.selectedOption || '') === (ki.option || ''),
+      );
+    });
+
+    if (survivingItems.length > 0) {
+      merged.unshift({
+        ...lk,
+        items: survivingItems,
+      });
     }
   }
 
-  return merged;
+  return merged.slice(0, MAX_COCINA_TICKETS);
+}
+
+/**
+ * Fusiona entradas de bitácora por unión de IDs (nunca borra registros de otros dispositivos)
+ * y mantiene las más recientes primero hasta MAX_ACTIVITY_LOGS.
+ */
+export function mergeActivityLogs(
+  localLogs: ActivityLogEntry[],
+  remoteLogs: ActivityLogEntry[],
+): ActivityLogEntry[] {
+  const byId = new Map<string, ActivityLogEntry>();
+  for (const item of remoteLogs) {
+    if (item?.id) byId.set(item.id, item);
+  }
+  for (const item of localLogs) {
+    if (item?.id && !byId.has(item.id)) byId.set(item.id, item);
+  }
+  return Array.from(byId.values())
+    .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0))
+    .slice(0, MAX_ACTIVITY_LOGS);
 }

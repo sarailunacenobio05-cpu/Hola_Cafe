@@ -10,6 +10,7 @@ const COCINA_SYNC_KEYS: string[] = [
   SYNC_KEYS.TABLES,
   SYNC_KEYS.BAR_ALERTS,
   SYNC_KEYS.MESAS_ATENDIDAS,
+  SYNC_KEYS.BITACORA_EVENTOS,
 ];
 
 interface UseRealtimeSyncOptions {

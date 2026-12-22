@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useRef } from 'react';
 import {
   ActiveView,
+  ActivityLogEntry,
   CashClosingRecord,
   CocinaTicket,
   IoTDevice,
@@ -20,8 +21,13 @@ import {
 } from '../models';
 import { storageService } from '../services';
 import { calculateDiscountedPrice } from '../utils/formatters';
-import { mergeCocinaTicketsMonotonic, mergeTablesMonotonic } from '../utils/syncMerge';
 import {
+  mergeActivityLogs,
+  mergeCocinaTicketsMonotonic,
+  mergeTablesMonotonic,
+} from '../utils/syncMerge';
+import {
+  useActivityLog,
   useAdminCatalogs,
   useAuthSession,
   useBillingAndCash,
@@ -46,6 +52,7 @@ interface AppContextType {
   cashClosings: CashClosingRecord[];
   cortesCaja: CorteCajaItem[];
   ticketsRegistrados: TicketRegistrado[];
+  bitacoraEventos: ActivityLogEntry[];
   ventasPendientesCorte: number;
   ticketsPendientesCorte: number;
   barAlerts: BarAlert[];
@@ -194,11 +201,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     onBeforeLogout: onBeforeLogoutBridge,
   });
 
+  const activity = useActivityLog({
+    currentUser: auth.currentUser,
+    encolarCambioSync,
+  });
+
   const orders = useOrdersAndKitchen({
     currentUser: auth.currentUser,
     encolarCambioSync,
     setBarAlerts: setBarAlertsBridge,
     setMesasAtendidas: setMesasAtendidasBridge,
+    registrarEventoBitacora: activity.registrarEventoBitacora,
   });
 
   const alerts = useIotAlerts({
@@ -230,6 +243,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setCocinaTickets: orders.setCocinaTickets,
     encolarCambioSync,
     cerrarCobroModal: cerrarCobroModalBridge,
+    registrarEventoBitacora: activity.registrarEventoBitacora,
   });
   billingRef.current = billing;
 
@@ -342,6 +356,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           );
         }
       }
+      if (cambios.bitacoraEventos) {
+        const parsed = JSON.parse(cambios.bitacoraEventos);
+        if (Array.isArray(parsed)) {
+          activity.setBitacoraEventos((prev) => {
+            const merged = mergeActivityLogs(prev, parsed);
+            return JSON.stringify(prev) === JSON.stringify(merged) ? prev : merged;
+          });
+        }
+      }
       if (cambios.descuentos) {
         const descuentos: Record<string, number> = JSON.parse(cambios.descuentos);
         storageService.setJson(STORAGE_KEYS.PRODUCT_DISCOUNTS, descuentos);
@@ -409,6 +432,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           if (Array.isArray(parsed)) billing.setTicketsRegistrados(parsed);
         } catch { }
       }
+      if (e.key === STORAGE_KEYS.BITACORA_EVENTOS && e.newValue) {
+        try {
+          const parsed: ActivityLogEntry[] = JSON.parse(e.newValue);
+          if (Array.isArray(parsed)) {
+            activity.setBitacoraEventos((prev) => mergeActivityLogs(prev, parsed));
+          }
+        } catch { }
+      }
       if (e.key === STORAGE_KEYS.MENU_UPDATED) {
         catalogs.cargarDatosBackend();
       }
@@ -430,6 +461,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         cashClosings: billing.cashClosings,
         cortesCaja: billing.cortesCaja,
         ticketsRegistrados: billing.ticketsRegistrados,
+        bitacoraEventos: activity.bitacoraEventos,
         ventasPendientesCorte: billing.ventasPendientesCorte,
         ticketsPendientesCorte: billing.ticketsPendientesCorte,
         barAlerts: alerts.barAlerts,

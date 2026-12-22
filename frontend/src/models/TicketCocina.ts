@@ -1,7 +1,7 @@
 import { KitchenTicket } from '../types';
 
-export type KdsStatus = 'new' | 'preparing' | 'ready';
-export type KdsFilter = 'all' | 'new' | 'preparing' | 'ready';
+export type KdsStatus = 'new' | 'preparing' | 'ready' | 'delivered';
+export type KdsFilter = 'all' | 'new' | 'preparing' | 'ready' | 'history';
 
 export interface KdsNote {
   text: string;
@@ -24,6 +24,9 @@ export interface KdsOrder {
   number: string;
   waiter: string;
   createdAt: string;
+  fechaClave?: string;
+  closedAt?: string;
+  cancelled?: boolean;
   status: KdsStatus;
   dishes: KdsDish[];
 }
@@ -37,6 +40,9 @@ export class TicketCocina implements KitchenTicket {
   items: KitchenTicket['items'];
   allergies: string[];
   createdAt: string;
+  fechaClave?: string;
+  closedAt?: string;
+  cancelled?: boolean;
   elapsedMinutes: number;
   status: KitchenTicket['status'];
 
@@ -49,6 +55,9 @@ export class TicketCocina implements KitchenTicket {
     this.items = data.items || [];
     this.allergies = data.allergies || [];
     this.createdAt = data.createdAt;
+    this.fechaClave = data.fechaClave;
+    this.closedAt = data.closedAt;
+    this.cancelled = data.cancelled;
     this.elapsedMinutes = data.elapsedMinutes;
     this.status = data.status;
   }
@@ -60,6 +69,7 @@ export class TicketCocina implements KitchenTicket {
   static mapToKdsStatus(status: KitchenTicket['status']): KdsStatus {
     if (status === 'En preparación') return 'preparing';
     if (status === 'Listas') return 'ready';
+    if (status === 'Entregadas') return 'delivered';
     return 'new';
   }
 
@@ -78,6 +88,9 @@ export class TicketCocina implements KitchenTicket {
       number: `#${this.orderFolio}`,
       waiter: this.waiterName || 'Mesero',
       createdAt: this.createdAt || 'Ahora',
+      fechaClave: this.fechaClave,
+      closedAt: this.closedAt,
+      cancelled: Boolean(this.cancelled),
       status: TicketCocina.mapToKdsStatus(this.status),
       dishes: this.items.map((item, index) => {
         const notes: KdsNote[] = [];
