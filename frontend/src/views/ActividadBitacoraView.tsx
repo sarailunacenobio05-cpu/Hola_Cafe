@@ -61,7 +61,7 @@ export const ActividadBitacoraView: React.FC = () => {
   const { bitacoraEventos, CocinaTickets } = useApp();
 
   const [mainTab, setMainTab] = useState<MainTab>('bitacora');
-  const [todasLasFechas, setTodasLasFechas] = useState(false);
+  const [todasLasFechas, setTodasLasFechas] = useState(true);
   const [fecha, setFecha] = useState(() => toLocalDateKey(new Date()));
   const [logFilter, setLogFilter] = useState<LogFilter>('todos');
   const [search, setSearch] = useState('');
