@@ -40,7 +40,8 @@ ON DUPLICATE KEY UPDATE nombre = 'Ensaladas';
 
 UPDATE productos_menu
 SET categoria_id = 1
-WHERE id IN ('prod-29', 'prod-116', 'prod-30', 'prod-117', 'prod-31');
+WHERE categoria_id = 4
+   OR id IN ('prod-29', 'prod-116', 'prod-30', 'prod-117', 'prod-31');
 
 DELETE FROM categorias_menu WHERE id = 4;
 
@@ -99,7 +100,7 @@ UPDATE productos_menu SET descripcion = 'Vino tinto con fruta picada (Copa o Jar
 
 UPDATE productos_menu
 SET categoria_id = 18
-WHERE id IN ('prod-134', 'prod-135', 'prod-136');
+WHERE id IN ('prod-134', 'prod-135', 'prod-136', 'prod-137', 'prod-138');
 
 UPDATE productos_menu
 SET categoria_id = 19
