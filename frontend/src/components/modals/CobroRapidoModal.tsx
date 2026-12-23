@@ -217,7 +217,7 @@ export const CobroRapidoModal: React.FC = () => {
 
   const liberarMesaYCerrar = () => {
     if (activeTableId) {
-      liberarMesaDirectamente(activeTableId);
+      liberarMesaDirectamente(activeTableId, 'cobro');
     }
     handleCerrar();
   };

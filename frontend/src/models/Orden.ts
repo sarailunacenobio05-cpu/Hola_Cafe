@@ -82,6 +82,10 @@ export class Orden implements TableOrder {
     return this.items.some((i) => Boolean(i.entregado));
   }
 
+  hasSentOrDeliveredItems(): boolean {
+    return this.items.some((i) => Boolean(i.enviadoACocina) || Boolean(i.entregado));
+  }
+
   getSubtotal(): number {
     return this.items.reduce((acc, it) => acc + it.price * it.quantity, 0);
   }

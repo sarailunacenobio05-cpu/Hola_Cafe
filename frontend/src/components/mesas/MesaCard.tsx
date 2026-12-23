@@ -26,7 +26,8 @@ export const MesaCard: React.FC<MesaCardProps> = ({
   const mesaModel = new Mesa(table);
   const libre = mesaModel.isLibre();
   const totalMesa = mesaModel.getOrderTotal();
-  const tieneProductoEntregado = mesaModel.canCharge();
+  const puedeCobrar = mesaModel.canCharge();
+  const tieneProductoEntregado = mesaModel.hasDeliveredItems();
   const stLower = (table.status || '').toLowerCase();
   const enCancelacion = stLower.includes('cancelaci');
   const enPreparacion = stLower.includes('preparaci');
@@ -252,11 +253,11 @@ export const MesaCard: React.FC<MesaCardProps> = ({
         </button>
         <button
           type="button"
-          disabled={!tieneProductoEntregado}
+          disabled={!puedeCobrar}
           title={
-            tieneProductoEntregado
+            puedeCobrar
               ? 'Cobrar mesa'
-              : 'Disponible hasta que se entregue al menos un producto de cocina'
+              : 'Envía al menos un producto a cocina para poder cobrar'
           }
           onClick={() => onCobrar(table.id)}
           className="py-2 px-2 bg-[#8B4513] hover:bg-[#72380F] disabled:opacity-45 disabled:cursor-not-allowed text-white rounded-xl text-xs font-bold text-center shadow-xs"

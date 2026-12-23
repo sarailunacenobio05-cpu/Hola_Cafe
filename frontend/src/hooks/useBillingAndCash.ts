@@ -30,7 +30,7 @@ interface UseBillingAndCashOptions {
   setTables: React.Dispatch<React.SetStateAction<TableInfo[]>>;
   setBarAlerts: React.Dispatch<React.SetStateAction<BarAlert[]>>;
   setCocinaTickets: React.Dispatch<React.SetStateAction<any[]>>;
-  encolarCambioSync: (clave: string, valor: unknown) => void;
+  encolarCambioSync: (clave: string, valor: unknown, inmediato?: boolean) => void;
   cerrarCobroModal: () => void;
   registrarEventoBitacora?: (params: RegistrarEventoParams) => void;
 }
@@ -68,7 +68,7 @@ export function useBillingAndCash({
 
   useEffect(() => {
     storageService.setJson(STORAGE_KEYS.TICKETS_REGISTRADOS, ticketsRegistrados);
-    encolarCambioSync(SYNC_KEYS.TICKETS_REGISTRADOS, ticketsRegistrados);
+    encolarCambioSync(SYNC_KEYS.TICKETS_REGISTRADOS, ticketsRegistrados, true);
   }, [ticketsRegistrados, encolarCambioSync]);
 
   const ticketsPendientesList = ticketsRegistrados.filter(
@@ -231,6 +231,15 @@ export function useBillingAndCash({
     };
 
     setTicketsRegistrados((prev) => [nuevoTicket, ...prev]);
+    const totalArt = nuevoTicket.lineas.reduce((s, l) => s + l.cantidad, 0);
+    registrarEventoBitacora?.({
+      categoria: 'caja-cobro',
+      mesa: formatMesaLabel(tableId),
+      folio: nuevoTicket.folio,
+      titulo: 'Cuenta cobrada',
+      detalle: `${nuevoTicket.pago} · ${totalArt} art. · Total ${formatMXN(nuevoTicket.total)}`,
+      montoAfectado: nuevoTicket.total,
+    });
     return nuevoTicket;
   };
 
@@ -242,7 +251,7 @@ export function useBillingAndCash({
     customTipAmount?: number,
     redondeoAmount = 0,
   ) => {
-    const ticketCobrado = registrarTicketCobro(
+    registrarTicketCobro(
       tableId,
       discount,
       tipPercent,
@@ -250,18 +259,6 @@ export function useBillingAndCash({
       customTipAmount,
       redondeoAmount,
     );
-
-    if (ticketCobrado) {
-      const totalArt = ticketCobrado.lineas.reduce((s, l) => s + l.cantidad, 0);
-      registrarEventoBitacora?.({
-        categoria: 'caja-cobro',
-        mesa: formatMesaLabel(tableId),
-        folio: ticketCobrado.folio,
-        titulo: 'Cuenta cobrada',
-        detalle: `${ticketCobrado.pago} · ${totalArt} art. · Total ${formatMXN(ticketCobrado.total)}`,
-        montoAfectado: ticketCobrado.total,
-      });
-    }
 
     const horaCierre = formatTime24h();
     setTables((prev) =>

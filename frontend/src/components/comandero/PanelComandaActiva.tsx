@@ -429,7 +429,7 @@ export const PanelComandaActiva: React.FC<PanelComandaActivaProps> = ({
             title={
               tieneProductoEntregado
                 ? 'Ir a cobro rápido'
-                : 'Disponible hasta que se entregue al menos un producto de cocina'
+                : 'Envía al menos un producto a cocina para poder cobrar'
             }
             onClick={onCobrar}
             className="py-3 bg-[#8B4513] hover:bg-[#72380F] disabled:opacity-45 disabled:cursor-not-allowed text-white rounded-xl font-black text-xs shadow-md transition-all flex items-center justify-center gap-1.5 active:scale-98"

@@ -96,9 +96,14 @@ export class Mesa implements TableInfo {
     return !this.isLibre() && Boolean(this.currentOrder);
   }
 
-  canCharge(): boolean {
+  hasDeliveredItems(): boolean {
     if (!this.currentOrder) return false;
     return Orden.fromJson(this.currentOrder).hasDeliveredItems();
+  }
+
+  canCharge(): boolean {
+    if (!this.currentOrder) return false;
+    return Orden.fromJson(this.currentOrder).hasSentOrDeliveredItems();
   }
 
   getOrderTotal(): number {

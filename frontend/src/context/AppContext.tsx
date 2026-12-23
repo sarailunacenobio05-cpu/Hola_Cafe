@@ -25,6 +25,7 @@ import {
   mergeActivityLogs,
   mergeCocinaTicketsMonotonic,
   mergeTablesMonotonic,
+  reconcileTablesWithCocinaTickets,
 } from '../utils/syncMerge';
 import {
   useActivityLog,
@@ -115,7 +116,7 @@ interface AppContextType {
     customTipAmount?: number,
     redondeoAmount?: number,
   ) => void;
-  liberarMesaDirectamente: (tableId: string) => void;
+  liberarMesaDirectamente: (tableId: string, motivo?: 'cancelacion' | 'cobro') => void;
   realizarCorteCaja: () => CorteCajaItem | null;
 
   activarAlertaBarra: (tableId: string, message: string) => void;
@@ -291,6 +292,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     currentUser: auth.currentUser,
     onRemoteSync: (cambios) => {
       let latestTablesForTickets = orders.tablesRef.current;
+      let latestTicketsForTables = orders.cocinaTicketsRef.current;
+
       if (cambios.tables) {
         const parsed = JSON.parse(cambios.tables);
         if (Array.isArray(parsed)) {
@@ -305,20 +308,34 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             return t;
           });
           latestTablesForTickets = mergeTablesMonotonic(orders.tablesRef.current, normalizadas);
-          orders.setTables((prev) => {
-            const merged = mergeTablesMonotonic(prev, normalizadas);
-            return JSON.stringify(prev) === JSON.stringify(merged) ? prev : merged;
-          });
         }
       }
       if (cambios.cocinaTickets) {
         const parsed = JSON.parse(cambios.cocinaTickets);
         if (Array.isArray(parsed)) {
+          latestTicketsForTables = mergeCocinaTicketsMonotonic(
+            orders.cocinaTicketsRef.current,
+            parsed,
+            latestTablesForTickets,
+          );
           orders.setCocinaTickets((prev) => {
             const merged = mergeCocinaTicketsMonotonic(prev, parsed, latestTablesForTickets);
             return JSON.stringify(prev) === JSON.stringify(merged) ? prev : merged;
           });
         }
+      }
+      if (cambios.tables || cambios.cocinaTickets) {
+        const reconciledTables = reconcileTablesWithCocinaTickets(
+          latestTablesForTickets,
+          latestTicketsForTables,
+        );
+        orders.setTables((prev) => {
+          const base = cambios.tables
+            ? mergeTablesMonotonic(prev, reconciledTables)
+            : prev;
+          const next = reconcileTablesWithCocinaTickets(base, latestTicketsForTables);
+          return JSON.stringify(prev) === JSON.stringify(next) ? prev : next;
+        });
       }
       if (cambios.barAlerts) {
         const parsed = JSON.parse(cambios.barAlerts);
@@ -384,9 +401,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         try {
           const parsed = JSON.parse(e.newValue);
           if (Array.isArray(parsed)) {
+            const mergedTickets = mergeCocinaTicketsMonotonic(
+              orders.cocinaTicketsRef.current,
+              parsed,
+              orders.tablesRef.current,
+            );
             orders.setCocinaTickets((prev) => {
               const merged = mergeCocinaTicketsMonotonic(prev, parsed, orders.tablesRef.current);
               return JSON.stringify(prev) === JSON.stringify(merged) ? prev : merged;
+            });
+            orders.setTables((prev) => {
+              const reconciled = reconcileTablesWithCocinaTickets(prev, mergedTickets);
+              return JSON.stringify(prev) === JSON.stringify(reconciled) ? prev : reconciled;
             });
           }
         } catch { }

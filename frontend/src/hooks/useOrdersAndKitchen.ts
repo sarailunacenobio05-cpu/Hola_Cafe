@@ -90,7 +90,7 @@ export function useOrdersAndKitchen({
 
   useEffect(() => {
     storageService.setJson(STORAGE_KEYS.TABLES_STATE, tables);
-    encolarCambioSync(SYNC_KEYS.TABLES, tables);
+    encolarCambioSync(SYNC_KEYS.TABLES, tables, true);
   }, [tables, encolarCambioSync]);
 
   useEffect(() => {
@@ -825,25 +825,31 @@ export function useOrdersAndKitchen({
     );
   };
 
-  const liberarMesaDirectamente = (tableId: string) => {
-    const mesaCancelada = tablesRef.current.find((t) => t.id === tableId);
-    const itemsCancelados = mesaCancelada?.currentOrder?.items || [];
-    const totalCancelado = itemsCancelados.reduce((s, i) => s + i.price * i.quantity, 0);
-    const resumenCancelado =
-      itemsCancelados.length > 0
-        ? itemsCancelados
-            .map((i) => `${i.quantity}× ${i.name}${i.selectedOption ? ` (${i.selectedOption})` : ''}`)
-            .join(', ')
-        : 'Mesa sin productos cargados';
+  const liberarMesaDirectamente = (
+    tableId: string,
+    motivo: 'cancelacion' | 'cobro' = 'cancelacion',
+  ) => {
+    const esCancelacion = motivo === 'cancelacion';
+    if (esCancelacion) {
+      const mesaCancelada = tablesRef.current.find((t) => t.id === tableId);
+      const itemsCancelados = mesaCancelada?.currentOrder?.items || [];
+      const totalCancelado = itemsCancelados.reduce((s, i) => s + i.price * i.quantity, 0);
+      const resumenCancelado =
+        itemsCancelados.length > 0
+          ? itemsCancelados
+              .map((i) => `${i.quantity}× ${i.name}${i.selectedOption ? ` (${i.selectedOption})` : ''}`)
+              .join(', ')
+          : 'Mesa sin productos cargados';
 
-    registrarEventoBitacora?.({
-      categoria: 'mesero-cancelacion',
-      mesa: formatMesaLabel(tableId),
-      folio: mesaCancelada?.currentOrder ? `#${mesaCancelada.currentOrder.folio}` : undefined,
-      titulo: 'Mesa cancelada',
-      detalle: `${resumenCancelado} · Total cancelado: ${formatMXN(totalCancelado)}`,
-      montoAfectado: totalCancelado,
-    });
+      registrarEventoBitacora?.({
+        categoria: 'mesero-cancelacion',
+        mesa: formatMesaLabel(tableId),
+        folio: mesaCancelada?.currentOrder ? `#${mesaCancelada.currentOrder.folio}` : undefined,
+        titulo: 'Mesa cancelada',
+        detalle: `${resumenCancelado} · Total cancelado: ${formatMXN(totalCancelado)}`,
+        montoAfectado: totalCancelado,
+      });
+    }
 
     const horaCierre = formatTime24h();
     setTables((prev) =>
@@ -870,7 +876,7 @@ export function useOrdersAndKitchen({
                 ...k,
                 status: 'Entregadas' as const,
                 closedAt: horaCierre,
-                cancelled: true,
+                cancelled: esCancelacion,
                 items: k.items.map((it) => ({ ...it, completed: true, delivered: true })),
               }
             : k,

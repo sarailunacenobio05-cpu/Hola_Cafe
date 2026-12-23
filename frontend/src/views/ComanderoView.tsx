@@ -101,7 +101,7 @@ export const ComanderoView: React.FC = () => {
   const itemsPendientes = orderItems.filter((i) => !i.enviadoACocina);
   const itemsEnviados = orderItems.filter((i) => Boolean(i.enviadoACocina) && !i.entregado);
   const itemsEntregados = orderItems.filter((i) => Boolean(i.entregado));
-  const tieneProductoEntregado = itemsEntregados.length > 0;
+  const tieneProductoEntregado = itemsEnviados.length > 0 || itemsEntregados.length > 0;
 
   const subtotal = orderItems.reduce((s, i) => s + i.price * i.quantity, 0);
   const totalArticulos = orderItems.reduce((s, i) => s + i.quantity, 0);

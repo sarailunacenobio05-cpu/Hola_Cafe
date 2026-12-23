@@ -313,6 +313,128 @@ export function mergeCocinaTicketsMonotonic(
 }
 
 /**
+ * Reconcilia el estado de `listoEnCocina` / `entregado` en las comandas de `tables`
+ * a partir de `cocinaTickets`, garantizando que si Cocina marcó un platillo como listo
+ * (aunque el snapshot de `tables` haya llegado desfasado), el Mesero siempre vea
+ * "Listo para llevar" y pueda marcarlo entregado o cobrar sin quedar bloqueado.
+ */
+export function reconcileTablesWithCocinaTickets(
+  tables: TableInfo[],
+  cocinaTickets: CocinaTicket[],
+): TableInfo[] {
+  if (!Array.isArray(tables) || !Array.isArray(cocinaTickets) || cocinaTickets.length === 0) {
+    return tables;
+  }
+
+  const ticketsByTable = new Map<string, CocinaTicket[]>();
+  for (const k of cocinaTickets) {
+    if (k.cancelled) continue;
+    const list = ticketsByTable.get(k.tableId) || [];
+    list.push(k);
+    ticketsByTable.set(k.tableId, list);
+  }
+
+  let anyTableChanged = false;
+  const nextTables = tables.map((table) => {
+    const order = table.currentOrder;
+    if (!order || !order.items.length) return table;
+
+    const tableTickets = (ticketsByTable.get(table.id) || []).filter(
+      (k) => k.orderFolio === order.folio,
+    );
+    if (tableTickets.length === 0) return table;
+
+    const matchedKitchenItemKeys = new Set<string>();
+    let orderChanged = false;
+
+    const nextItems = order.items.map((oi) => {
+      if (!oi.enviadoACocina || oi.entregado) return oi;
+
+      let shouldBeReady = Boolean(oi.listoEnCocina);
+      let shouldBeDelivered = Boolean(oi.entregado);
+
+      for (const k of tableTickets) {
+        const ticketAllReady = k.status === 'Listas' || k.status === 'Entregadas';
+        const ticketAllDelivered = k.status === 'Entregadas';
+
+        for (let idx = 0; idx < k.items.length; idx++) {
+          const ki = k.items[idx];
+          const key = `${k.id}:${idx}`;
+          const matchById = Boolean(ki.orderItemId && ki.orderItemId === oi.id);
+          const matchByName =
+            !ki.orderItemId &&
+            !matchedKitchenItemKeys.has(key) &&
+            ki.name === oi.name &&
+            (ki.option || '') === (oi.selectedOption || '');
+
+          if (!matchById && !matchByName) continue;
+          matchedKitchenItemKeys.add(key);
+
+          if (ki.delivered || ticketAllDelivered) {
+            shouldBeDelivered = true;
+            shouldBeReady = false;
+          } else if (ki.completed || ticketAllReady) {
+            shouldBeReady = true;
+          }
+          break;
+        }
+      }
+
+      if (shouldBeDelivered && !oi.entregado) {
+        orderChanged = true;
+        return { ...oi, entregado: true, listoEnCocina: false };
+      }
+      if (shouldBeReady && !oi.listoEnCocina) {
+        orderChanged = true;
+        return { ...oi, listoEnCocina: true };
+      }
+      return oi;
+    });
+
+    if (!orderChanged) return table;
+
+    anyTableChanged = true;
+    const sentItems = nextItems.filter((i) => Boolean(i.enviadoACocina));
+    const hasReadyUndelivered = sentItems.some((i) => Boolean(i.listoEnCocina) && !i.entregado);
+    const hasCookingUndelivered = sentItems.some((i) => !i.listoEnCocina && !i.entregado);
+    const allSentDelivered = sentItems.length > 0 && sentItems.every((i) => Boolean(i.entregado));
+
+    let nextStatus = table.status;
+    let nextHasAlert = table.hasAlert;
+    let nextAlertType = table.alertType;
+
+    if (allSentDelivered) {
+      nextStatus = TABLE_STATUS.EN_CONSUMO;
+      if (nextAlertType === 'Pedido listo en cocina') {
+        nextHasAlert = false;
+        nextAlertType = undefined;
+      }
+    } else if (hasReadyUndelivered) {
+      if (!hasCookingUndelivered) {
+        nextStatus = TABLE_STATUS.ATENDIDO;
+      }
+      if (!nextHasAlert) {
+        nextHasAlert = true;
+        nextAlertType = 'Pedido listo en cocina';
+      }
+    }
+
+    return {
+      ...table,
+      status: nextStatus,
+      hasAlert: nextHasAlert,
+      alertType: nextAlertType,
+      currentOrder: {
+        ...order,
+        items: nextItems,
+      },
+    };
+  });
+
+  return anyTableChanged ? nextTables : tables;
+}
+
+/**
  * Fusiona entradas de bitácora por unión de IDs (nunca borra registros de otros dispositivos)
  * y mantiene las más recientes primero hasta MAX_ACTIVITY_LOGS.
  */
