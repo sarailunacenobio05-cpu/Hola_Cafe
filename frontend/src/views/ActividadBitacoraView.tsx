@@ -35,7 +35,7 @@ const CATEGORY_META: Record<
     rowAccent: 'border-l-[3px] border-l-[#DC2626]',
   },
   'mesero-cancelacion': {
-    label: 'Mesa cancelada',
+    label: 'Mesa liberada',
     badgeClass: 'bg-[#FEE2E2] text-[#991B1B] border border-[#FCA5A5]',
     rowAccent: 'border-l-[3px] border-l-[#B91C1C]',
   },
@@ -193,7 +193,7 @@ export const ActividadBitacoraView: React.FC = () => {
             Actividad de Meseros y Cocina
           </h1>
           <p className="text-xs sm:text-sm text-[#786B63] mt-1 font-medium">
-            Registro completo de productos eliminados, mesas canceladas, movimientos de meseros y
+            Registro completo de productos eliminados, mesas liberadas, movimientos de meseros y
             pedidos de cocina.
           </p>
         </div>
@@ -261,7 +261,7 @@ export const ActividadBitacoraView: React.FC = () => {
             <div className="bg-white p-4 rounded-2xl border border-[#FDBA74] shadow-2xs">
               <div className="flex items-center justify-between">
                 <span className="text-[10px] font-bold text-[#B45309] uppercase tracking-wider">
-                  MESAS CANCELADAS
+                  MESAS LIBERADAS
                 </span>
                 <AlertTriangle className="w-4 h-4 text-[#DF7B1B]" />
               </div>
@@ -269,7 +269,7 @@ export const ActividadBitacoraView: React.FC = () => {
                 {stats.cancelacionesCount}
               </p>
               <span className="text-[11px] text-[#786B63]">
-                Total cancelado: {formatMXN(stats.montoCancelado)}
+                Total liberado: {formatMXN(stats.montoCancelado)}
               </span>
             </div>
 

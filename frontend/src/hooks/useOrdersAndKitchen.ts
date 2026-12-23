@@ -845,8 +845,8 @@ export function useOrdersAndKitchen({
         categoria: 'mesero-cancelacion',
         mesa: formatMesaLabel(tableId),
         folio: mesaCancelada?.currentOrder ? `#${mesaCancelada.currentOrder.folio}` : undefined,
-        titulo: 'Mesa cancelada',
-        detalle: `${resumenCancelado} · Total cancelado: ${formatMXN(totalCancelado)}`,
+        titulo: 'Mesa liberada',
+        detalle: `${resumenCancelado} · Total liberado: ${formatMXN(totalCancelado)}`,
         montoAfectado: totalCancelado,
       });
     }

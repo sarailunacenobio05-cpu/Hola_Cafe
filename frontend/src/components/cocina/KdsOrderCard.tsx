@@ -29,7 +29,7 @@ export const KdsOrderCard: React.FC<KdsOrderCardProps> = ({
   const soloLectura = readOnly || isHistory;
 
   const statusText =
-    isHistory && order.cancelled ? 'MESA CANCELADA' : STATUS_LABEL[order.status];
+    isHistory && order.cancelled ? 'MESA LIBERADA' : STATUS_LABEL[order.status];
 
   const cardStatusClass =
     order.status === 'delivered' ? 'kds-order-card--ready' : `kds-order-card--${order.status}`;
@@ -190,7 +190,7 @@ export const KdsOrderCard: React.FC<KdsOrderCardProps> = ({
             <>
               <Ban className="w-4 h-4 shrink-0" />
               <span>
-                Mesa cancelada por mesero{order.closedAt ? ` · ${order.closedAt}` : ''}
+                Mesa liberada por mesero{order.closedAt ? ` · ${order.closedAt}` : ''}
               </span>
             </>
           ) : (
