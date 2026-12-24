@@ -1,21 +1,54 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { ROUTES, USER_ROLES } from './constants';
 import { LoginView } from './views/LoginView';
-import { RecuperarPasswordView } from './views/RecuperarPasswordView';
-import { MapaMesasView } from './views/MapaMesasView';
-import { ComanderoView } from './views/ComanderoView';
-import { CocinaKDSView } from './views/CocinaKDSView';
-import { CajaView } from './views/CajaView';
-import { RevisionTicketsView } from './views/RevisionTicketsView';
-import { ActividadBitacoraView } from './views/ActividadBitacoraView';
-import { ConfiguracionMenuView } from './views/ConfiguracionMenuView';
-import { ConfiguracionDescuentosView } from './views/ConfiguracionDescuentosView';
-import { ConfiguracionUsuariosView } from './views/ConfiguracionUsuariosView';
-import { ConfiguracionMesasView } from './views/ConfiguracionMesasView';
-import { BotonesAvisoView } from './views/BotonesAvisoView';
-import { EstadisticasView } from './views/EstadisticasView';
 import { ProtegerRuta } from './routes/ProtegerRuta';
+
+const RecuperarPasswordView = lazy(() =>
+  import('./views/RecuperarPasswordView').then((m) => ({ default: m.RecuperarPasswordView })),
+);
+const MapaMesasView = lazy(() =>
+  import('./views/MapaMesasView').then((m) => ({ default: m.MapaMesasView })),
+);
+const ComanderoView = lazy(() =>
+  import('./views/ComanderoView').then((m) => ({ default: m.ComanderoView })),
+);
+const CocinaKDSView = lazy(() =>
+  import('./views/CocinaKDSView').then((m) => ({ default: m.CocinaKDSView })),
+);
+const CajaView = lazy(() =>
+  import('./views/CajaView').then((m) => ({ default: m.CajaView })),
+);
+const RevisionTicketsView = lazy(() =>
+  import('./views/RevisionTicketsView').then((m) => ({ default: m.RevisionTicketsView })),
+);
+const ActividadBitacoraView = lazy(() =>
+  import('./views/ActividadBitacoraView').then((m) => ({ default: m.ActividadBitacoraView })),
+);
+const ConfiguracionMenuView = lazy(() =>
+  import('./views/ConfiguracionMenuView').then((m) => ({ default: m.ConfiguracionMenuView })),
+);
+const ConfiguracionDescuentosView = lazy(() =>
+  import('./views/ConfiguracionDescuentosView').then((m) => ({
+    default: m.ConfiguracionDescuentosView,
+  })),
+);
+const ConfiguracionUsuariosView = lazy(() =>
+  import('./views/ConfiguracionUsuariosView').then((m) => ({
+    default: m.ConfiguracionUsuariosView,
+  })),
+);
+const ConfiguracionMesasView = lazy(() =>
+  import('./views/ConfiguracionMesasView').then((m) => ({
+    default: m.ConfiguracionMesasView,
+  })),
+);
+const BotonesAvisoView = lazy(() =>
+  import('./views/BotonesAvisoView').then((m) => ({ default: m.BotonesAvisoView })),
+);
+const EstadisticasView = lazy(() =>
+  import('./views/EstadisticasView').then((m) => ({ default: m.EstadisticasView })),
+);
 
 import { CobroRapidoModal } from './components/modals/CobroRapidoModal';
 import { ProductoModal } from './components/modals/ProductoModal';
@@ -33,7 +66,14 @@ export const App: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#FAF8F5] text-[#2C1810]">
-      <Routes>
+      <Suspense
+        fallback={
+          <div className="min-h-screen flex items-center justify-center bg-[#FAF8F5] text-xs font-bold text-[#786B63]">
+            Cargando ¡Hola, Café!...
+          </div>
+        }
+      >
+        <Routes>
         <Route path={ROUTES.LOGIN} element={<LoginView />} />
         <Route path={ROUTES.RECUPERAR_PASSWORD} element={<RecuperarPasswordView />} />
 
@@ -136,7 +176,8 @@ export const App: React.FC = () => {
         />
 
         <Route path="*" element={<Navigate to={ROUTES.LOGIN} replace />} />
-      </Routes>
+        </Routes>
+      </Suspense>
 
       <CobroRapidoModal />
       <ProductoModal />

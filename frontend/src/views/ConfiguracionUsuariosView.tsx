@@ -7,7 +7,6 @@ import { usuarioService } from '../services';
 import { User } from '../types';
 import { AdminLayout } from '../components/layout/AdminLayout';
 import { PaginationBar } from '../components/ui/PaginationBar';
-import { GoogleIcon } from '../components/ui/BrandIcons';
 
 const FILAS_POR_PAGINA = 5;
 
@@ -130,7 +129,6 @@ export const ConfiguracionUsuariosView: React.FC = () => {
           {elementosPaginados.map((user) => {
             const esSesionActual =
               currentUser?.id === user.id || currentUser?.username === user.username;
-            const esGoogle = user.authMethod === 'Google';
             return (
               <div key={user.id} className="p-4 space-y-3">
                 <div className="flex items-start justify-between gap-2">
@@ -155,17 +153,10 @@ export const ConfiguracionUsuariosView: React.FC = () => {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#6E5A4E]">
-                  {esGoogle ? (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white border border-[#D5C7BA] font-bold text-[#1E110A]">
-                      <GoogleIcon className="w-3 h-3 shrink-0" />
-                      <span>Google</span>
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#FAF8F5] border border-[#E5DCD3] font-bold">
-                      <Mail className="w-3 h-3 text-[#8B4513]" />
-                      <span>Correo</span>
-                    </span>
-                  )}
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#FAF8F5] border border-[#E5DCD3] font-bold">
+                    <Mail className="w-3 h-3 text-[#8B4513]" />
+                    <span>Correo</span>
+                  </span>
                   <span className="inline-flex items-center gap-1 font-semibold">
                     <CalendarDays className="w-3 h-3 text-[#A8988D]" />
                     <span>{user.registeredAt || '—'}</span>
@@ -218,7 +209,6 @@ export const ConfiguracionUsuariosView: React.FC = () => {
               {elementosPaginados.map((user) => {
                 const esSesionActual =
                   currentUser?.id === user.id || currentUser?.username === user.username;
-                const esGoogle = user.authMethod === 'Google';
                 return (
                   <tr key={user.id} className="hover:bg-amber-50/20 transition-colors">
                     <td className="py-4 px-6 flex items-center gap-3">
@@ -238,17 +228,10 @@ export const ConfiguracionUsuariosView: React.FC = () => {
                     </td>
                     <td className="py-4 px-6 font-mono text-[#6E5A4E]">{user.username}</td>
                     <td className="py-4 px-6">
-                      {esGoogle ? (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-[#D5C7BA] text-[11px] font-bold text-[#1E110A] shadow-2xs">
-                          <GoogleIcon className="w-3.5 h-3.5 shrink-0" />
-                          <span>Google</span>
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#FAF8F5] border border-[#E5DCD3] text-[11px] font-bold text-[#6E5A4E]">
-                          <Mail className="w-3.5 h-3.5 text-[#8B4513]" />
-                          <span>Correo</span>
-                        </span>
-                      )}
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#FAF8F5] border border-[#E5DCD3] text-[11px] font-bold text-[#6E5A4E]">
+                        <Mail className="w-3.5 h-3.5 text-[#8B4513]" />
+                        <span>Correo</span>
+                      </span>
                     </td>
                     <td className="py-4 px-6 text-[#6E5A4E]">
                       <span className="inline-flex items-center gap-1.5 text-xs font-semibold">

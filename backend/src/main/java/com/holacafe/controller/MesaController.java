@@ -12,11 +12,15 @@ import com.holacafe.service.BotonIoTService;
 import com.holacafe.service.MesaService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.List;
 
 @RestController
@@ -27,6 +31,9 @@ public class MesaController {
     private final MesaService mesaService;
     private final BotonIoTService botonIoTService;
     private final AlertaMesaService alertaMesaService;
+
+    @Value("${iot.api-secret:HolaCafeIoT2026!}")
+    private String iotApiSecret;
 
     @GetMapping
     @PreAuthorize("hasAnyAuthority('ROLE_ADMINISTRADOR', 'ROLE_MESERO')")
@@ -115,12 +122,23 @@ public class MesaController {
     }
 
     @PostMapping("/{id}/llamar")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMINISTRADOR', 'ROLE_MESERO')")
     public ResponseEntity<AlertaResponse> registrarLlamada(@PathVariable String id) {
         return ResponseEntity.ok(alertaMesaService.registrarLlamada(id));
     }
 
     @PostMapping("/iot/evento")
-    public ResponseEntity<AlertaResponse> registrarEventoIoT(@Valid @RequestBody IoTEventoRequest request) {
+    public ResponseEntity<AlertaResponse> registrarEventoIoT(
+            @RequestHeader(value = "X-IoT-Secret", required = false) String headerSecret,
+            @Valid @RequestBody IoTEventoRequest request) {
+        if (iotApiSecret != null && !iotApiSecret.isBlank()) {
+            boolean valido = headerSecret != null && MessageDigest.isEqual(
+                    iotApiSecret.trim().getBytes(StandardCharsets.UTF_8),
+                    headerSecret.trim().getBytes(StandardCharsets.UTF_8));
+            if (!valido) {
+                throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Clave IoT inválida o ausente");
+            }
+        }
         return ResponseEntity.ok(alertaMesaService.registrarEventoIoT(request));
     }
 }

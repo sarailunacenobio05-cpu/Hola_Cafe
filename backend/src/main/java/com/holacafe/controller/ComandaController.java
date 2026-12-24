@@ -1,11 +1,15 @@
 package com.holacafe.controller;
 
+import com.holacafe.dto.RegistrarCobroRequest;
 import com.holacafe.dto.TicketRevisionResponse;
 import com.holacafe.service.ComandaService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
@@ -17,6 +21,16 @@ import java.util.List;
 public class ComandaController {
 
     private final ComandaService comandaService;
+
+    @PostMapping("/registrar-cobro")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMINISTRADOR', 'ROLE_MESERO')")
+    public ResponseEntity<TicketRevisionResponse> registrarCobro(
+            @Valid @RequestBody RegistrarCobroRequest request,
+            Authentication authentication) {
+        String correo = authentication != null ? authentication.getName() : null;
+        TicketRevisionResponse respuesta = comandaService.registrarCobro(request, correo);
+        return ResponseEntity.status(HttpStatus.CREATED).body(respuesta);
+    }
 
     @GetMapping("/tickets-dia")
     @PreAuthorize("hasAnyAuthority('ROLE_ADMINISTRADOR', 'ROLE_MESERO')")

@@ -8,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -59,9 +60,9 @@ public class SecurityConfig {
                                         "No tienes permisos suficientes para realizar esta acción"
                                 )))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/auth/**").permitAll()
-                        .requestMatchers("/productos/**", "/categorias/**").permitAll()
-                        .requestMatchers("/mesas/iot/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/auth/login", "/auth/recuperar-password", "/auth/restablecer-password", "/auth/logout").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/productos/**", "/categorias/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/mesas/iot/evento").permitAll()
                         .anyRequest().authenticated())
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();
@@ -95,7 +96,7 @@ public class SecurityConfig {
                 .toList();
         configuration.setAllowedOrigins(origins);
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));
-        configuration.setAllowedHeaders(Arrays.asList("Authorization", "Content-Type"));
+        configuration.setAllowedHeaders(Arrays.asList("Authorization", "Content-Type", "X-IoT-Secret"));
         configuration.setAllowCredentials(true);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);

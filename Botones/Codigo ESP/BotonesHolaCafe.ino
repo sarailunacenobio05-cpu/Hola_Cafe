@@ -11,7 +11,8 @@ const int pinBoton = ;     // Pin para el switch del boton
 const int pinBateria = ;   // Pin para leer la batería 
 const int numeroMesa = ;   // Numero de mesa del botón 
 
-const char* serverUrl = "URl de la pagina";
+const char* serverUrl = "https://holacafe.tech/api/mesas/iot/evento";
+const char* iotSecret = "HolaCafeIoT2026!";
 
 bool estadoAnterior = HIGH;
 
@@ -94,6 +95,7 @@ void loop() {
       HTTPClient http;
       if (http.begin(client, serverUrl)) {
         http.addHeader("Content-Type", "application/json");
+        http.addHeader("X-IoT-Secret", iotSecret);
 
         String jsonData = "{\"mesa\": " + String(numeroMesa) +
                           ", \"estado\": \"pendiente\"" +

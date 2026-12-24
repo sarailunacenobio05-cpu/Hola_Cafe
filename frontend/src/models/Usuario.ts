@@ -36,7 +36,7 @@ export class Usuario implements User {
   lastAccess: string;
   status: 'ACTIVO' | 'BAJA';
   avatar?: string;
-  authMethod?: 'Google' | 'Correo';
+  authMethod?: 'Correo';
   registeredAt?: string;
 
   constructor(data: User) {
@@ -76,7 +76,7 @@ export class Usuario implements User {
       lastAccess: 'En línea',
       status: dto.estado === 'ACTIVO' ? 'ACTIVO' : 'BAJA',
       avatar: dto.avatarUrl || '/img/admin-avatar.jpg',
-      authMethod: dto.metodoAcceso?.toUpperCase() === 'GOOGLE' ? 'Google' : 'Correo',
+      authMethod: 'Correo',
       registeredAt: dto.fechaRegistro || '—',
     });
   }

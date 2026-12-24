@@ -10,7 +10,7 @@ export interface User {
   lastAccess: string;
   status: 'ACTIVO' | 'BAJA';
   avatar?: string;
-  authMethod?: 'Google' | 'Correo';
+  authMethod?: 'Correo';
   registeredAt?: string;
 }
 

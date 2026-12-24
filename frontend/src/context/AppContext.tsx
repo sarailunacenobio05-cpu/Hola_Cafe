@@ -75,7 +75,6 @@ interface AppContextType {
   productoAEliminar: MenuItem | null;
 
   login: (correo: string, password: string, remember?: boolean) => Promise<boolean>;
-  loginWithGoogle: (credential: string, remember?: boolean) => Promise<boolean>;
   logout: () => void;
   setActiveView: (view: ActiveView) => void;
   selectTable: (tableId: string | null) => void;
@@ -507,7 +506,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         isConfirmEliminarModalOpen: modals.isConfirmEliminarModalOpen,
         productoAEliminar: modals.productoAEliminar,
         login: auth.login,
-        loginWithGoogle: auth.loginWithGoogle,
         logout: auth.logout,
         setActiveView: auth.setActiveView,
         selectTable: orders.selectTable,

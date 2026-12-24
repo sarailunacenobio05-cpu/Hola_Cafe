@@ -3,6 +3,7 @@ package com.holacafe.service;
 import com.holacafe.model.EstadoOperativo;
 import com.holacafe.repositories.EstadoOperativoRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -12,9 +13,19 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class SyncService {
+
+    private static final Set<String> CLAVES_MESERO = Set.of(
+            "tables", "cocinaTickets", "barAlerts", "mesasAtendidas",
+            "ticketsRegistrados", "bitacoraEventos", "ultimoFolio"
+    );
+
+    private static final Set<String> CLAVES_COCINERO = Set.of(
+            "tables", "cocinaTickets", "barAlerts", "mesasAtendidas", "bitacoraEventos"
+    );
 
     private final EstadoOperativoRepository estadoOperativoRepository;
 
@@ -49,8 +60,18 @@ public class SyncService {
 
     @Transactional
     public synchronized Map<String, Object> guardarCambios(Map<String, ?> cambiosRaw) {
+        return guardarCambios(cambiosRaw, Set.of("ROLE_ADMINISTRADOR"));
+    }
+
+    @Transactional
+    public synchronized Map<String, Object> guardarCambios(Map<String, ?> cambiosRaw, Set<String> roles) {
+        boolean esAdmin = roles != null && roles.contains("ROLE_ADMINISTRADOR");
+        boolean esMesero = roles != null && roles.contains("ROLE_MESERO");
+        boolean esCocinero = roles != null && roles.contains("ROLE_COCINERO");
+
         Long maxVersion = estadoOperativoRepository.obtenerVersionMaxima();
         long nuevaVersion = ((maxVersion != null) ? maxVersion : 0L) + 1L;
+        boolean huboGuardados = false;
 
         if (cambiosRaw != null && !cambiosRaw.isEmpty()) {
             LocalDateTime ahora = LocalDateTime.now();
@@ -58,6 +79,11 @@ public class SyncService {
                 if (entry.getKey() == null || entry.getValue() == null) continue;
                 String claveLimpia = entry.getKey().trim();
                 if (claveLimpia.isBlank() || claveLimpia.length() > 64) continue;
+
+                if (!puedeEscribirClave(claveLimpia, esAdmin, esMesero, esCocinero)) {
+                    log.warn("Bloqueado intento de escritura en clave sync '{}' por roles {}", claveLimpia, roles);
+                    continue;
+                }
 
                 EstadoOperativo entidad = estadoOperativoRepository.findById(claveLimpia)
                         .orElseGet(() -> {
@@ -69,13 +95,23 @@ public class SyncService {
                 entidad.setVersion(nuevaVersion);
                 entidad.setActualizadoEn(ahora);
                 estadoOperativoRepository.save(entidad);
+                huboGuardados = true;
             }
-        } else {
+        }
+
+        if (!huboGuardados) {
             nuevaVersion = (maxVersion != null) ? maxVersion : 0L;
         }
 
         Map<String, Object> respuesta = new HashMap<>();
         respuesta.put("maxVersion", nuevaVersion);
         return respuesta;
+    }
+
+    private boolean puedeEscribirClave(String clave, boolean esAdmin, boolean esMesero, boolean esCocinero) {
+        if (esAdmin) return true;
+        if (esMesero) return CLAVES_MESERO.contains(clave);
+        if (esCocinero) return CLAVES_COCINERO.contains(clave);
+        return false;
     }
 }

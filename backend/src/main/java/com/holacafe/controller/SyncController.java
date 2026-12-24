@@ -5,6 +5,8 @@ import com.holacafe.service.SyncService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Arrays;
@@ -35,7 +37,13 @@ public class SyncController {
 
     @PutMapping
     public ResponseEntity<Map<String, Object>> actualizarEstado(
-            @Valid @RequestBody SyncUpdateRequest request) {
-        return ResponseEntity.ok(syncService.guardarCambios(request.getCambios()));
+            @Valid @RequestBody SyncUpdateRequest request,
+            Authentication authentication) {
+        Set<String> roles = authentication == null
+                ? Set.of()
+                : authentication.getAuthorities().stream()
+                        .map(GrantedAuthority::getAuthority)
+                        .collect(Collectors.toSet());
+        return ResponseEntity.ok(syncService.guardarCambios(request.getCambios(), roles));
     }
 }

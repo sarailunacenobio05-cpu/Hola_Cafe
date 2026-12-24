@@ -48,12 +48,6 @@ export class AuthService extends ApiClient {
     return data;
   }
 
-  async loginWithGoogle(credential: string, remember = true): Promise<AuthResponse> {
-    const data = await this.post<AuthResponse>('/auth/google', { credential });
-    this.persistSession(data, remember, data.usuario?.correo);
-    return data;
-  }
-
   async registrarUsuario(payload: RegistroUsuarioPayload): Promise<UsuarioApiDTO> {
     return this.post<UsuarioApiDTO>('/auth/registro', payload);
   }

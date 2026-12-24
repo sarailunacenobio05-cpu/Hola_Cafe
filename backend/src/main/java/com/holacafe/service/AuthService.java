@@ -27,7 +27,6 @@ import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.UUID;
 
 @Service
 @Slf4j
@@ -42,7 +41,6 @@ public class AuthService {
     private final TokenRevocadoRepository tokenRevocadoRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
-    private final GoogleTokenVerifier googleTokenVerifier;
     private final PasswordRecoveryEmailService recoveryEmailService;
     private final UsuarioMapper usuarioMapper;
 
@@ -69,56 +67,6 @@ public class AuthService {
         usuario.setUltimoAcceso(LocalDateTime.now());
         usuarioRepository.save(usuario);
         return usuarioMapper.toResponse(usuario);
-    }
-
-    @Transactional
-    public AuthResponse loginConGoogle(String idToken) {
-        UsuarioResponse usuario = autenticarConGoogle(idToken);
-        String token = jwtService.generarToken(usuario.getCorreo(), usuario.getRol());
-        return new AuthResponse(token, usuario);
-    }
-
-    @Transactional
-    public UsuarioResponse autenticarConGoogle(String idToken) {
-        GoogleTokenVerifier.GoogleUserClaims claims = googleTokenVerifier.verify(idToken);
-
-        return usuarioRepository.findByCorreo(claims.correo())
-                .map(usuario -> actualizarUsuarioGoogleExistente(usuario, claims.foto()))
-                .orElseGet(() -> crearUsuarioGoogle(claims));
-    }
-
-    private UsuarioResponse actualizarUsuarioGoogleExistente(Usuario usuario, String fotoGoogle) {
-        if (!"ACTIVO".equalsIgnoreCase(usuario.getEstado())) {
-            throw new BadCredentialsException("El usuario no se encuentra activo");
-        }
-        usuario.setUltimoAcceso(LocalDateTime.now());
-        if ((usuario.getAvatarUrl() == null || usuario.getAvatarUrl().isBlank()) && !fotoGoogle.isBlank()) {
-            usuario.setAvatarUrl(fotoGoogle);
-        }
-        return usuarioMapper.toResponse(usuarioRepository.save(usuario));
-    }
-
-    private UsuarioResponse crearUsuarioGoogle(GoogleTokenVerifier.GoogleUserClaims claims) {
-        Rol rolMesero = rolRepository.findById(2)
-                .orElseGet(() -> rolRepository.findAll().stream()
-                        .filter(r -> r.getNombre() != null && r.getNombre().toUpperCase().contains("MESERO"))
-                        .findFirst()
-                        .orElseThrow(() -> new ResourceNotFoundException("Rol Mesero no encontrado")));
-
-        Usuario nuevo = new Usuario();
-        nuevo.setId(generarSiguienteIdUsuario());
-        nuevo.setNombre(claims.nombre().isBlank() ? claims.correo().split("@")[0] : claims.nombre());
-        nuevo.setCorreo(claims.correo());
-        nuevo.setPasswordHash(passwordEncoder.encode("GOOGLE-" + UUID.randomUUID()));
-        nuevo.setRol(rolMesero);
-        nuevo.setEstado("ACTIVO");
-        nuevo.setMetodoAcceso("GOOGLE");
-        nuevo.setFechaRegistro(LocalDateTime.now());
-        if (!claims.foto().isBlank()) {
-            nuevo.setAvatarUrl(claims.foto());
-        }
-        nuevo.setUltimoAcceso(LocalDateTime.now());
-        return usuarioMapper.toResponse(usuarioRepository.save(nuevo));
     }
 
     @Transactional

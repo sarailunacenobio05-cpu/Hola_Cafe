@@ -82,20 +82,6 @@ export function useAuthSession(options: UseAuthSessionOptions = {}) {
     }
   };
 
-  const loginWithGoogle = async (credential: string, remember = true): Promise<boolean> => {
-    try {
-      const response = await authService.loginWithGoogle(credential, remember);
-      navigateAfterLogin(Usuario.fromJson(response.usuario));
-      return true;
-    } catch (error) {
-      showMascotError(
-        'Error de Inicio de Sesión',
-        extractLoginError(error, 'No se pudo iniciar sesión con Google'),
-      );
-      return false;
-    }
-  };
-
   const logout = () => {
     showLogoutConfirm().then((confirmed) => {
       if (!confirmed) return;
@@ -112,7 +98,6 @@ export function useAuthSession(options: UseAuthSessionOptions = {}) {
     activeView,
     setActiveView,
     login,
-    loginWithGoogle,
     logout,
   };
 }

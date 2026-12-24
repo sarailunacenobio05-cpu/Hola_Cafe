@@ -12,7 +12,7 @@ import {
   Orden,
   TicketRegistrado,
 } from '../models';
-import { storageService } from '../services';
+import { comandaService, corteCajaService, storageService } from '../services';
 import {
   formatDecimal,
   formatMesaLabel,
@@ -231,6 +231,32 @@ export function useBillingAndCash({
     };
 
     setTicketsRegistrados((prev) => [nuevoTicket, ...prev]);
+
+    // Persistir en tablas relacionales MySQL (ordenes_comandas y detalles_orden)
+    comandaService
+      .registrarCobro({
+        mesaId: tableId,
+        folio: folioNum,
+        subtotal: breakdown.subtotal,
+        descuentoPorcentaje: discount,
+        propina: breakdown.propina,
+        total: totalCobrado,
+        metodoPago: pagoNormalizado,
+        items: table.currentOrder.items.map((it) => {
+          const detalle = DetalleOrden.fromJson(it);
+          const prod = menuItems.find((m) => m.id === it.menuItemId);
+          return {
+            productoId: it.menuItemId,
+            cantidad: it.quantity,
+            precioUnitario: detalle.getEffectiveUnitPrice(prod),
+            notas: it.notes || it.selectedOption || undefined,
+          };
+        }),
+      })
+      .catch(() => {
+        // Si falla la red transitoriamente, el estado local/sync preserva el ticket
+      });
+
     const totalArt = nuevoTicket.lineas.reduce((s, l) => s + l.cantidad, 0);
     registrarEventoBitacora?.({
       categoria: 'caja-cobro',
@@ -336,6 +362,26 @@ export function useBillingAndCash({
       prev.map((t) => (idsPendientes.has(t.id) ? { ...t, corteId: nuevoId } : t)),
     );
     setCortesCaja((prev) => [nuevoCorte, ...prev]);
+
+    // Persistir corte real en MySQL (cortes_caja) sin propinas y con redondeos
+    const sumPorPago = (tipoPago: TicketRegistrado['pago']) =>
+      Number(
+        pendientes
+          .filter((t) => t.pago === tipoPago)
+          .reduce((acc, t) => acc + getMontoParaCorte(t), 0)
+          .toFixed(2),
+      );
+    corteCajaService
+      .registrarCorte({
+        montoEfectivo: sumPorPago('Efectivo'),
+        montoTarjeta: sumPorPago('Tarjeta'),
+        montoTransferenciaQr: sumPorPago('Transferencia'),
+        totalTickets: ticketsNuevos,
+        observaciones: `Corte ${nuevoId} · ${responsable}`,
+      })
+      .catch(() => {
+        // Si falla la red transitoriamente, se conserva en el historial local/sync
+      });
 
     agregarAdminNotificacion({
       tipo: 'corte',

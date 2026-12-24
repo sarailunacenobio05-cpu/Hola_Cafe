@@ -14,5 +14,6 @@ public class RegistrarCorteRequest {
     @NotNull(message = "El monto por transferencia/QR es obligatorio")
     @DecimalMin(value = "0.0", message = "El monto no puede ser negativo")
     private BigDecimal montoTransferenciaQr;
+    private Integer totalTickets;
     private String observaciones;
 }

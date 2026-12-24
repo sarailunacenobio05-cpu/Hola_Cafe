@@ -1,7 +1,6 @@
 package com.holacafe.controller;
 
 import com.holacafe.dto.AuthResponse;
-import com.holacafe.dto.GoogleLoginRequest;
 import com.holacafe.dto.LoginRequest;
 import com.holacafe.dto.RecuperarPasswordRequest;
 import com.holacafe.dto.RegistroUsuarioRequest;
@@ -12,6 +11,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
@@ -28,12 +28,8 @@ public class AuthController {
         return ResponseEntity.ok(authService.login(request));
     }
 
-    @PostMapping("/google")
-    public ResponseEntity<AuthResponse> loginConGoogle(@Valid @RequestBody GoogleLoginRequest request) {
-        return ResponseEntity.ok(authService.loginConGoogle(request.getCredential()));
-    }
-
     @PostMapping("/registro")
+    @PreAuthorize("hasAuthority('ROLE_ADMINISTRADOR')")
     public ResponseEntity<UsuarioResponse> registrar(@Valid @RequestBody RegistroUsuarioRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(authService.registrarUsuario(request));
     }

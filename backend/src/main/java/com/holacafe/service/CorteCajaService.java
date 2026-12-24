@@ -55,14 +55,17 @@ public class CorteCajaService {
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Usuario responsable no encontrado con correo: " + correoResponsable));
 
-        LocalDateTime ahora = LocalDateTime.now();
+        LocalDateTime ahora = DateRangeHelper.ahoraMexico();
         LocalDateTime inicioDia = DateRangeHelper.inicioDelDia(ahora.toLocalDate());
-        List<OrdenComanda> comandasDelDia =
-                ordenComandaRepository.findByFechaBetweenOrderByFechaDesc(inicioDia, ahora);
+        List<OrdenComanda> comandasSinCorte =
+                ordenComandaRepository.findByFechaBetweenOrderByFechaDesc(inicioDia, ahora)
+                        .stream()
+                        .filter(c -> "PAGADA".equalsIgnoreCase(c.getEstado()) && c.getCorteCaja() == null)
+                        .toList();
 
-        int totalTickets = (int) comandasDelDia.stream()
-                .filter(c -> "PAGADA".equalsIgnoreCase(c.getEstado()))
-                .count();
+        int totalTickets = (request.getTotalTickets() != null && request.getTotalTickets() > 0)
+                ? request.getTotalTickets()
+                : comandasSinCorte.size();
 
         BigDecimal totalVentas = request.getMontoEfectivo()
                 .add(request.getMontoTarjeta())
@@ -81,6 +84,15 @@ public class CorteCajaService {
         corte.setObservaciones(request.getObservaciones());
         corte.setFecha(ahora);
 
-        return corteCajaMapper.toResponse(corteCajaRepository.save(corte));
+        CorteCaja corteGuardado = corteCajaRepository.save(corte);
+
+        if (!comandasSinCorte.isEmpty()) {
+            for (OrdenComanda orden : comandasSinCorte) {
+                orden.setCorteCaja(corteGuardado);
+            }
+            ordenComandaRepository.saveAll(comandasSinCorte);
+        }
+
+        return corteCajaMapper.toResponse(corteGuardado);
     }
 }
