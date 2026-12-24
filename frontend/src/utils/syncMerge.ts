@@ -3,6 +3,31 @@ import { TABLE_STATUS } from '../constants';
 
 const MAX_COCINA_TICKETS = 200;
 const MAX_ACTIVITY_LOGS = 300;
+const LEGACY_MOCK_ORDER_IDS = new Set([
+  'ord-101',
+  'ord-102',
+  'ord-104',
+  'ord-105',
+  'ord-106',
+  'ord-107',
+  'ord-109',
+]);
+const LEGACY_MOCK_TICKET_IDS = new Set(['k-1', 'k-2', 'k-3']);
+
+function stripLegacyMockOrder(t: TableInfo): TableInfo {
+  if (t.currentOrder && LEGACY_MOCK_ORDER_IDS.has(t.currentOrder.id)) {
+    return {
+      ...t,
+      guests: 0,
+      status: TABLE_STATUS.DISPONIBLE,
+      hasAlert: false,
+      alertType: undefined,
+      lastClosedOrderId: t.currentOrder.id,
+      currentOrder: undefined,
+    };
+  }
+  return t;
+}
 
 const TICKET_STATUS_RANK: Record<CocinaTicket['status'], number> = {
   Nuevas: 0,
@@ -80,12 +105,14 @@ export function mergeTablesMonotonic(
   localTables: TableInfo[],
   remoteTables: TableInfo[],
 ): TableInfo[] {
+  const cleanLocal = localTables.map(stripLegacyMockOrder);
+  const cleanRemote = remoteTables.map(stripLegacyMockOrder);
   const localById = new Map<string, TableInfo>();
-  for (const lt of localTables) {
+  for (const lt of cleanLocal) {
     localById.set(lt.id, lt);
   }
 
-  return remoteTables.map((rt) => {
+  return cleanRemote.map((rt) => {
     const lt = localById.get(rt.id);
     if (!lt) return rt;
 
@@ -180,8 +207,10 @@ export function mergeCocinaTicketsMonotonic(
   remoteTickets: CocinaTicket[],
   activeTables?: TableInfo[],
 ): CocinaTicket[] {
+  const cleanLocal = localTickets.filter((k) => !LEGACY_MOCK_TICKET_IDS.has(k.id));
+  const cleanRemote = remoteTickets.filter((k) => !LEGACY_MOCK_TICKET_IDS.has(k.id));
   const localById = new Map<string, CocinaTicket>();
-  for (const lk of localTickets) {
+  for (const lk of cleanLocal) {
     localById.set(lk.id, lk);
   }
 
@@ -193,7 +222,7 @@ export function mergeCocinaTicketsMonotonic(
   }
 
   const seenIds = new Set<string>();
-  const merged: CocinaTicket[] = remoteTickets.map((rk) => {
+  const merged: CocinaTicket[] = cleanRemote.map((rk) => {
     seenIds.add(rk.id);
     const lk = localById.get(rk.id);
     const activeTableOrder = tablesById.get(rk.tableId)?.currentOrder;
@@ -274,7 +303,7 @@ export function mergeCocinaTicketsMonotonic(
 
   // Conservar tickets locales recién enviados que aún no aparecían en la foto remota,
   // y también conservar tickets históricos ('Entregadas') para no perder historial de cocina.
-  for (const lk of localTickets) {
+  for (const lk of cleanLocal) {
     if (seenIds.has(lk.id)) continue;
 
     if (lk.status === 'Entregadas') {

@@ -23,6 +23,16 @@ interface UseOrdersAndKitchenOptions {
 }
 
 const MAX_COCINA_HISTORY = 200;
+const LEGACY_MOCK_ORDER_IDS = new Set([
+  'ord-101',
+  'ord-102',
+  'ord-104',
+  'ord-105',
+  'ord-106',
+  'ord-107',
+  'ord-109',
+]);
+const LEGACY_MOCK_TICKET_IDS = new Set(['k-1', 'k-2', 'k-3']);
 
 export function useOrdersAndKitchen({
   currentUser,
@@ -50,6 +60,17 @@ export function useOrdersAndKitchen({
       let ultimo = FolioSequencer.leerUltimoFolioGuardado(parsed);
       let huboCambio = false;
       const normalizadas = parsed.map((t) => {
+        if (t.currentOrder && LEGACY_MOCK_ORDER_IDS.has(t.currentOrder.id)) {
+          return {
+            ...t,
+            guests: 0,
+            status: TABLE_STATUS.DISPONIBLE,
+            hasAlert: false,
+            alertType: undefined,
+            lastClosedOrderId: t.currentOrder.id,
+            currentOrder: undefined,
+          };
+        }
         const limpiaAlerta =
           t.hasAlert && t.alertType === 'Llamada de cliente'
             ? { ...t, hasAlert: false, alertType: undefined }
@@ -77,9 +98,10 @@ export function useOrdersAndKitchen({
 
   const [CocinaTickets, setCocinaTickets] = useState<CocinaTicket[]>(() => {
     const parsed = storageService.getJson<CocinaTicket[]>(STORAGE_KEYS.COCINA_TICKETS, []);
-    return Array.isArray(parsed) && storageService.getString(STORAGE_KEYS.COCINA_TICKETS)
-      ? parsed
-      : INITIAL_KITCHEN_TICKETS;
+    if (Array.isArray(parsed) && storageService.getString(STORAGE_KEYS.COCINA_TICKETS)) {
+      return parsed.filter((k) => !LEGACY_MOCK_TICKET_IDS.has(k.id));
+    }
+    return INITIAL_KITCHEN_TICKETS;
   });
 
   const tablesRef = useRef(tables);
