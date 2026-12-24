@@ -29,7 +29,10 @@ export const WaiterHeader: React.FC<WaiterHeaderProps> = ({
   const [cargandoPush, setCargandoPush] = useState(false);
 
   useEffect(() => {
-    pushService.isSubscribed().then(setPushActivo).catch(() => setPushActivo(false));
+    pushService
+      .sincronizarSuscripcionExistente(currentUser)
+      .then(setPushActivo)
+      .catch(() => setPushActivo(false));
   }, [currentUser]);
 
   const handleTogglePush = async () => {

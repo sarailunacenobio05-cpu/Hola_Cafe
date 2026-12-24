@@ -33,6 +33,36 @@ export class PushService extends ApiClient {
     }
   }
 
+  /**
+   * Si el navegador ya tenía una suscripción Push activa, la re-sincroniza con el backend
+   * usando el usuario y rol actuales (evita que el botón muestre "Push ON" sin estar en BD).
+   */
+  async sincronizarSuscripcionExistente(user: User | null): Promise<boolean> {
+    if (!this.isSupported() || !user) return false;
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.getSubscription();
+      if (!sub) return false;
+
+      const json = sub.toJSON();
+      const endpoint = json.endpoint || sub.endpoint;
+      const p256dh = json.keys?.p256dh || '';
+      const auth = json.keys?.auth || '';
+      if (!endpoint || !p256dh || !auth) return false;
+
+      await this.post('/push/suscribir', {
+        endpoint,
+        p256dh,
+        auth,
+        usuarioId: user.id || null,
+        rol: user.role || 'Mesero',
+      });
+      return true;
+    } catch {
+      return this.isSubscribed();
+    }
+  }
+
   async suscribirDispositivo(user: User | null): Promise<{ ok: boolean; motivo?: string }> {
     if (!this.isSupported()) {
       return {

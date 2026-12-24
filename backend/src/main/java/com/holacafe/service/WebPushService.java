@@ -8,9 +8,12 @@ import com.holacafe.util.DateRangeHelper;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import nl.martijndwars.webpush.Encoding;
 import nl.martijndwars.webpush.Notification;
 import nl.martijndwars.webpush.PushService;
+import nl.martijndwars.webpush.Urgency;
 import org.apache.http.HttpResponse;
+import org.apache.http.util.EntityUtils;
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -94,14 +97,18 @@ public class WebPushService {
 
     public void notificarMeseros(String titulo, String mensaje, String url, String tag) {
         if (pushService == null) {
-            log.warn("WebPushService no configurado; se omite envío push.");
+            log.warn("WebPushService no configurado (faltan claves VAPID); se omite envío push.");
             return;
         }
 
         List<PushSuscripcion> suscripciones = pushSuscripcionRepository.findByRolIn(
-                List.of("Mesero", "ROLE_MESERO"));
-        if (suscripciones.isEmpty()) return;
+                List.of("Mesero", "ROLE_MESERO", "Administrador", "ROLE_ADMINISTRADOR"));
+        if (suscripciones.isEmpty()) {
+            log.info("Web Push '{}': no hay dispositivos suscritos en push_suscripciones.", titulo);
+            return;
+        }
 
+        log.info("Enviando Web Push '{}' a {} suscripción(es).", titulo, suscripciones.size());
         CompletableFuture.runAsync(() -> enviarLote(suscripciones, titulo, mensaje, url, tag));
     }
 
@@ -119,25 +126,37 @@ public class WebPushService {
                     "url", (url != null && !url.isBlank()) ? url : "/mesas",
                     "tag", (tag != null && !tag.isBlank()) ? tag : "holacafe-alerta"));
         } catch (Exception e) {
+            log.warn("Error serializando payload Web Push: {}", e.getMessage());
             return;
         }
 
+        byte[] payloadBytes = payloadJson.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+
         for (PushSuscripcion sub : suscripciones) {
             try {
-                Notification notification = new Notification(
-                        sub.getEndpoint(),
-                        sub.getP256dh(),
-                        sub.getAuth(),
-                        payloadJson.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-                HttpResponse response = pushService.send(notification);
+                Notification notification = Notification.builder()
+                        .endpoint(sub.getEndpoint())
+                        .userPublicKey(sub.getP256dh())
+                        .userAuth(sub.getAuth())
+                        .payload(payloadBytes)
+                        .ttl(300)
+                        .urgency(Urgency.HIGH)
+                        .build();
+                HttpResponse response = pushService.send(notification, Encoding.AES128GCM);
                 int code = response != null && response.getStatusLine() != null
                         ? response.getStatusLine().getStatusCode()
                         : 0;
                 if (code == 404 || code == 410) {
+                    log.info("Suscripción Web Push expirada (HTTP {}), eliminando ID {}.", code, sub.getId());
                     pushSuscripcionRepository.deleteById(sub.getId());
+                } else if (code < 200 || code >= 300) {
+                    String body = response != null && response.getEntity() != null
+                            ? EntityUtils.toString(response.getEntity())
+                            : "";
+                    log.warn("Web Push rechazado (HTTP {}) para {}: {}", code, sub.getEndpoint(), body);
                 }
             } catch (Exception e) {
-                log.debug("Error enviando Web Push a {}: {}", sub.getEndpoint(), e.getMessage());
+                log.warn("Error enviando Web Push a {}: {}", sub.getEndpoint(), e.getMessage());
             }
         }
     }
