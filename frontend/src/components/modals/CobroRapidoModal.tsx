@@ -38,6 +38,18 @@ const COMANDA_DEFAULT = {
 
 const fmtCents = (cents: number) => formatMXN(cents / 100);
 
+interface CobroSnapshot {
+  mesa: string;
+  ticket: number;
+  mesero: string;
+  items: CobroItemLine[];
+  totales: CobroTotalesCents;
+  descuentoPct: number;
+  etiquetaPropina: string;
+  metodoTitulo: string;
+  fecha: string;
+}
+
 export const CobroRapidoModal: React.FC = () => {
   const {
     isCobroModalOpen,
@@ -63,7 +75,9 @@ export const CobroRapidoModal: React.FC = () => {
   const [printerStage, setPrinterStage] = useState<ReceiptPrinterStage>('processing');
   const [printRun, setPrintRun] = useState(0);
   const [fechaPago, setFechaPago] = useState('');
+  const [cobroSnapshot, setCobroSnapshot] = useState<CobroSnapshot | null>(null);
   const autoPrintTriggeredRef = useRef(false);
+  const remotePrintPromiseRef = useRef<Promise<boolean> | null>(null);
   const handleImprimirFisicoRef = useRef<() => Promise<void>>(async () => {});
 
   const bloqueado = pagoActivo || pagado;
@@ -101,7 +115,9 @@ export const CobroRapidoModal: React.FC = () => {
       setEsPropinaPersonalizada(false);
       setPropinaPersonalizadaMonto('');
       setRedondear(false);
+      setCobroSnapshot(null);
       autoPrintTriggeredRef.current = false;
+      remotePrintPromiseRef.current = null;
     }
   }, [isCobroModalOpen]);
 
@@ -130,18 +146,25 @@ export const CobroRapidoModal: React.FC = () => {
         })
       : COMANDA_DEFAULT.items;
 
-  const comanda = {
-    mesa: activeTable ? activeTable.number.toString().padStart(2, '0') : COMANDA_DEFAULT.mesa,
-    ticket: activeTable?.currentOrder?.folio || COMANDA_DEFAULT.ticket,
-    mesero:
-      currentUser?.name ||
-      activeTable?.currentOrder?.waiterName ||
-      activeTable?.waiterName ||
-      COMANDA_DEFAULT.mesero,
-    items: comandaItems,
-  };
+  const comanda = cobroSnapshot
+    ? {
+        mesa: cobroSnapshot.mesa,
+        ticket: cobroSnapshot.ticket,
+        mesero: cobroSnapshot.mesero,
+        items: cobroSnapshot.items,
+      }
+    : {
+        mesa: activeTable ? activeTable.number.toString().padStart(2, '0') : COMANDA_DEFAULT.mesa,
+        ticket: activeTable?.currentOrder?.folio || COMANDA_DEFAULT.ticket,
+        mesero:
+          currentUser?.name ||
+          activeTable?.currentOrder?.waiterName ||
+          activeTable?.waiterName ||
+          COMANDA_DEFAULT.mesero,
+        items: comandaItems,
+      };
 
-  const totales: CobroTotalesCents = useMemo(() => {
+  const totalesCalculados: CobroTotalesCents = useMemo(() => {
     if (activeTable?.currentOrder && activeTable.currentOrder.items.length > 0) {
       const b = Orden.fromJson(activeTable.currentOrder).calculateBreakdown({
         discountPercent: descuentoPct,
@@ -202,9 +225,13 @@ export const CobroRapidoModal: React.FC = () => {
     menuItems,
   ]);
 
-  const etiquetaPropina = esPropinaPersonalizada
-    ? 'Propina (Personalizada)'
-    : `Propina (${propinaPct}%)`;
+  const totales: CobroTotalesCents = cobroSnapshot ? cobroSnapshot.totales : totalesCalculados;
+
+  const etiquetaPropina = cobroSnapshot
+    ? cobroSnapshot.etiquetaPropina
+    : esPropinaPersonalizada
+      ? 'Propina (Personalizada)'
+      : `Propina (${propinaPct}%)`;
   const lineas = comanda.items.length;
   const articulos = comanda.items.reduce((s, it) => s + it.cantidad, 0);
 
@@ -212,14 +239,9 @@ export const CobroRapidoModal: React.FC = () => {
     setPagoActivo(false);
     setPagado(false);
     setPrinterStage('processing');
+    setCobroSnapshot(null);
+    remotePrintPromiseRef.current = null;
     cerrarCobroModal();
-  };
-
-  const liberarMesaYCerrar = () => {
-    if (activeTableId) {
-      liberarMesaDirectamente(activeTableId, 'cobro');
-    }
-    handleCerrar();
   };
 
   const handleProcesarPago = async () => {
@@ -229,7 +251,7 @@ export const CobroRapidoModal: React.FC = () => {
       imageHeight: 135,
       imageAlt: 'Manita generando ticket',
       title: '¿Estás seguro de generar el ticket?',
-      text: 'Una vez generado el ticket no podrás regresar a modificar la comanda ni agregar más productos. Al terminar la animación se imprimirá automáticamente en la impresora física y la mesa se liberará.',
+      text: 'Una vez generado el ticket no podrás regresar a modificar la comanda ni agregar más productos. La mesa se liberará de inmediato y el ticket se enviará a la impresora física.',
       showCancelButton: true,
       confirmButtonText: 'Sí, generar ticket',
       cancelButtonText: 'Cancelar',
@@ -249,7 +271,22 @@ export const CobroRapidoModal: React.FC = () => {
     if (!confirm.isConfirmed) return;
 
     setMenuDescuentoAbierto(false);
-    setFechaPago(formatFechaTicket());
+    const fecha = formatFechaTicket();
+    setFechaPago(fecha);
+
+    const snapshot: CobroSnapshot = {
+      mesa: comanda.mesa,
+      ticket: comanda.ticket,
+      mesero: comanda.mesero,
+      items: comanda.items,
+      totales,
+      descuentoPct,
+      etiquetaPropina,
+      metodoTitulo: metodoActual.titulo,
+      fecha,
+    };
+    setCobroSnapshot(snapshot);
+
     if (
       !ticketRegistrado &&
       activeTableId &&
@@ -268,38 +305,70 @@ export const CobroRapidoModal: React.FC = () => {
         totales.redondeo / 100,
       );
       setTicketRegistrado(true);
+      // Liberar la mesa de inmediato al confirmar el cobro para que nunca quede ocupada
+      // aunque el mesero cierre la app, bloquee el celular o falle la impresión local.
+      liberarMesaDirectamente(activeTableId, 'cobro');
     }
+
+    // Si no es estación de impresión local, encolar el ticket remoto de inmediato
+    if (!impresionService.isPrintStationEnabled()) {
+      const ticketData = {
+        folio: snapshot.ticket,
+        mesa: snapshot.mesa,
+        mesero: snapshot.mesero,
+        metodoTitulo: snapshot.metodoTitulo,
+        fecha: snapshot.fecha,
+        items: snapshot.items,
+        subtotalOriginalCents: snapshot.totales.subtotalOriginal,
+        ahorroProductosCents: snapshot.totales.ahorroProductos,
+        subtotalCents: snapshot.totales.subtotal,
+        descuentoPct: snapshot.descuentoPct,
+        descuentoCents: snapshot.totales.descuento,
+        etiquetaPropina: snapshot.etiquetaPropina,
+        propinaCents: snapshot.totales.propina,
+        redondeoCents: snapshot.totales.redondeo,
+        totalCents: snapshot.totales.total,
+      };
+      remotePrintPromiseRef.current = impresionService
+        .encolarThermal(ticketData, snapshot.mesero)
+        .then(() => true)
+        .catch(() => false);
+    } else {
+      remotePrintPromiseRef.current = null;
+    }
+
     autoPrintTriggeredRef.current = false;
     setPagoActivo(true);
     setPrintRun((n) => n + 1);
   };
 
   const handleImprimirFisico = async () => {
-    const fecha = fechaPago || formatFechaTicket();
+    const src = cobroSnapshot;
+    const fecha = src?.fecha || fechaPago || formatFechaTicket();
     const ticketData = {
-      folio: comanda.ticket,
-      mesa: comanda.mesa,
-      mesero: comanda.mesero,
-      metodoTitulo: metodoActual.titulo,
+      folio: src?.ticket ?? comanda.ticket,
+      mesa: src?.mesa ?? comanda.mesa,
+      mesero: src?.mesero ?? comanda.mesero,
+      metodoTitulo: src?.metodoTitulo ?? metodoActual.titulo,
       fecha,
-      items: comanda.items,
-      subtotalOriginalCents: totales.subtotalOriginal,
-      ahorroProductosCents: totales.ahorroProductos,
-      subtotalCents: totales.subtotal,
-      descuentoPct,
-      descuentoCents: totales.descuento,
-      etiquetaPropina,
-      propinaCents: totales.propina,
-      redondeoCents: totales.redondeo,
-      totalCents: totales.total,
+      items: src?.items ?? comanda.items,
+      subtotalOriginalCents: src?.totales.subtotalOriginal ?? totales.subtotalOriginal,
+      ahorroProductosCents: src?.totales.ahorroProductos ?? totales.ahorroProductos,
+      subtotalCents: src?.totales.subtotal ?? totales.subtotal,
+      descuentoPct: src?.descuentoPct ?? descuentoPct,
+      descuentoCents: src?.totales.descuento ?? totales.descuento,
+      etiquetaPropina: src?.etiquetaPropina ?? etiquetaPropina,
+      propinaCents: src?.totales.propina ?? totales.propina,
+      redondeoCents: src?.totales.redondeo ?? totales.redondeo,
+      totalCents: src?.totales.total ?? totales.total,
     };
 
     const imprimirLocal = () => {
       ticketPrintService.printThermalTicket(ticketData, () => {
-        liberarMesaYCerrar();
+        handleCerrar();
         showToast({
           icon: 'success',
-          title: `Ticket impreso · Mesa ${comanda.mesa} liberada`,
+          title: `Ticket impreso · Mesa ${ticketData.mesa} liberada`,
           timer: 2600,
           background: '#ECFDF5',
         });
@@ -312,18 +381,24 @@ export const CobroRapidoModal: React.FC = () => {
       return;
     }
 
-    // Desde celulares (iOS/Android) u otros dispositivos, envía a la cola remota de la estación de caja
-    try {
-      await impresionService.encolarThermal(ticketData, comanda.mesero);
-      liberarMesaYCerrar();
+    // Desde celulares (iOS/Android) u otros dispositivos, espera la cola remota iniciada al confirmar
+    const enviadoRemoto = remotePrintPromiseRef.current
+      ? await remotePrintPromiseRef.current
+      : await impresionService
+          .encolarThermal(ticketData, ticketData.mesero)
+          .then(() => true)
+          .catch(() => false);
+
+    if (enviadoRemoto) {
+      handleCerrar();
       showToast({
         icon: 'success',
-        title: `Ticket #${comanda.ticket} enviado a impresora de caja`,
-        text: `Mesa ${comanda.mesa} liberada`,
+        title: `Ticket #${ticketData.folio} enviado a impresora de caja`,
+        text: `Mesa ${ticketData.mesa} liberada`,
         timer: 2800,
         background: '#ECFDF5',
       });
-    } catch {
+    } else {
       imprimirLocal();
     }
   };
@@ -447,8 +522,8 @@ export const CobroRapidoModal: React.FC = () => {
             {pagoActivo && (
               <p className="text-[11px] text-center text-[#786B63] font-medium pt-0.5">
                 {printerStage === 'complete'
-                  ? `Enviando ticket a la impresora física y liberando Mesa ${comanda.mesa}...`
-                  : `Al terminar la animación, el ticket se imprimirá automáticamente y la Mesa ${comanda.mesa} se liberará.`}
+                  ? `Mesa ${comanda.mesa} liberada · Finalizando impresión física...`
+                  : `Mesa ${comanda.mesa} liberada · Enviando ticket a la impresora física...`}
               </p>
             )}
           </section>
